@@ -5,9 +5,14 @@
 **Updated:** June 14, 2026 — Reflects vanilla JS + Supabase Edge Functions stack (pivoted from Next.js).  
 **Status:** Provisional - To be refined before launch
 
+> **Open decision (December 2026):** this guide assumes a US campus and US
+> dollars. The owner is in Montreal; if the first launch is in Quebec, prices
+> should be in Canadian dollars, the site probably needs French, and Quebec's
+> Law 25 shapes the privacy policy. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
+
 ---
 
-## ðŸŽ¯ BUSINESS STRATEGY
+## 🎯 BUSINESS STRATEGY
 
 ### Launch Campus Selection
 
@@ -127,12 +132,12 @@
 |---------|-----------|-------|--------|----------|------------------|
 | Seller keeps % | 100% | N/A (rental) | 85% | 100% | 25-50% |
 | Listing time | <30 sec | N/A | 5-10 min | 3-5 min | N/A |
-| ISBN scanning | âœ… | N/A | âŒ | âŒ | âœ… (in-store) |
-| Condition grading | âœ… | âœ… | âœ… | âŒ | âœ… |
-| Local pickup | âœ… | âŒ | âŒ | âœ… | âœ… |
-| Shipping option | Phase 3 | âœ… | âœ… | Manual | N/A |
-| Trust/reputation | Phase 2 | âœ… | âœ… | âŒ | âœ… |
-| Book-specific search | âœ… | âœ… | âœ… | âŒ | âœ… |
+| ISBN scanning | ✅ | N/A | ❌ | ❌ | ✅ (in-store) |
+| Condition grading | ✅ | ✅ | ✅ | ❌ | ✅ |
+| Local pickup | ✅ | ❌ | ❌ | ✅ | ✅ |
+| Shipping option | Phase 3 | ✅ | ✅ | Manual | N/A |
+| Trust/reputation | Phase 2 | ✅ | ✅ | ❌ | ✅ |
+| Book-specific search | ✅ | ✅ | ✅ | ❌ | ✅ |
 
 **Key Differentiators:**
 1. **Speed:** List a book in 30 seconds vs 5+ minutes elsewhere
@@ -215,7 +220,7 @@
 
 ---
 
-## âš–ï¸ LEGAL & COMPLIANCE
+## ⚖️ LEGAL & COMPLIANCE
 
 ### Privacy Policy (Basic Template)
 
@@ -390,7 +395,7 @@ Questions? Email: legal@booksharez.com
 
 ---
 
-## ðŸ§ª TESTING & QA
+## 🧪 TESTING & QA
 
 ### Testing Strategy
 
@@ -460,11 +465,11 @@ describe('ISBN Lookup', () => {
 - `deno test` / `fetch` against locally-served Edge Functions
 
 **Priority Tests:**
-1. Create listing with valid data â†’ 200 OK
-2. Create listing without auth â†’ 401 Unauthorized
-3. Update another user's listing â†’ 403 Forbidden
-4. Upload valid photo â†’ returns URL
-5. Upload oversized photo â†’ error message
+1. Create listing with valid data → 200 OK
+2. Create listing without auth → 401 Unauthorized
+3. Update another user's listing → 403 Forbidden
+4. Upload valid photo → returns URL
+5. Upload oversized photo → error message
 
 **Skip in Phase 1:**
 - Payment integration tests (Phase 3)
@@ -667,7 +672,7 @@ npx playwright test listing-flow
 
 ---
 
-## ðŸ“Š SUCCESS METRICS (Phase 1)
+## 📊 SUCCESS METRICS (Phase 1)
 
 **User Acquisition:**
 - Week 1: 50 users, 100 listings
@@ -692,7 +697,7 @@ npx playwright test listing-flow
 
 ---
 
-## ðŸ“ NOTES & FUTURE WORK
+## 📝 NOTES & FUTURE WORK
 
 **Phase 1 Limitations to Address Later:**
 - No payment processing (manual coordination)

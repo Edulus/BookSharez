@@ -3,6 +3,7 @@
 **Version:** 1.1  
 **Date:** January 23, 2026 (architecture revision June 14, 2026)  
 **Updated:** June 14, 2026 — Reflects vanilla JS + Supabase Edge Functions stack (pivoted from Next.js).  
+**Note (December 13, 2026):** ISBNdb is now optional and not configured, so in practice the ISBN chain is cache → Google Books → manual entry (browser fallback: Open Library → Google Books). The ISBNdb patterns below apply only when `ISBNDB_API_KEY` is set.  
 **Purpose:** Standardized error handling for BookSharez Phase 1
 
 > **Architecture note (June 12, 2026):** Vanilla JS + Supabase Edge Functions,

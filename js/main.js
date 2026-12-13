@@ -63,7 +63,7 @@ initBookRender({
   browseBookById: (id, title) => browseBookById(id, title),
   viewExternalBook: (book) => viewExternalBook(book),
   searchByAuthor: (author) => searchByAuthor(author),
-  buyBook: (id, price, title) => buyBook(id, price, title),
+  expressInterest: (id, title) => expressInterest(id, title),
   openCoverLightbox: (src, title) => openCoverLightbox(src, title),
 });
 
@@ -227,6 +227,11 @@ function setupEventListeners() {
   document
     .getElementById("reportForm")
     .addEventListener("submit", handleSubmitReport);
+
+  // "I'm interested" form (§3.4)
+  document
+    .getElementById("interestForm")
+    .addEventListener("submit", handleSubmitInterest);
 
   // Password reset form (§6.5)
   document
@@ -1331,7 +1336,7 @@ async function loadNotifications() {
   }
   if (!data || !data.length) {
     list.innerHTML =
-      '<p class="notif-empty">Nothing yet — when someone lists a book from your Want shelf, you\'ll see it here.</p>';
+      '<p class="notif-empty">Nothing yet. You\'ll see it here when someone lists a book from your Want shelf, or wants to buy one of yours.</p>';
     return;
   }
   list.innerHTML = "";
@@ -1347,8 +1352,12 @@ function _renderNotifItem(n) {
     const price = Number.isFinite(+p.price) ? ` for $${Number(p.price).toFixed(2)}` : "";
     const seller = p.seller_username ? ` by ${escapeHTML(p.seller_username)}` : "";
     text = `<strong>${escapeHTML(p.title || "A book you want")}</strong> was just listed${price}${seller} — it's on your Want shelf.`;
+  } else if (n.type === "interested") {
+    const who = p.buyer_username ? escapeHTML(p.buyer_username) : "Someone";
+    const quote = p.message ? `<span class="notif-quote">"${escapeHTML(p.message)}"</span>` : "";
+    text = `${who} is interested in <strong>${escapeHTML(p.title || "your listing")}</strong>.${quote}`;
   } else {
-    // Future types (interested/follow/mention/…) get renderers as they ship.
+    // Future types (follow/mention/…) get renderers as they ship.
     text = escapeHTML(p.title || "New activity");
   }
   item.innerHTML = `<p>${text}</p><span class="notif-time">${_relativeTime(n.created_at)}</span>`;
@@ -2261,6 +2270,22 @@ async function viewListing(listingId) {
     reportBtn.style.display = "none";
   }
 
+  // "I'm interested" (§3.4): never on your own listing; show the sent state
+  // if this buyer already pinged (async; fails silently before the SQL is live).
+  const interestBtn = document.getElementById("detailBuyBtn");
+  if (currentUserId && currentUserId === data.user_id) {
+    interestBtn.style.display = "none";
+  } else if (currentUserId) {
+    supabaseClient
+      .from("listing_interests")
+      .select("id", { count: "exact", head: true })
+      .eq("listing_id", data.id)
+      .eq("buyer_id", currentUserId)
+      .then(({ count, error }) => {
+        if (!error && count) _showInterestSent(data.id);
+      });
+  }
+
   // Hardcover enrichment (non-blocking; fills in below the ISBN line).
   runBookEnrichment(data.books?.isbn, data.id, data.books?.title, data.books?.author);
 
@@ -2504,12 +2529,91 @@ function backToBrowse() {
   currentDetailId = null;
 }
 
-function buyBook(listingId, price, title) {
-  if (!isLoggedIn) { alert("Please login first to buy books"); showLogin(); return; }
-  const priceLabel = Number.isFinite(+price) ? ` for $${Number(price).toFixed(2)}` : "";
-  if (confirm(`Are you sure you want to buy "${title || "this book"}"${priceLabel}?`)) {
-    alert("Purchase successful! You will receive shipping information via email.");
+// ---------------------------------------------------------------------------
+// "I'm interested" (§3.4 — db/listing_interest.sql)
+// ---------------------------------------------------------------------------
+// Replaces the old visual-only Buy Now, which faked a purchase. A buyer leaves
+// a short note saying how to reach them; a SECURITY DEFINER trigger turns it
+// into an 'interested' notification for the seller. No payments, no chat:
+// the two people arrange the sale themselves (Stripe is Phase 3).
+// Degrades to a friendly message if the SQL isn't applied yet.
+
+let _interestListingId = null;
+
+async function expressInterest(listingId, title) {
+  if (!isLoggedIn) {
+    alert("Please log in first so the seller knows who's interested.");
+    showLogin();
+    return;
   }
+  if (!listingId) return;
+
+  // Tiles don't know the seller, so check here that this isn't your own listing.
+  const { data: listing } = await supabaseClient
+    .from("listings")
+    .select("user_id, status")
+    .eq("id", listingId)
+    .maybeSingle();
+  if (listing && listing.user_id === currentUserId) {
+    alert("This is your own listing.");
+    return;
+  }
+  if (listing && listing.status !== "active") {
+    alert("This book is no longer for sale.");
+    return;
+  }
+
+  _interestListingId = listingId;
+  document.getElementById("interestModalTitle").textContent =
+    title ? `I'm interested in "${title}"` : "I'm interested";
+  document.getElementById("interestMessage").value = "";
+  document.getElementById("interestStatus").textContent = "";
+  document.getElementById("interestModal").style.display = "block";
+}
+
+async function handleSubmitInterest(e) {
+  e.preventDefault();
+  if (!_interestListingId) return;
+  const statusEl = document.getElementById("interestStatus");
+  const message = document.getElementById("interestMessage").value.trim();
+  if (!message) {
+    statusEl.textContent = "Add a way for the seller to reach you first.";
+    return;
+  }
+  statusEl.textContent = "Sending…";
+
+  const listingId = _interestListingId;
+  const { error } = await supabaseClient.from("listing_interests").insert({
+    listing_id: listingId,
+    buyer_id: currentUserId,
+    message: message.slice(0, 500),
+  });
+
+  if (error && error.code === "23505") {
+    statusEl.textContent = "You've already told this seller you're interested.";
+    _showInterestSent(listingId);
+    return;
+  }
+  if (error) {
+    console.error("Interest ping failed:", error);
+    statusEl.textContent = "Couldn't send this right now. Please try again later.";
+    return;
+  }
+  closeModal("interestModal");
+  _interestListingId = null;
+  _showInterestSent(listingId);
+  alert("Sent. The seller will see your note and can reach out to you.");
+}
+
+// Swap the detail-page button to its sent state (only if that listing is
+// still the one on screen).
+function _showInterestSent(listingId) {
+  if (currentDetailId !== listingId) return;
+  const btn = document.getElementById("detailBuyBtn");
+  if (!btn) return;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-check"></i> Interest sent';
+  btn.onclick = null;
 }
 
 // Edit a listing's price (basic; condition/description editing can follow).
@@ -3361,7 +3465,7 @@ Object.assign(window, {
   viewListing, browseBookById, browseBook, viewProfile, backFromProfile,
   showMembers, backFromMembers,
   searchByAuthor, searchByGenre, viewExternalBook,
-  buyBook, submitDiscussionPost, deleteDiscussionPost, toggleFollow,
+  expressInterest, submitDiscussionPost, deleteDiscussionPost, toggleFollow,
   reportDiscussionPost,
   // sell / shelf
   lookupISBN, suggestPrice, showAddToShelfModal, searchShelfBooks,

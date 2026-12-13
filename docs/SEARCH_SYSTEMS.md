@@ -117,9 +117,9 @@ it in Phase 1.
 
 | Briefing (Next.js) | This project (vanilla JS + Edge Functions) | Role |
 |---|---|---|
-| `src/lib/isbn-lookup.ts` | `supabase/functions/isbn-lookup/` (planned) | ISBNdb + Google Books fallback |
+| `src/lib/isbn-lookup.ts` | `supabase/functions/isbn-lookup/` (shipped June 16) | cache → optional ISBNdb → Google Books |
 | `src/app/api/isbn/route.ts` | same Edge Function (the function *is* the endpoint) | server-side ISBN endpoint |
-| `src/lib/ai-pricing.ts` | `supabase/functions/pricing/` (planned) | price estimation |
+| `src/lib/ai-pricing.ts` | `supabase/functions/pricing/` (shipped June 16, DeepSeek) | price estimation |
 | `src/app/(main)/browse/page.tsx` | `index.html` + `searchBooks()` in `js/main.js` | buyer-facing search/browse |
 | `ERROR_HANDLING_PATTERNS.md` | same | API error handling |
 | `PHASE_1_MVP_SPEC.md` | same (authoritative) | spec |

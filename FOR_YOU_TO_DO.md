@@ -1,6 +1,6 @@
 # For You To Do
 
-**Updated:** July 10, 2026
+**Updated:** December 13, 2026
 **Derived from:** [ToDo.md](ToDo.md), the master backlog and status record
 
 This file contains only active tasks that require the user's service-dashboard
@@ -37,6 +37,13 @@ partial or completed application.
 - [ ] As user A, add a book to Books I Want. As user B, list that book. Return
       as user A and confirm the bell badge appears and opens the listing.
 
+### 4b. Enable "I'm interested"
+
+- [ ] Run [db/listing_interest.sql](db/listing_interest.sql) (after step 4).
+- [ ] As user B, open user A's listing → I'm interested → write a note → Send.
+      The button changes to "Interest sent". As user A, confirm the bell shows
+      B's note and opens B's profile.
+
 ### 5. Enable listing-photo cleanup
 
 - [ ] Run [db/listing_photo_cleanup.sql](db/listing_photo_cleanup.sql). This
@@ -70,7 +77,8 @@ partial or completed application.
 - [ ] Add & List for Sale; select condition, confirm the suggested price, add
       required photos, and publish the listing.
 - [ ] Submit a report on someone else's listing (requires item 3).
-- [ ] Complete the password-reset test (requires item 6).
+- [ ] Send "I'm interested" on someone else's listing (requires item 4b).
+- [ ] Complete the password-reset test (requires item 7).
 
 ## Optional
 
