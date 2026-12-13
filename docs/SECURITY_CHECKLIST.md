@@ -15,6 +15,29 @@
 >    **RLS** (primary layer) and **JWT verification inside Edge Functions**.
 > 2. Secrets live as **Supabase Edge Function secrets**, never in client code.
 
+> ### Status snapshot (December 13, 2026)
+> The boxes below were written as a launch checklist and were never ticked one
+> by one. This snapshot says where things stand; it is based on the repo, not a
+> fresh audit of the live Supabase settings.
+>
+> **Done in the code / repo:** secrets only in Edge Function secrets (only the
+> URL and publishable key in `js/supabase-config.js`; pre-commit hook + gitleaks
+> on every push); RLS on every table, owner-scoped writes, verified June 2026
+> (`db/rls_test.sql`, `verify-rls-live.js`); Edge Functions verify the JWT;
+> user text escaped before `innerHTML` (`escapeHTML`); password reset flow;
+> 5 MB photo cap in the client and the bucket; listing photos in a private
+> bucket shown via signed URLs; `books` append-only for clients.
+>
+> **Coded, waiting on SQL in Supabase:** `books_rls_harden.sql` (catalog CHECK
+> constraints), `reports.sql` (reporting), `listing_photo_cleanup.sql` (photo
+> deletion), `listing_interest.sql` (buyer pings, RLS-limited to buyer + seller).
+>
+> **Still open before launch:** email confirmation and leaked-password
+> protection (Supabase Auth settings); auth URL configuration; durable rate
+> limits on paid Edge Functions (in-memory gate only); Content Security Policy;
+> privacy policy and terms (Quebec Law 25 / PIPEDA); daily backups (needs
+> Supabase Pro); error monitoring.
+
 ---
 
 ## Authentication & Authorization
@@ -449,14 +472,14 @@ URL, which has different security considerations than npm.
 ## Phase 1 Security MVP
 
 **Minimum requirements before launch:**
-1. âœ… RLS policies on all tables
-2. âœ… Protected routes and API endpoints
-3. âœ… Input validation on all forms
-4. âœ… File upload validation
-5. âœ… HTTPS enforced
-6. âœ… Environment variables secured
-7. âœ… No sensitive data in logs/errors
-8. âœ… Rate limiting on critical endpoints
+1. ✅ RLS policies on all tables
+2. ✅ Protected routes and API endpoints
+3. ✅ Input validation on all forms
+4. ✅ File upload validation
+5. ✅ HTTPS enforced
+6. ✅ Environment variables secured
+7. ✅ No sensitive data in logs/errors
+8. ✅ Rate limiting on critical endpoints
 
 **Phase 2+ enhancements:**
 - Content Security Policy

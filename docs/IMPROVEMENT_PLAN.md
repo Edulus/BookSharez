@@ -8,9 +8,36 @@ This document does **not** override the doc hierarchy:
 [PHASE_1_MVP_SPEC.md](PHASE_1_MVP_SPEC.md). When an item here graduates into real
 work, move it into [../ToDo.md](../ToDo.md) and spec it against those docs.
 
+> **Progress check, December 13, 2026.** Section 1 below describes July 4. Since
+> then, most of the "Now" and "Next" items in §9 have shipped. "Coded" means the
+> code is merged but its SQL script still needs to be applied in Supabase (see
+> [../FOR_YOU_TO_DO.md](../FOR_YOU_TO_DO.md)).
+>
+> | Item | Status |
+> |------|--------|
+> | 2.1 Hardcover enrichment | Done (live July 9) |
+> | 2.2 Title typo, 2.5 ISBNdb optional, 2.6 housekeeping | Done |
+> | 2.3 Meta tags | Partly done (description and Open Graph; no favicon) |
+> | 2.4 Lazy-loaded covers | Done |
+> | 2.7 Photo cleanup | Coded (`listing_photo_cleanup.sql`) |
+> | 3.0 Capture loop (barcode, cover, shelf photo, batch) | Done |
+> | 3.1 Want-match notifications, 5.4 notifications rail | Coded (`notifications.sql`) |
+> | 3.2 Trust signals, 3.3 Want/Have buttons on the book page | Done |
+> | 3.4 "I'm interested" ping | Coded Dec 13 (`listing_interest.sql`) |
+> | 3.5, all of §4 (feed, reviews, reading status, recommendations) | Not started |
+> | 5.1 Hash routing | Done (July 4) |
+> | 5.2 Module split | Partly done (router, book-render, scanner, api-lookup extracted; main.js still ~3,400 lines) |
+> | 5.3 Search upgrade, 5.6 error tracking | Not started |
+> | 6.1 Catalog write hardening | Client side done; `books_rls_harden.sql` coded |
+> | 6.2 Content reporting | Coded (`reports.sql`) |
+> | 6.4 Durable rate limits | Not started |
+> | 6.5 Password reset | Done in the app; email confirmation and auth URLs still to set in Supabase |
+> | §7 Accessibility | Partly done (books open by keyboard, visible focus) |
+> | §8 Hosting | Done (GitHub Pages); analytics waits on a Cloudflare token; tests not yet run automatically |
+
 ---
 
-## 1. Where the Project Stands (July 2026)
+## 1. Where the Project Stood (July 4, 2026; historical, see the progress check above)
 
 The honest summary: **Phase 1 is essentially built and live**, plus a meaningful
 head start on Phase 2. Working end-to-end against Supabase:

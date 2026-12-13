@@ -283,6 +283,10 @@ user on book page → sees community listings (primary) + affiliate offers (seco
 → selects offer → if not logged in: auth gate → checkout
 ```
 
+*As built in Phase 1 (Dec 2026):* there is no checkout. The buyer taps
+**I'm interested**, leaves a contact note, and the seller is notified
+(`listing_interests` + `interested` notification); they arrange the sale themselves.
+
 ### 5.5 Follow → Feed
 
 ```
@@ -452,14 +456,14 @@ Events that trigger downstream actions (feeds, notifications, recommendations):
 
 This architecture describes the full product vision. Implementation is phased:
 
-| Component | Phase |
-|-----------|-------|
-| Auth, listing CRUD, ISBN lookup, search, photo upload | Phase 1 (MVP) |
-| Shelf system (Books I Have / Books I Want), profiles, follow graph | Phase 2 |
-| Payments (Stripe), shipping, transaction history | Phase 3 |
-| Discussion forums, reviews, affiliate integration | Phase 3-4 |
-| Recommendation engine, activity feeds, notifications | Phase 4 |
-| SHAREZ credit system, multi-campus expansion | Phase 4+ |
+| Component | Phase | Built so far (Dec 13, 2026) |
+|-----------|-------|-----------------------------|
+| Auth, listing CRUD, ISBN lookup, search, photo upload | Phase 1 (MVP) | Done (listing edit is price only) |
+| Shelf system (Books I Have / Books I Want), profiles, follow graph | Phase 2 | Done |
+| Payments (Stripe), shipping, transaction history | Phase 3 | Not started; "I'm interested" ping coded as the Phase 1 stand-in |
+| Discussion forums, reviews, affiliate integration | Phase 3-4 | Per-book discussion and affiliate links done; reviews not started |
+| Recommendation engine, activity feeds, notifications | Phase 4 | Notifications rail coded (SQL pending); feed and recommendations not started |
+| SHAREZ credit system, multi-campus expansion | Phase 4+ | Not started |
 
 **Phase 1 MVP builds the marketplace foundation. All subsequent phases layer onto this base.**
 

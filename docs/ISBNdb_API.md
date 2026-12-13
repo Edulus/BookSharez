@@ -1,5 +1,10 @@
 # ISBNdb API Reference
 
+> **Status (December 2026):** ISBNdb is an **optional** paid enhancement, not in
+> use. Since July 10, 2026 the `isbn-lookup` Edge Function uses the `books`
+> cache, then Google Books; it calls ISBNdb only if `ISBNDB_API_KEY` is set.
+> Keep this reference for when that subscription starts.
+
 ## Overview
 ISBNdb REST API allows you to retrieve information about millions of books (93M+ entries).
 

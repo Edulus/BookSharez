@@ -1,9 +1,12 @@
 # ISBN Lookup & Caching — Edge Function Design
 
 **Date:** June 15, 2026
-**Status:** Design for the *full* server-side version — covers ToDo items
-**9 (ISBN caching)** and **10 (Edge Function rate limiting)**; deferred until the
-ISBNdb subscription starts (ToDo item 8).
+**Status:** Implemented. The `isbn-lookup` Edge Function shipped June 16, 2026
+(cache-first against `books`, Google Books, in-memory rate gate, JWT auth,
+service-role upsert). On July 10, 2026 ISBNdb became an **optional** paid
+enhancement: it is used only when `ISBNDB_API_KEY` is set (it currently isn't).
+Where this design says "ISBNdb primary", read "Google Books by default".
+The in-memory rate gate resets per isolate; a durable limit is improvement plan §6.4.
 
 > **Interim version shipped (June 15):** the sell form already auto-fills
 > title/author/cover **client-side**, trying sources in order: our `books`

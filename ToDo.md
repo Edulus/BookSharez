@@ -1,6 +1,6 @@
 # BookSharez ToDo
 **Created:** June 12, 2026
-**Source:** PROJECT_REVIEW_2026-06-12.md
+**Source:** [docs/history/PROJECT_REVIEW_2026-06-12.md](docs/history/PROJECT_REVIEW_2026-06-12.md)
 **Last updated:** December 13, 2026
 
 > **This is the master backlog and status record.** `FOR_YOU_TO_DO.md` is a

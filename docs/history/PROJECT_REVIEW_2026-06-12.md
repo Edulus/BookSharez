@@ -1,4 +1,4 @@
-> **Historical document.** This describes the project as it was in June 12, 2026. For where things stand now, see [PROJECT_STATUS.md](PROJECT_STATUS.md).
+> **Historical document.** This describes the project as it was in June 12, 2026. For where things stand now, see [PROJECT_STATUS.md](../PROJECT_STATUS.md).
 
 # BookSharez Project Review
 **Date:** June 12, 2026

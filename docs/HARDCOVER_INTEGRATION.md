@@ -1,7 +1,7 @@
 # Hardcover.app Integration Guide
 
 **Project:** BookSharez
-**Status:** Reference / Architecture Decision
+**Status:** Reference / Architecture Decision. **Tier 1 (enrichment) is live** since July 9, 2026 (`book-enrichment` Edge Function, `HARDCOVER_API_TOKEN` set). Open PR #6 would also show cached enrichment to logged-out visitors. Tier 2 (social) is still blocked on Hardcover OAuth.
 **Last verified against Hardcover docs:** June 22, 2026 (docs last updated May 27, 2026)
 **API endpoint:** `https://api.hardcover.app/v1/graphql`
 

@@ -1,6 +1,6 @@
 > **ARCHIVED (June 15, 2026).** Superseded by
-> [docs/BOOKSHAREZ_ARCHITECTURE.md](../docs/BOOKSHAREZ_ARCHITECTURE.md) (the full
-> technical target design) and [docs/BOOKSHAREZ_PRODUCT_VISION.md](../docs/BOOKSHAREZ_PRODUCT_VISION.md)
+> [docs/BOOKSHAREZ_ARCHITECTURE.md](../BOOKSHAREZ_ARCHITECTURE.md) (the full
+> technical target design) and [docs/BOOKSHAREZ_PRODUCT_VISION.md](../BOOKSHAREZ_PRODUCT_VISION.md)
 > (the product vision). Kept here for reference only — not authoritative.
 
 ---

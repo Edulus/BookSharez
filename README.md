@@ -98,4 +98,4 @@ Read these in this order:
 
 Working files: [ToDo.md](ToDo.md) (master backlog), [FOR_YOU_TO_DO.md](FOR_YOU_TO_DO.md) (owner steps), [CHANGELOG.md](CHANGELOG.md) (what was done and when), [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md) (longer roadmap). Topic docs cover search, ISBN lookup, Hardcover, vision OCR, shelf capture, error handling and security.
 
-Older or superseded documents: [docs/PROJECT_REVIEW_2026-06-12.md](docs/PROJECT_REVIEW_2026-06-12.md) and [docs/gap_analysis.md](docs/gap_analysis.md) describe the app as it was in June and are kept for history.
+Older or superseded documents live in [docs/history/](docs/history/): the June 2026 project review and gap analysis, the July batch-scanner audit, and the first vision draft. They describe the app as it was then and are kept for the record.

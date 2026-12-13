@@ -2,7 +2,7 @@
 
 **Version:** 1.0
 **Date:** June 19, 2026 (shipped June 20, 2026)
-**Status:** Implemented — `vision-extract` Edge Function deployed, client wiring live (barcode recovery + cover photo), verified by [verify-vision.js](../verify-vision.js). See [ToDo.md](../ToDo.md) item 92 and [CHANGELOG.md](../CHANGELOG.md). Runtime dependency: the `GEMINI_API_KEY` secret must be set in Supabase Edge Function Secrets, else both modes degrade gracefully to manual entry.
+**Status:** Implemented — `vision-extract` Edge Function deployed, client wiring live (barcode recovery + cover photo), verified by [verify-vision.js](../verify-vision.js). See [ToDo.md](../ToDo.md) and [CHANGELOG.md](../CHANGELOG.md). Runtime dependency: the `GEMINI_API_KEY` secret must be set in Supabase Edge Function Secrets, else both modes degrade gracefully to manual entry.
 **Purpose:** Extract book metadata from user-uploaded images using a vision LLM, as a fallback when barcode scanning is unavailable or fails.
 
 ---
