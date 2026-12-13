@@ -1,7 +1,7 @@
 # BookSharez ToDo
 **Created:** June 12, 2026
 **Source:** PROJECT_REVIEW_2026-06-12.md
-**Last updated:** July 20, 2026
+**Last updated:** December 13, 2026
 
 > **This is the master backlog and status record.** `FOR_YOU_TO_DO.md` is a
 > derived view containing only active tasks that require user-only access,
@@ -19,8 +19,8 @@
 
 Code is written and committed, but these SQL files are **not yet applied** in
 Supabase, so the matching features are **not live**. Apply the remaining files
-in this order: nullable ISBN → RLS hardening → reports → notifications → photo
-cleanup → seed cleanup. The pending scripts are safe to rerun.
+in this order: nullable ISBN → RLS hardening → reports → notifications → listing
+interest → photo cleanup → seed cleanup. The pending scripts are safe to rerun.
 
 - [x] **1. [db/condition_5grade.sql](db/condition_5grade.sql)** — switch the DB to the 5 grades. *(Applied June 15.)*
 - [x] **2. [db/books_insert_policy.sql](db/books_insert_policy.sql)** — let logged-in users add catalog books, so the **sell flow can save**. *(Applied June 15.)*
@@ -37,6 +37,7 @@ cleanup → seed cleanup. The pending scripts are safe to rerun.
 - [ ] **15. Apply [db/books_rls_harden.sql](db/books_rls_harden.sql)** — asserts `books` has no client UPDATE/DELETE policies + adds CHECK constraints (title/author lengths, ISBN format) so catalog INSERTs can't be garbage. Run `node verify-rls-live.js` afterward to confirm.
 - [ ] **14. Apply [db/books_isbn_nullable.sql](db/books_isbn_nullable.sql)** — one `ALTER TABLE`: lets catalog books have a NULL isbn, so pre-ISBN era books (surfaced by the scanner's cover path **and multi-book shelf-photo capture**) can be shelved and listed. Until applied, adding a no-ISBN book shows the generic "Couldn't save book" alert (in shelf capture it folds into the "N couldn't be saved" summary); everything else is unaffected. **Now gates two features** — bump priority. Manual test at the bottom of the SQL file.
 - [ ] **13. Apply [db/notifications.sql](db/notifications.sql)** — creates the `notifications` table (generic rail: RLS owner read/update/delete, no client insert) + the `notify_want_match` trigger on `listings`. Required for the header bell + want-match notifications to work; until applied, the bell shows no badge and the panel says notifications are unavailable (graceful degradation). Manual test steps are at the bottom of the SQL file.
+- [ ] **19. Apply [db/listing_interest.sql](db/listing_interest.sql)** — creates `listing_interests` (buyer pings with a contact note; RLS: buyer inserts on others' active listings only, buyer and seller can read) + the `notify_listing_interest` trigger that sends the seller an `interested` notification. **Apply after item 13 (notifications.sql)**; the script stops with a clear error if notifications is missing. Until applied, "I'm interested" says "Couldn't send this right now." Manual test at the bottom of the SQL file.
 - [ ] **18. Apply [db/listing_photo_cleanup.sql](db/listing_photo_cleanup.sql)** — lets listing owners delete their photo metadata and private Storage objects. Required for the completed client cleanup path to remove photos on mark-sold/delete and roll back uploads whose metadata insert fails.
 - [x] **12. Supabase keep-alive workflow** — the original authenticated `GET /rest/v1/books?select=id&limit=1` every 3 days did **not** prevent the July 19 auto-pause, so a successful HTTP response is no longer treated as proof that Supabase counted enough activity. Reworked July 20: [db/keepalive_ping.sql](db/keepalive_ping.sql) creates an isolated RLS-protected marker table with seven-day cleanup, and [.github/workflows/keep-alive.yml](.github/workflows/keep-alive.yml) now performs a real `INSERT` plus exact-row `SELECT` every day at 09:17 UTC. The SQL is applied, the workflow is merged to `main`, and manual dispatch proved persistence (`INSERT` 201, `SELECT` 200, row `id=1`). The job still self-re-enables its schedule. **This is implemented, not yet proven as an auto-pause fix.**
   - [ ] **Evaluation window:** confirm the project remains active for at least seven days after the July 20 rollout. Supabase's threshold for “sufficient” activity is undocumented; iterate if the project pauses again.
@@ -65,7 +66,7 @@ live too (quick filter/sort behavior not yet explicitly retested).
 
 ## 🎯 NEXT UP (independent — pick any; none blocks another)
 
-- [x] **Book detail page** — clicking a listing card opens a full view: cover, condition + description, seller, visual-only "Buy Now" (no payment — Stripe is Phase 3). *(Done June 16; client-side, no schema change. See CHANGELOG.)*
+- [x] **Book detail page** — clicking a listing card opens a full view: cover, condition + description, seller, visual-only "Buy Now" (no payment — Stripe is Phase 3; replaced by "I'm interested" Dec 13, 2026). *(Done June 16; client-side, no schema change. See CHANGELOG.)*
 - [x] **Photo upload (3–5 photos)** — to the `listing-photos` Storage bucket, shown as a gallery on the detail page via signed URLs. Sell form requires 3–5 photos. Storage cleanup now removes objects on mark-sold/delete and rolls back incomplete uploads. *(Upload done June 16; cleanup coded July 10, pending ToDo 18 SQL apply.)*
 - [x] **AI price suggestion (DeepSeek)** — "Suggest price" button on the sell form calls the `pricing` Edge Function (DeepSeek), with automatic fallback to the condition-multiplier algorithm from [docs/ERROR_HANDLING_PATTERNS.md](docs/ERROR_HANDLING_PATTERNS.md) on any failure. **Live and verified June 16** — function deployed, secret set, tested against a real book lookup.
 - [x] **Server-side ISBN lookup** — `supabase/functions/isbn-lookup/index.ts`: cache-first (books table) → optional ISBNdb when configured → Google Books, ISBN-10/13 normalization, in-memory rate gate, JWT auth, service-role upsert. Browser fallback is Open Library → Google Books if the function is unreachable. *(Done June 16; ISBNdb formally made optional July 10. See CHANGELOG.)*

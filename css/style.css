@@ -1626,6 +1626,27 @@ footer {
   margin: 0 0 0.75rem;
 }
 
+/* ── "I'm interested" (§3.4) ─────────────────────────────────────────────── */
+.interest-note {
+  font-size: 0.85rem;
+  color: #777;
+  margin: 0 0 0.5rem;
+}
+
+#detailBuyBtn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.notif-quote {
+  display: block;
+  margin-top: 0.25rem;
+  color: #555;
+  font-style: italic;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .discussion-report {
   background: none;
   border: none;

@@ -5,7 +5,7 @@
 //
 // This module owns rendering only; it has no page-navigation logic of its
 // own. Click handlers need to call back into main.js (view a listing, browse
-// a book, search by author, buy), so main.js registers those via
+// a book, search by author, express interest), so main.js registers those via
 // initBookRender(actions) once at startup — this keeps the dependency
 // one-directional (book-render.js never imports main.js) instead of circular.
 
@@ -33,7 +33,7 @@ let _actions = {
   browseBookById: () => {},
   viewExternalBook: () => {},
   searchByAuthor: () => {},
-  buyBook: () => {},
+  expressInterest: () => {},
   openCoverLightbox: () => {},
 };
 
@@ -117,8 +117,8 @@ function _renderTile(book, context) {
     footerHtml = `
       <div class="book-footer">
         <span class="book-price">${priceLabel}</span>
-        <button class="btn btn-primary btn-small" data-action="buy">
-          <i class="fas fa-cart-plus"></i> Buy Now
+        <button class="btn btn-primary btn-small" data-action="interest">
+          <i class="fas fa-hand-paper"></i> I'm interested
         </button>
       </div>`;
   } else if (context.isListedLocally === false) {
@@ -156,10 +156,10 @@ function _renderTile(book, context) {
     if (span) span.addEventListener("click", (e) => { e.stopPropagation(); _actions.searchByAuthor(book.author); });
   }
   if (context.myListingId && context.price != null) {
-    const btn = card.querySelector("[data-action='buy']");
+    const btn = card.querySelector("[data-action='interest']");
     if (btn) btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      _actions.buyBook(context.myListingId, context.price, book.title);
+      _actions.expressInterest(context.myListingId, book.title);
     });
   }
 
@@ -247,9 +247,13 @@ function _renderFull(book, context) {
   const wantEl = document.getElementById("detailWantCount");
   if (wantEl) wantEl.textContent = "";
 
-  const buyBtn = document.getElementById("detailBuyBtn");
-  buyBtn.style.display = "inline-flex";
-  buyBtn.onclick = () => _actions.buyBook(context.myListingId, context.price, book.title);
+  // "I'm interested" (§3.4). viewListing hides it on the seller's own listing
+  // and swaps in the "Interest sent" state once the buyer has pinged.
+  const interestBtn = document.getElementById("detailBuyBtn");
+  interestBtn.style.display = "inline-flex";
+  interestBtn.disabled = false;
+  interestBtn.innerHTML = '<i class="fas fa-hand-paper"></i> I\'m interested';
+  interestBtn.onclick = () => _actions.expressInterest(context.myListingId, book.title);
 
   // Listing path: hide the book-page sections (community offers + Add to Shelf
   // + affiliates) and restore the discussion section (the book page hides it).

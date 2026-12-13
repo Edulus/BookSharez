@@ -136,6 +136,8 @@ plumbing exists (`_renderBookPage`, `renderBookOffers`, Discuss). Improvements:
   everything else (3.1, §4).
 
 ### 3.4 Transaction close-the-loop (still no payments — Phase 3 discipline)
+**Done Dec 13, 2026 (v1):** "I'm interested" replaced Buy Now. The buyer leaves a contact note; a trigger notifies the seller ([../db/listing_interest.sql](../db/listing_interest.sql)). "Sold to @user" is still open.
+
 Buy Now is visual-only per spec, but the *human* loop can still be closed:
 - v1: "I'm interested" button → creates a notification for the seller with the
   buyer's profile link (buyers and sellers arrange cash exchange themselves,

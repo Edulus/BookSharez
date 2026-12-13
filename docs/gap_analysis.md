@@ -1,3 +1,5 @@
+> **Historical document.** This describes the project as it was in June 2026. For where things stand now, see [PROJECT_STATUS.md](PROJECT_STATUS.md).
+
 Gap Analysis: Current Site vs. PHASE_1_MVP_SPEC.md
 What the current site already does
 It's a polished front-end demo with zero persistence — everything lives in JavaScript variables and resets on page refresh:

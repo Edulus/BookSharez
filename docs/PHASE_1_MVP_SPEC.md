@@ -162,7 +162,7 @@ incrementally from the existing prototype)
 - [x] Condition grade and description
 - [x] Photo gallery
 - [x] Seller username (no contact info yet)
-- [x] "Buy Now" button (visual only - no payment)
+- [x] "I'm interested" button (no payment): the buyer leaves a contact note and the seller is notified. Replaced the visual-only "Buy Now" on Dec 13, 2026.
 
 ---
 

@@ -308,7 +308,7 @@
               class="btn btn-primary"
               id="detailBuyBtn"
             >
-              <i class="fas fa-cart-plus"></i> Buy Now
+              <i class="fas fa-hand-paper"></i> I'm interested
             </button>
             <!-- shown on the single-listing view; onclick set by viewListing -->
             <button type="button" class="report-link" id="detailReportBtn" style="display: none">
@@ -776,6 +776,30 @@
             <p class="report-status" id="reportStatus"></p>
             <button type="submit" class="btn btn-primary" style="width: 100%">
               Submit Report
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- "I'm interested" Modal (§3.4 — db/listing_interest.sql) -->
+    <div id="interestModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3><i class="fas fa-hand-paper"></i> <span id="interestModalTitle">I'm interested</span></h3>
+          <span class="close" onclick="closeModal('interestModal')">&times;</span>
+        </div>
+        <div class="modal-body">
+          <form id="interestForm">
+            <div class="form-group">
+              <label for="interestMessage">How can the seller reach you?</label>
+              <textarea id="interestMessage" name="interestMessage" rows="4" maxlength="500" required
+                placeholder="For example: an email, a phone number, or where and when you could meet"></textarea>
+            </div>
+            <p class="interest-note">Only the seller sees this note. BookSharez doesn't take payments yet, so the two of you arrange the sale yourselves.</p>
+            <p class="report-status" id="interestStatus"></p>
+            <button type="submit" class="btn btn-primary" style="width: 100%">
+              Send to the seller
             </button>
           </form>
         </div>
