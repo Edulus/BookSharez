@@ -300,21 +300,42 @@ header {
   transition: background 0.2s ease, color 0.2s ease;
 }
 
-#communityWantMore {
+.section-cross-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+#communityWantMore,
+.pill-want {
   color: #b84a4a;
 }
 
-#communityWantMore:hover {
+#communityWantMore:hover,
+.pill-want:hover {
   background: #b84a4a;
   color: #fff;
 }
 
-#communityHaveMore {
+#communityHaveMore,
+.pill-have {
   color: #2f7a44;
 }
 
-#communityHaveMore:hover {
+#communityHaveMore:hover,
+.pill-have:hover {
   background: #2f7a44;
+  color: #fff;
+}
+
+.pill-selling {
+  color: #667eea;
+}
+
+.pill-selling:hover {
+  background: #667eea;
   color: #fff;
 }
 

@@ -3055,6 +3055,29 @@ async function showCommunityShelfPage(shelfType) {
   unique.forEach((bookRow) => {
     grid.appendChild(renderBook(normalizeBook(bookRow), {}, "tile"));
   });
+
+  const crossLinks = document.getElementById("communityShelfCrossLinks");
+  if (crossLinks) {
+    const otherType = type === "have" ? "want" : "have";
+    const otherLabel = otherType === "have" ? "Books Members Have" : "Books Members Want";
+    const otherClass = otherType === "have" ? "pill-have" : "pill-want";
+    crossLinks.innerHTML = "";
+
+    const sellingBtn = document.createElement("button");
+    sellingBtn.type = "button";
+    sellingBtn.className = "community-more-btn pill-selling";
+    sellingBtn.textContent = "Books for Sale";
+    sellingBtn.addEventListener("click", () => showBuyBooks());
+
+    const otherBtn = document.createElement("button");
+    otherBtn.type = "button";
+    otherBtn.className = `community-more-btn ${otherClass}`;
+    otherBtn.textContent = otherLabel;
+    otherBtn.addEventListener("click", () => showCommunityShelfPage(otherType));
+
+    crossLinks.appendChild(sellingBtn);
+    crossLinks.appendChild(otherBtn);
+  }
 }
 
 function backFromCommunityShelf() {
