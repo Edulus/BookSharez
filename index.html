@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261220b" />
+    <link rel="stylesheet" href="css/style.css?v=20261220c" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -197,10 +197,22 @@
             <div id="communityWantSection">
               <h2 class="section-title">Books Our Members Want</h2>
               <div class="books-grid" id="communityWantGrid"></div>
+              <div class="community-more-wrap">
+                <button type="button" class="community-more-btn" id="communityWantMore"
+                  onclick="showMoreCommunityShelf('want')" style="display:none;">
+                  More Want
+                </button>
+              </div>
             </div>
             <div id="communityHaveSection">
               <h2 class="section-title">Books Our Members Have</h2>
               <div class="books-grid" id="communityHaveGrid"></div>
+              <div class="community-more-wrap">
+                <button type="button" class="community-more-btn" id="communityHaveMore"
+                  onclick="showMoreCommunityShelf('have')" style="display:none;">
+                  More Have
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -930,6 +942,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/main.js?v=20261220c"></script>
   </body>
 </html>

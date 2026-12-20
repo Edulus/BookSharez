@@ -409,10 +409,46 @@ function communityBookKey(entry) {
   return title ? `title:${title}` : `id:${entry.book_id}`;
 }
 
+const COMMUNITY_PAGE_SIZE = 8;
+const _communityShelfData = {
+  want: { items: [], shown: 0, gridId: "communityWantGrid", moreId: "communityWantMore" },
+  have: { items: [], shown: 0, gridId: "communityHaveGrid", moreId: "communityHaveMore" },
+};
+
+function _renderMoreCommunityShelf(shelfType) {
+  const state = _communityShelfData[shelfType];
+  if (!state) return;
+  const grid = document.getElementById(state.gridId);
+  const moreBtn = document.getElementById(state.moreId);
+  if (!grid) return;
+
+  const next = state.items.slice(state.shown, state.shown + COMMUNITY_PAGE_SIZE);
+  next.forEach((bookRow) => {
+    grid.appendChild(renderBook(normalizeBook(bookRow), {}, "tile"));
+  });
+  state.shown += next.length;
+
+  if (moreBtn) {
+    const remaining = state.items.length - state.shown;
+    moreBtn.style.display = remaining > 0 ? "" : "none";
+  }
+}
+
+function showMoreCommunityShelf(shelfType) {
+  _renderMoreCommunityShelf(shelfType);
+}
+
 // Load a community shelf section (want or have) with deduplicated books.
 async function loadCommunityShelfSection(shelfType, gridId) {
   const grid = document.getElementById(gridId);
   if (!grid) return;
+  const state = _communityShelfData[shelfType];
+  if (state) {
+    state.items = [];
+    state.shown = 0;
+    const moreBtn = document.getElementById(state.moreId);
+    if (moreBtn) moreBtn.style.display = "none";
+  }
   grid.innerHTML = '<p style="text-align:center;grid-column:1/-1;color:#888;">Loading…</p>';
 
   const { data, error } = await supabaseClient
@@ -420,7 +456,7 @@ async function loadCommunityShelfSection(shelfType, gridId) {
     .select("book_id, books!inner(id, isbn, title, author, cover_url)")
     .eq("shelf_type", shelfType)
     .order("added_at", { ascending: false })
-    .limit(54);
+    .limit(200);
 
   if (error || !data || data.length === 0) {
     grid.innerHTML = '<p style="text-align:center;grid-column:1/-1;color:#888;">None yet — be the first!</p>';
@@ -434,14 +470,18 @@ async function loadCommunityShelfSection(shelfType, gridId) {
     if (!seen.has(key)) {
       seen.add(key);
       unique.push(entry.books);
-      if (unique.length >= 9) break;
     }
   }
 
   grid.innerHTML = "";
-  unique.forEach((bookRow) => {
-    grid.appendChild(renderBook(normalizeBook(bookRow), {}, "tile"));
-  });
+  if (state) {
+    state.items = unique;
+    _renderMoreCommunityShelf(shelfType);
+  } else {
+    unique.slice(0, COMMUNITY_PAGE_SIZE).forEach((bookRow) => {
+      grid.appendChild(renderBook(normalizeBook(bookRow), {}, "tile"));
+    });
+  }
 }
 
 // Load all three homepage sections.
@@ -3104,7 +3144,7 @@ Object.assign(window, {
   // notifications
   toggleNotifications, markAllNotificationsRead,
   // browse / search / detail
-  searchBooks, showMoreSearchResults, applyControls, backToBrowse,
+  searchBooks, showMoreSearchResults, showMoreCommunityShelf, applyControls, backToBrowse,
   viewListing, browseBookById, browseBook, viewProfile, backFromProfile,
   showMembers, backFromMembers,
   searchByAuthor, searchByGenre, viewExternalBook,

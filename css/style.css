@@ -267,6 +267,8 @@ header {
 
 #communityWantSection,
 #communityHaveSection {
+  display: flex;
+  flex-direction: column;
   border-radius: 16px;
   padding: 1.5rem;
 }
@@ -279,6 +281,41 @@ header {
 #communityHaveSection {
   background: #f3fbf5;
   border: 1px solid #d4ebd9;
+}
+
+.community-more-wrap {
+  margin-top: auto;
+  padding-top: 1.25rem;
+  text-align: center;
+}
+
+.community-more-btn {
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.45rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+#communityWantMore {
+  color: #b84a4a;
+}
+
+#communityWantMore:hover {
+  background: #b84a4a;
+  color: #fff;
+}
+
+#communityHaveMore {
+  color: #2f7a44;
+}
+
+#communityHaveMore:hover {
+  background: #2f7a44;
+  color: #fff;
 }
 
 .community-shelves-grid .section-title {

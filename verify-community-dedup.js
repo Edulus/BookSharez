@@ -17,7 +17,7 @@ check("work identity wins over differing ISBNs", helper && helper[0].indexOf("if
 check("ISBN is used when work metadata is incomplete", helper && helper[0].includes('if (isbn) return `isbn:${isbn}`'));
 check("community query loads ISBN", loader && loader[0].includes("id, isbn, title, author, cover_url"));
 check("renderer deduplicates by community identity", loader && loader[0].includes("communityBookKey(entry)"));
-check("deduplication happens before nine-card limit", loader && loader[0].indexOf("seen.has(key)") < loader[0].indexOf("unique.length >= 9"));
+check("deduplication happens before page-size slice", loader && loader[0].indexOf("seen.has(key)") < loader[0].indexOf("COMMUNITY_PAGE_SIZE"));
 
 if (failures) process.exit(1);
 console.log("\nAll community deduplication checks passed.");
