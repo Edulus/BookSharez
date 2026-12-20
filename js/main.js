@@ -757,7 +757,7 @@ function renderBookOffers(offers) {
   if (!offers || offers.length === 0) { section.style.display = "none"; return; }
   offers.forEach((row) => {
     const offerBook = normalizeBook(row);
-    const context = { myListingId: row.id, price: row.price, condition: row.condition, isListedLocally: true };
+    const context = { myListingId: row.id, price: row.price, condition: row.condition, isListedLocally: true, isOfferTile: true };
     grid.appendChild(renderBook(offerBook, context, "tile"));
   });
   section.style.display = "block";

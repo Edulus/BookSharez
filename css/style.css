@@ -236,8 +236,8 @@ header {
 
 .books-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(322px, 1fr));
-  gap: 2rem;
+  grid-template-columns: repeat(auto-fill, minmax(274px, 1fr));
+  gap: 1.5rem;
 }
 
 /* How It Works */
@@ -1661,7 +1661,7 @@ footer {
 }
 .book-image {
   position: relative;
-  height: 288px;
+  height: 245px;
   overflow: hidden;
 }
 .book-image img {
@@ -1682,17 +1682,17 @@ footer {
   font-weight: 500;
 }
 .book-info {
-  padding: 1.5rem;
+  padding: 1.15rem;
 }
 .book-title {
-  font-size: 1.2rem;
-  margin-bottom: 0.5rem;
+  font-size: 1.05rem;
+  margin-bottom: 0.4rem;
   color: #333;
   font-weight: 600;
 }
 .book-author {
   color: #666;
-  margin-bottom: 1rem;
+  margin-bottom: 0.7rem;
   font-style: italic;
 }
 .book-footer {
@@ -1702,7 +1702,7 @@ footer {
   margin-bottom: 0.5rem;
 }
 .book-price {
-  font-size: 1.4rem;
+  font-size: 1.2rem;
   font-weight: bold;
   color: #667eea;
 }

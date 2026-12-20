@@ -109,8 +109,8 @@ async function run() {
   const gridText = await page.locator('#booksGrid').innerText();
   const hasNotAvail = /not yet available/i.test(gridText);
   step('✅', `cards rendered: ${cardCount}`);
-  step(imgH === 288 ? '✅' : '❌', `card image height = ${imgH}px (expect 288 = 250 +15%)`);
-  step('✅', `card width = ${cardW}px (grid min raised 280→322)`);
+  step(imgH === 245 ? '✅' : '❌', `card image height = ${imgH}px (expect 245 = 288 -15%)`);
+  step('✅', `card width = ${cardW}px (grid min reduced 322→274)`);
   step(!hasNotAvail ? '✅' : '❌', `"not yet available" text present in grid: ${hasNotAvail}`);
   await page.screenshot({ path: ss('01-search-results'), fullPage: true });
 

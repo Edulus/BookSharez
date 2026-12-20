@@ -76,6 +76,7 @@ export function renderBook(book, context, density) {
 // Universal Book-object invariant: every compact/standard rendering navigates
 // to the canonical book page. Listing actions remain explicit child controls.
 function _bookPageAction(book, context) {
+  if (context.isOfferTile && context.myListingId) return () => _actions.viewListing(context.myListingId);
   if (book.bookId) return () => _actions.browseBookById(book.bookId, book.title);
   if (book.isbn || book.title) return () => _actions.viewExternalBook(book);
   if (context.myListingId) return () => _actions.viewListing(context.myListingId);
@@ -87,7 +88,10 @@ function _makeBookInteractive(element, book, context) {
   if (!action) return;
   element.tabIndex = 0;
   element.setAttribute("role", "link");
-  element.setAttribute("aria-label", `View book: ${book.title || "Untitled"}`);
+  const label = (context.isOfferTile && context.myListingId)
+    ? `View listing: ${book.title || "Untitled"}`
+    : `View book: ${book.title || "Untitled"}`;
+  element.setAttribute("aria-label", label);
   element.addEventListener("click", action);
   element.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {
