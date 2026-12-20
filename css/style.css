@@ -318,6 +318,18 @@ header {
   color: #fff;
 }
 
+#communityShelfPage {
+  min-height: 70vh;
+}
+
+#communityShelfPage.want-page {
+  background: #fff5f5;
+}
+
+#communityShelfPage.have-page {
+  background: #f3fbf5;
+}
+
 .community-shelves-grid .section-title {
   font-size: 1.55rem;
   margin-bottom: 1.25rem;

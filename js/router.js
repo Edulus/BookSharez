@@ -71,6 +71,8 @@ function _applyRoute() {
   else if (page === "book" && arg) _pages.book(arg);
   else if (page === "profile" && arg) _pages.profile(arg);
   else if (page === "members") _pages.members();
+  else if (page === "want") _pages.communityShelf("want");
+  else if (page === "have") _pages.communityShelf("have");
   else if (page === "dashboard") _pages.dashboard(arg);
   else _pages.home(); // "", "#/" and anything unrecognized
 }

@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261220c" />
+    <link rel="stylesheet" href="css/style.css?v=20261220d" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -199,7 +199,7 @@
               <div class="books-grid" id="communityWantGrid"></div>
               <div class="community-more-wrap">
                 <button type="button" class="community-more-btn" id="communityWantMore"
-                  onclick="showMoreCommunityShelf('want')" style="display:none;">
+                  onclick="showCommunityShelfPage('want')">
                   More Want
                 </button>
               </div>
@@ -209,7 +209,7 @@
               <div class="books-grid" id="communityHaveGrid"></div>
               <div class="community-more-wrap">
                 <button type="button" class="community-more-btn" id="communityHaveMore"
-                  onclick="showMoreCommunityShelf('have')" style="display:none;">
+                  onclick="showCommunityShelfPage('have')">
                   More Have
                 </button>
               </div>
@@ -471,6 +471,17 @@
         <h2 style="margin: 1.5rem 0 1.5rem;">Explore Members</h2>
         <p id="membersStatus" style="color: #666;"></p>
         <div class="members-grid" id="membersGrid"></div>
+      </div>
+    </div>
+
+    <!-- Dedicated community Want / Have page (#/want, #/have) -->
+    <div id="communityShelfPage" style="display: none;">
+      <div class="container" style="padding: 2rem 0 4rem;">
+        <button class="btn btn-secondary btn-small" onclick="backFromCommunityShelf()">
+          <i class="fas fa-arrow-left"></i> Back
+        </button>
+        <h2 class="section-title" id="communityShelfPageTitle" style="margin: 1.5rem 0 1.5rem;">Books</h2>
+        <div class="books-grid" id="communityShelfPageGrid"></div>
       </div>
     </div>
 
@@ -942,6 +953,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261220c"></script>
+    <script type="module" src="js/main.js?v=20261220d"></script>
   </body>
 </html>

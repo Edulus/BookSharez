@@ -53,6 +53,7 @@ initRouter({
   book: (id) => browseBookById(id),
   profile: (id) => viewProfile(id),
   members: () => showMembers(),
+  communityShelf: (type) => showCommunityShelfPage(type),
   dashboard: (tab) => showDashboard(tab),
 });
 
@@ -410,45 +411,11 @@ function communityBookKey(entry) {
 }
 
 const COMMUNITY_PAGE_SIZE = 8;
-const _communityShelfData = {
-  want: { items: [], shown: 0, gridId: "communityWantGrid", moreId: "communityWantMore" },
-  have: { items: [], shown: 0, gridId: "communityHaveGrid", moreId: "communityHaveMore" },
-};
 
-function _renderMoreCommunityShelf(shelfType) {
-  const state = _communityShelfData[shelfType];
-  if (!state) return;
-  const grid = document.getElementById(state.gridId);
-  const moreBtn = document.getElementById(state.moreId);
-  if (!grid) return;
-
-  const next = state.items.slice(state.shown, state.shown + COMMUNITY_PAGE_SIZE);
-  next.forEach((bookRow) => {
-    grid.appendChild(renderBook(normalizeBook(bookRow), {}, "tile"));
-  });
-  state.shown += next.length;
-
-  if (moreBtn) {
-    const remaining = state.items.length - state.shown;
-    moreBtn.style.display = remaining > 0 ? "" : "none";
-  }
-}
-
-function showMoreCommunityShelf(shelfType) {
-  _renderMoreCommunityShelf(shelfType);
-}
-
-// Load a community shelf section (want or have) with deduplicated books.
+// Load a community shelf section (want or have) with up to 8 deduplicated books.
 async function loadCommunityShelfSection(shelfType, gridId) {
   const grid = document.getElementById(gridId);
   if (!grid) return;
-  const state = _communityShelfData[shelfType];
-  if (state) {
-    state.items = [];
-    state.shown = 0;
-    const moreBtn = document.getElementById(state.moreId);
-    if (moreBtn) moreBtn.style.display = "none";
-  }
   grid.innerHTML = '<p style="text-align:center;grid-column:1/-1;color:#888;">Loading…</p>';
 
   const { data, error } = await supabaseClient
@@ -456,7 +423,7 @@ async function loadCommunityShelfSection(shelfType, gridId) {
     .select("book_id, books!inner(id, isbn, title, author, cover_url)")
     .eq("shelf_type", shelfType)
     .order("added_at", { ascending: false })
-    .limit(200);
+    .limit(54);
 
   if (error || !data || data.length === 0) {
     grid.innerHTML = '<p style="text-align:center;grid-column:1/-1;color:#888;">None yet — be the first!</p>';
@@ -470,18 +437,14 @@ async function loadCommunityShelfSection(shelfType, gridId) {
     if (!seen.has(key)) {
       seen.add(key);
       unique.push(entry.books);
+      if (unique.length >= COMMUNITY_PAGE_SIZE) break;
     }
   }
 
   grid.innerHTML = "";
-  if (state) {
-    state.items = unique;
-    _renderMoreCommunityShelf(shelfType);
-  } else {
-    unique.slice(0, COMMUNITY_PAGE_SIZE).forEach((bookRow) => {
-      grid.appendChild(renderBook(normalizeBook(bookRow), {}, "tile"));
-    });
-  }
+  unique.forEach((bookRow) => {
+    grid.appendChild(renderBook(normalizeBook(bookRow), {}, "tile"));
+  });
 }
 
 // Load all three homepage sections.
@@ -1074,6 +1037,7 @@ function showBuyBooks() {
   document.getElementById("dashboard").style.display = "none";
   document.getElementById("bookDetail").style.display = "none";
   document.getElementById("profilePage").style.display = "none";
+  _hideCommunityShelfPage();
   document.querySelector(".hero").scrollIntoView({ behavior: "smooth" });
 }
 
@@ -1504,6 +1468,7 @@ function showDashboard(tab) {
   document.getElementById("homepage").style.display = "none";
   document.getElementById("bookDetail").style.display = "none";
   document.getElementById("profilePage").style.display = "none";
+  _hideCommunityShelfPage();
   document.getElementById("dashboard").style.display = "block";
   showDashboardTab(DASHBOARD_TABS.includes(tab) ? tab : "shelf-have");
 }
@@ -1994,6 +1959,7 @@ async function viewListing(listingId) {
   // Show the detail page immediately with a loading state.
   document.getElementById("homepage").style.display = "none";
   document.getElementById("dashboard").style.display = "none";
+  _hideCommunityShelfPage();
   detail.style.display = "block";
   document.getElementById("detailEnrichment").innerHTML = "";
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2421,6 +2387,7 @@ async function browseBookById(bookId, title) {
   document.getElementById("homepage").style.display = "none";
   document.getElementById("dashboard").style.display = "none";
   document.getElementById("profilePage").style.display = "none";
+  _hideCommunityShelfPage();
   document.getElementById("bookDetail").style.display = "block";
   window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -2888,6 +2855,7 @@ async function viewProfile(userId) {
   document.getElementById("homepage").style.display = "none";
   document.getElementById("dashboard").style.display = "none";
   document.getElementById("bookDetail").style.display = "none";
+  _hideCommunityShelfPage();
   document.getElementById("profilePage").style.display = "block";
   window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -2989,6 +2957,7 @@ async function showMembers() {
   document.getElementById("dashboard").style.display = "none";
   document.getElementById("bookDetail").style.display = "none";
   document.getElementById("profilePage").style.display = "none";
+  _hideCommunityShelfPage();
   document.getElementById("membersPage").style.display = "block";
   window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -3033,6 +3002,64 @@ async function showMembers() {
 function backFromMembers() {
   setRoute("#/");
   document.getElementById("membersPage").style.display = "none";
+  document.getElementById("homepage").style.display = "block";
+}
+
+function _hideCommunityShelfPage() {
+  const el = document.getElementById("communityShelfPage");
+  if (el) el.style.display = "none";
+}
+
+async function showCommunityShelfPage(shelfType) {
+  const type = shelfType === "have" ? "have" : "want";
+  setRoute(type === "have" ? "#/have" : "#/want");
+  document.getElementById("homepage").style.display = "none";
+  document.getElementById("dashboard").style.display = "none";
+  document.getElementById("bookDetail").style.display = "none";
+  document.getElementById("profilePage").style.display = "none";
+  document.getElementById("membersPage").style.display = "none";
+
+  const page = document.getElementById("communityShelfPage");
+  const titleEl = document.getElementById("communityShelfPageTitle");
+  const grid = document.getElementById("communityShelfPageGrid");
+  page.classList.toggle("want-page", type === "want");
+  page.classList.toggle("have-page", type === "have");
+  titleEl.textContent = type === "have" ? "Books Our Members Have" : "Books Our Members Want";
+  page.style.display = "block";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  grid.innerHTML = '<p style="text-align:center;grid-column:1/-1;color:#888;">Loading…</p>';
+  const { data, error } = await supabaseClient
+    .from("shelf_entries")
+    .select("book_id, books!inner(id, isbn, title, author, cover_url)")
+    .eq("shelf_type", type)
+    .order("added_at", { ascending: false })
+    .limit(200);
+
+  if (error || !data || data.length === 0) {
+    grid.innerHTML = '<p style="text-align:center;grid-column:1/-1;color:#888;">None yet — be the first!</p>';
+    return;
+  }
+
+  const seen = new Set();
+  const unique = [];
+  for (const entry of data) {
+    const key = communityBookKey(entry);
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(entry.books);
+    }
+  }
+
+  grid.innerHTML = "";
+  unique.forEach((bookRow) => {
+    grid.appendChild(renderBook(normalizeBook(bookRow), {}, "tile"));
+  });
+}
+
+function backFromCommunityShelf() {
+  setRoute("#/");
+  _hideCommunityShelfPage();
   document.getElementById("homepage").style.display = "block";
 }
 
@@ -3144,9 +3171,9 @@ Object.assign(window, {
   // notifications
   toggleNotifications, markAllNotificationsRead,
   // browse / search / detail
-  searchBooks, showMoreSearchResults, showMoreCommunityShelf, applyControls, backToBrowse,
+  searchBooks, showMoreSearchResults, applyControls, backToBrowse,
   viewListing, browseBookById, browseBook, viewProfile, backFromProfile,
-  showMembers, backFromMembers,
+  showMembers, backFromMembers, showCommunityShelfPage, backFromCommunityShelf,
   searchByAuthor, searchByGenre, viewExternalBook,
   buyBook, submitDiscussionPost, deleteDiscussionPost, toggleFollow,
   reportDiscussionPost,
