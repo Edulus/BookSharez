@@ -111,43 +111,45 @@
 
     <!-- Main Content -->
     <div id="homepage">
-      <!-- Hero Section -->
+      <!-- Hero Section (2 stats left · search center · 2 stats right) -->
       <section class="hero">
         <div class="container">
-          <h1>Find Your Next Great Read</h1>
-          <p>Buy and sell used books in our trusted marketplace</p>
-          <div class="search-bar">
-            <input
-              type="text"
-              placeholder="Search for books, authors, or ISBN..."
-              id="searchInput"
-            />
-            <button onclick="searchBooks()">
-              <i class="fas fa-search"></i>
-            </button>
-          </div>
-        </div>
-      </section>
+          <div class="hero-layout">
+            <div class="hero-stats-pair hero-stats-left">
+              <div class="stat-item">
+                <h3 id="statListings">…</h3>
+                <p>Books for Sale</p>
+              </div>
+              <div class="stat-item">
+                <h3 id="statMembers">…</h3>
+                <p>Members</p>
+              </div>
+            </div>
 
-      <!-- Stats Section -->
-      <section class="container">
-        <div class="stats">
-          <div class="stats-grid">
-            <div class="stat-item">
-              <h3 id="statListings">…</h3>
-              <p>Books for Sale</p>
+            <div class="hero-center">
+              <h1>Find Your Next Great Read</h1>
+              <p>Buy and sell used books in our trusted marketplace</p>
+              <div class="search-bar">
+                <input
+                  type="text"
+                  placeholder="Search for books, authors, or ISBN..."
+                  id="searchInput"
+                />
+                <button onclick="searchBooks()">
+                  <i class="fas fa-search"></i>
+                </button>
+              </div>
             </div>
-            <div class="stat-item">
-              <h3 id="statMembers">…</h3>
-              <p>Members</p>
-            </div>
-            <div class="stat-item">
-              <h3 id="statShelfEntries">…</h3>
-              <p>Books on Shelves</p>
-            </div>
-            <div class="stat-item">
-              <h3 id="statTitles">…</h3>
-              <p>Titles in Catalog</p>
+
+            <div class="hero-stats-pair hero-stats-right">
+              <div class="stat-item">
+                <h3 id="statShelfEntries">…</h3>
+                <p>Books on Shelves</p>
+              </div>
+              <div class="stat-item">
+                <h3 id="statTitles">…</h3>
+                <p>Titles in Catalog</p>
+              </div>
             </div>
           </div>
         </div>
@@ -188,19 +190,19 @@
         </div>
       </section>
 
-      <!-- Books Our Members Want -->
-      <section class="community-shelf-section" id="communityWantSection">
+      <!-- Books Our Members Want / Have (two columns side by side) -->
+      <section class="community-shelf-section" id="communityShelvesSection">
         <div class="container">
-          <h2 class="section-title">Books Our Members Want</h2>
-          <div class="books-grid" id="communityWantGrid"></div>
-        </div>
-      </section>
-
-      <!-- Books Our Members Have -->
-      <section class="community-shelf-section" id="communityHaveSection">
-        <div class="container">
-          <h2 class="section-title">Books Our Members Have</h2>
-          <div class="books-grid" id="communityHaveGrid"></div>
+          <div class="community-shelves-grid">
+            <div id="communityWantSection">
+              <h2 class="section-title">Books Our Members Want</h2>
+              <div class="books-grid" id="communityWantGrid"></div>
+            </div>
+            <div id="communityHaveSection">
+              <h2 class="section-title">Books Our Members Have</h2>
+              <div class="books-grid" id="communityHaveGrid"></div>
+            </div>
+          </div>
         </div>
       </section>
 

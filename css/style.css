@@ -132,6 +132,23 @@ header {
   text-align: center;
 }
 
+.hero-layout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.hero-stats-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(108px, 1fr));
+  gap: 0.75rem;
+}
+
+.hero-center {
+  min-width: 0;
+}
+
 .hero h1 {
   font-size: 1.85rem;
   margin-bottom: 0.35rem;
@@ -140,13 +157,13 @@ header {
 
 .hero p {
   font-size: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.9rem;
   opacity: 0.9;
 }
 
 .search-bar {
   display: flex;
-  max-width: 600px;
+  max-width: 560px;
   margin: 0 auto;
   background: white;
   border-radius: 50px;
@@ -156,6 +173,7 @@ header {
 
 .search-bar input {
   flex: 1;
+  min-width: 0;
   border: none;
   padding: 0.65rem 1.2rem;
   font-size: 1rem;
@@ -180,45 +198,57 @@ header {
   transform: scale(1.05);
 }
 
-/* Stats Section */
-.stats {
-  padding: 1.25rem 0;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1rem;
-}
-
+/* Stat cards (inside hero flanking search) */
 .stat-item {
   text-align: center;
   background: white;
-  padding: 1rem 1.25rem;
-  border-radius: 15px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  padding: 0.75rem 0.65rem;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
   transition: transform 0.3s ease;
 }
 
 .stat-item:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
 }
 
 .stat-item h3 {
-  font-size: 1.75rem;
+  font-size: 1.55rem;
+  line-height: 1.1;
   color: #667eea;
-  margin-bottom: 0.15rem;
+  margin-bottom: 0.2rem;
   font-weight: 700;
 }
 
 .stat-item p {
-  color: #666;
-  font-size: 0.9rem;
+  color: #555;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  margin: 0;
+  opacity: 1;
+}
+
+@media (max-width: 1024px) {
+  .hero-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .hero-center {
+    grid-column: 1 / -1;
+    order: -1;
+    margin-bottom: 0.25rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .hero-layout {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Featured Books */
 .featured {
-  padding: 2rem 0 3rem;
+  padding: 1.75rem 0 2.75rem;
   background: white;
 }
 
@@ -226,6 +256,30 @@ header {
   padding: 2.25rem 0;
   background: #f8f9ff;
   border-top: 1px solid #e8ecff;
+}
+
+.community-shelves-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+  align-items: start;
+}
+
+.community-shelves-grid .section-title {
+  font-size: 1.55rem;
+  margin-bottom: 1.25rem;
+}
+
+.community-shelves-grid .books-grid {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1.25rem;
+}
+
+@media (max-width: 900px) {
+  .community-shelves-grid {
+    grid-template-columns: 1fr;
+    gap: 2.25rem;
+  }
 }
 
 .section-title {
@@ -997,8 +1051,9 @@ footer {
     margin: 0 1rem;
   }
 
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
+  .hero-stats-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
   }
 
   .steps-grid {

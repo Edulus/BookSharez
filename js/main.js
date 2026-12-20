@@ -358,8 +358,10 @@ function applyControls() {
 // Show or hide the community want/have sections (hidden during search).
 function setCommunityShelvesVisible(visible) {
   const display = visible ? "" : "none";
+  const wrap = document.getElementById("communityShelvesSection");
   const want = document.getElementById("communityWantSection");
   const have = document.getElementById("communityHaveSection");
+  if (wrap) wrap.style.display = display;
   if (want) want.style.display = display;
   if (have) have.style.display = display;
 }
