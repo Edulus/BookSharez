@@ -14,6 +14,7 @@ import {
   searchBooksAPI,
 } from "./api-lookup.js";
 import { escapeHTML } from "./dom-utils.js";
+import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
   initBookRender,
@@ -636,7 +637,7 @@ async function addBookToShelf(book, shelfType, token) {
       if (!book.isbn) {
         // Pre-ISBN external books can't be catalog-matched here (needs the
         // scanner's cover-confirm path, which carries verified metadata).
-        alert("This edition has no ISBN — add it with the scanner's cover capture instead.");
+        showToast("This edition has no ISBN — add it with the scanner's cover capture instead.", "info", 5000);
         return;
       }
       bookId = await ensureBook({
@@ -661,7 +662,7 @@ async function addBookToShelf(book, shelfType, token) {
     if (shelfType === "want" && token) _loadBookSocial(bookId, token);
   } catch (err) {
     console.error("Failed to add to shelf:", err);
-    alert("Sorry, couldn't add to your shelf. Please try again.");
+    showToast("Sorry, couldn't add to your shelf. Please try again.", "error");
   } finally {
     if (!added && btn) btn.disabled = false;
   }
@@ -1069,7 +1070,7 @@ function showSignup() {
 // "List for Sale" on a shelf item to open the actual listing form.
 function showSellModal() {
   if (!isLoggedIn) {
-    alert("Please login first to sell books");
+    showToast("Please login first to sell books", "info");
     showLogin();
     return;
   }
@@ -1242,7 +1243,7 @@ async function handleResetPassword(e) {
   }
   closeModal("resetPasswordModal");
   e.target.reset();
-  alert("Password updated — you're logged in.");
+  showToast("Password updated — you're logged in.", "success");
 }
 
 // Handle logout. onAuthStateChange resets the UI to the logged-out state.
@@ -1441,7 +1442,7 @@ async function handleSubmitReport(e) {
   }
   closeModal("reportModal");
   _reportSubject = null;
-  alert("Thanks — a moderator will take a look.");
+  showToast("Thanks — a moderator will take a look.", "success");
 }
 
 // Generated-markup entry point for discussion posts (UUID args only — the
@@ -1688,29 +1689,29 @@ async function handleSellBook(e) {
   // book id (pre-filled from shelf / Add & List) stands in for the ISBN —
   // pre-ISBN era books have none and are still listable.
   if (!currentListingBookId && !/^(\d{13}|\d{9}[\dXx])$/.test(isbn)) {
-    alert("Please enter a valid ISBN — 10 or 13 digits.");
+    showToast("Please enter a valid ISBN — 10 or 13 digits.", "error");
     return;
   }
   if (!(price >= 0.01 && price <= 9999.99)) {
-    alert("Please enter a price between $0.01 and $9999.99.");
+    showToast("Please enter a price between $0.01 and $9999.99.", "error");
     return;
   }
   if (description.length > 500) {
-    alert("Description must be 500 characters or fewer.");
+    showToast("Description must be 500 characters or fewer.", "error");
     return;
   }
   if (photos.length > 5) {
-    alert("You can add up to 5 photos of your book.");
+    showToast("You can add up to 5 photos of your book.", "error");
     return;
   }
   const MAX_PHOTO_BYTES = 5 * 1024 * 1024; // matches the bucket's 5 MB cap
   const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
   if (photos.some((f) => !ALLOWED_TYPES.includes(f.type))) {
-    alert("Photos must be JPEG, PNG, or WebP images.");
+    showToast("Photos must be JPEG, PNG, or WebP images.", "error");
     return;
   }
   if (photos.some((f) => f.size > MAX_PHOTO_BYTES)) {
-    alert("Each photo must be 5 MB or smaller.");
+    showToast("Each photo must be 5 MB or smaller.", "error");
     return;
   }
 
@@ -1751,16 +1752,18 @@ async function handleSellBook(e) {
     e.target.reset();
     _resetSellLinkage();
     hideSellCoverPreview();
-    alert(
+    showToast(
       photoWarning
         ? "Book listed, but some photos didn't upload. You can edit the listing later."
-        : "Book listed successfully!"
+        : "Book listed successfully!",
+      photoWarning ? "info" : "success",
+      photoWarning ? 5000 : 3500
     );
     showBuyBooks(); // back to the homepage...
     loadHomepageSections(); // ...where the new listing now appears
   } catch (err) {
     console.error("Failed to list book:", err);
-    alert("Sorry, something went wrong listing your book. Please try again.");
+    showToast("Sorry, something went wrong listing your book. Please try again.", "error");
   } finally {
     if (submitBtn) submitBtn.disabled = false;
   }
@@ -2213,7 +2216,7 @@ async function submitDiscussionPost() {
   btn.disabled   = false;
   btn.innerHTML  = "Post";
 
-  if (error) { alert("Couldn't post. Please try again."); return; }
+  if (error) { showToast("Couldn't post. Please try again.", "error"); return; }
 
   input.value = "";
   document.getElementById("discussionCharCount").textContent = "0 / 2000";
@@ -2221,7 +2224,7 @@ async function submitDiscussionPost() {
 }
 
 async function deleteDiscussionPost(postId) {
-  if (!confirm("Delete this post?")) return;
+  if (!(await confirmAction("Delete this post?", { title: "Delete post", confirmText: "Delete", danger: true }))) return;
   const { error } = await supabaseClient
     .from("discussion_posts")
     .delete()
@@ -2259,11 +2262,11 @@ function backToBrowse() {
   currentDetailId = null;
 }
 
-function buyBook(listingId, price, title) {
-  if (!isLoggedIn) { alert("Please login first to buy books"); showLogin(); return; }
+async function buyBook(listingId, price, title) {
+  if (!isLoggedIn) { showToast("Please login first to buy books", "info"); showLogin(); return; }
   const priceLabel = Number.isFinite(+price) ? ` for $${Number(price).toFixed(2)}` : "";
-  if (confirm(`Are you sure you want to buy "${title || "this book"}"${priceLabel}?`)) {
-    alert("Purchase successful! You will receive shipping information via email.");
+  if (await confirmAction(`Are you sure you want to buy "${title || "this book"}"${priceLabel}?`, { title: "Confirm purchase", confirmText: "Buy Now" })) {
+    showToast("Purchase successful! You will receive shipping information via email.", "success", 5000);
   }
 }
 
@@ -2272,11 +2275,15 @@ async function editListing(listingId) {
   const current = myListings.find((l) => l.id === listingId);
   if (!current) return;
 
-  const input = prompt("New price (USD):", Number(current.price).toFixed(2));
+  const input = await promptValue(
+    "New price (USD):",
+    Number(current.price).toFixed(2),
+    { title: "Edit price", confirmText: "Update", inputType: "number", inputMode: "decimal", step: "0.01" }
+  );
   if (input === null) return; // cancelled
   const price = parseFloat(input);
   if (!(price >= 0.01 && price <= 9999.99)) {
-    alert("Please enter a price between $0.01 and $9999.99.");
+    showToast("Please enter a price between $0.01 and $9999.99.", "error");
     return;
   }
 
@@ -2286,17 +2293,17 @@ async function editListing(listingId) {
     .eq("id", listingId);
   if (error) {
     console.error("Edit failed:", error);
-    alert("Couldn't update the price. Please try again.");
+    showToast("Couldn't update the price. Please try again.", "error");
     return;
   }
   await loadUserListings();
   loadFeaturedBooks();
-  alert("Price updated.");
+  showToast("Price updated.", "success");
 }
 
 // Mark a listing as sold (removes it from public browse; stays on My Shelf).
 async function markAsSold(listingId) {
-  if (!confirm("Mark this listing as sold?")) return;
+  if (!(await confirmAction("Mark this listing as sold?", { title: "Mark as sold", confirmText: "Mark sold" }))) return;
 
   const { error } = await supabaseClient
     .from("listings")
@@ -2304,23 +2311,27 @@ async function markAsSold(listingId) {
     .eq("id", listingId);
   if (error) {
     console.error("Mark-sold failed:", error);
-    alert("Couldn't update the listing. Please try again.");
+    showToast("Couldn't update the listing. Please try again.", "error");
     return;
   }
   const photosRemoved = await cleanupListingPhotos(listingId);
   await loadUserListings();
   loadFeaturedBooks();
-  alert(photosRemoved
-    ? "Marked as sold."
-    : "Marked as sold, but some photo cleanup failed. Delete the listing later to retry cleanup.");
+  showToast(
+    photosRemoved
+      ? "Marked as sold."
+      : "Marked as sold, but some photo cleanup failed. Delete the listing later to retry cleanup.",
+    photosRemoved ? "success" : "info",
+    photosRemoved ? 3500 : 6000
+  );
 }
 
 // Delete a listing for good.
 async function deleteListing(listingId) {
-  if (!confirm("Are you sure you want to delete this listing?")) return;
+  if (!(await confirmAction("Are you sure you want to delete this listing?", { title: "Delete listing", confirmText: "Delete", danger: true }))) return;
 
   if (!(await cleanupListingPhotos(listingId))) {
-    alert("Couldn't remove the listing photos, so the listing was not deleted. Please try again.");
+    showToast("Couldn't remove the listing photos, so the listing was not deleted. Please try again.", "error", 5000);
     return;
   }
 
@@ -2330,12 +2341,12 @@ async function deleteListing(listingId) {
     .eq("id", listingId);
   if (error) {
     console.error("Delete failed:", error);
-    alert("Couldn't delete the listing. Please try again.");
+    showToast("Couldn't delete the listing. Please try again.", "error");
     return;
   }
   await loadUserListings();
   loadFeaturedBooks();
-  alert("Listing deleted.");
+  showToast("Listing deleted.", "success");
 }
 
 // Close modal
@@ -2608,11 +2619,11 @@ async function handleAddToShelf(e) {
   const shelfType = document.getElementById("shelfType").value;
 
   if (!/^(\d{13}|\d{9}[\dXx])$/.test(isbn)) {
-    alert("Please enter a valid ISBN.");
+    showToast("Please enter a valid ISBN.", "error");
     return;
   }
   if (!title) {
-    alert("Please enter a title.");
+    showToast("Please enter a title.", "error");
     return;
   }
 
@@ -2641,7 +2652,7 @@ async function handleAddToShelf(e) {
     else loadShelfWant();
   } catch (err) {
     console.error("Failed to add to shelf:", err);
-    alert("Sorry, something went wrong. Please try again.");
+    showToast("Sorry, something went wrong. Please try again.", "error");
   } finally {
     if (submitBtn) submitBtn.disabled = false;
   }
@@ -2789,14 +2800,14 @@ async function loadShelfWant() {
 }
 
 async function removeFromShelf(entryId, shelfType) {
-  if (!confirm("Remove this book from your shelf?")) return;
+  if (!(await confirmAction("Remove this book from your shelf?", { title: "Remove book", confirmText: "Remove", danger: true }))) return;
   const { error } = await supabaseClient
     .from("shelf_entries")
     .delete()
     .eq("id", entryId);
   if (error) {
     console.error("Remove from shelf failed:", error);
-    alert("Couldn't remove the book. Please try again.");
+    showToast("Couldn't remove the book. Please try again.", "error");
     return;
   }
   if (shelfType === "have") loadShelfHave();

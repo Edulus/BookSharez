@@ -121,7 +121,8 @@ const txt = (page, id) => page.evaluate((i) => (document.getElementById(i) || {}
     reportPosts[0].includes("Way of Zen") &&
     reportPosts[0].includes('"owner_id":"seller-1"'),
     reportPosts[0]);
-  check("thanks alert + modal closed", dialogs.some((d) => d.includes("moderator")) && !(await modalVis(page, "reportModal")));
+  const reportToast = await page.evaluate(() => (document.getElementById("toastContainer") || {}).textContent || "");
+  check("thanks toast + modal closed", reportToast.includes("moderator") && !(await modalVis(page, "reportModal")), reportToast);
 
   // duplicate report → honest message, modal stays open
   reportDuplicateMode = true;
@@ -199,7 +200,8 @@ const txt = (page, id) => page.evaluate((i) => (document.getElementById(i) || {}
   await page.click('#resetPasswordForm button[type="submit"]');
   await page.waitForTimeout(400);
   check("new password submitted via auth updateUser", userPuts.length === 1 && userPuts[0].includes("newpass123"));
-  check("reset modal closed + confirmation", !(await modalVis(page, "resetPasswordModal")) && dialogs.some((d) => d.includes("Password updated")));
+  const resetToast = await page.evaluate(() => (document.getElementById("toastContainer") || {}).textContent || "");
+  check("reset modal closed + confirmation", !(await modalVis(page, "resetPasswordModal")) && resetToast.includes("Password updated"), resetToast);
 
   check("no page errors", errors.length === 0, errors.join(" | "));
   await browser.close();

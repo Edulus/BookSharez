@@ -244,7 +244,8 @@ async function captureViaManualEntry(page, isbn) {
   check("listing linked to the new shelf entry", posted.includes('"shelf_entry_id":"entry-3"'), posted);
   check("listing carries confirmed condition", posted.includes('"condition":"good"'), posted);
   check("listing carries adjusted price", posted.includes('"price":12.5'), posted);
-  check("success alert after listing", dialogs.some((d) => d.includes("listed successfully")), dialogs.join(" | "));
+  const listToast = await page.evaluate(() => (document.getElementById("toastContainer") || {}).textContent || "");
+  check("success toast after listing", listToast.includes("listed successfully"), listToast);
   check("sell modal closed after confirm", !(await modalVis(page, "sellModal")));
 
   // ── Cover-path parity (§3.0): cover photo → candidates → SAME found screen ──

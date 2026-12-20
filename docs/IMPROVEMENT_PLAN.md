@@ -410,7 +410,7 @@ from **heavier structural work**.
 
 ### Heavier Work (Backlog)
 
-1. **Replace native `alert()` / `confirm()` / `prompt()` dialogs (36 call sites)** — 34 in [../js/main.js](../js/main.js) (incl. price editing via `prompt()` and buy/sell/delete/remove confirmations) and 2 in [../js/scanner.js](../js/scanner.js). Replace with reusable toast + inline confirmation/bottom-sheet UI to match the mobile-first capture loop.
+1. **Done (Dec 20):** **Replace native `alert()` / `confirm()` / `prompt()` dialogs (36 call sites)** — replaced all 34 sites in [../js/main.js](../js/main.js) and both sites in [../js/scanner.js](../js/scanner.js) with the new reusable [../js/ui-feedback.js](../js/ui-feedback.js) module (`showToast`, `confirmAction`, `promptValue`). Updated [../verify-security.js](../verify-security.js) and [../verify-batchscan.js](../verify-batchscan.js) to assert against `#toastContainer`.
 2. **Finish splitting [../js/main.js](../js/main.js)** (~3,125 lines after CSS migration) — continue one-module-per-session ES module extraction (e.g., `sell.js`, `shelf.js`, `profile.js`, `notifications.js`).
 3. **Extract shared Edge Function boilerplate & tighten CORS/rate limits** — all 4 functions in [../supabase/functions/](../supabase/functions/) duplicate `Access-Control-Allow-Origin: *`, preflight handling, and the `supabase.auth.getUser()` JWT gate. Add a `_shared/` helper, restrict CORS to deployed origin + localhost, and consider per-user rate limiting on `vision-extract`, `pricing`, and `book-enrichment` (currently only `isbn-lookup` has an in-memory gate for ISBNdb).
 4. **Shelf-photo capture follow-ups** — add per-row *swap match* and *manual search* in the batch review checklist in [../js/scanner.js](../js/scanner.js).

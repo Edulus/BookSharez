@@ -7,6 +7,7 @@
   - **Migrated remaining JS-injected CSS:** moved `#bookCardStyles` ([js/book-render.js](js/book-render.js)) and `#bookDetailStyles` / `ensureDetailStyles()` ([js/main.js](js/main.js)) into [css/style.css](css/style.css). No runtime `<style>` injection remains.
   - **CI verification workflow:** added [.github/workflows/verify.yml](.github/workflows/verify.yml) to run the 4 static checks and 9 mocked Playwright harnesses against `dev-server.js` on PRs and pushes to `main`.
   - **Hygiene & dev-server hardening:** updated footer copyright year to 2026 in [index.html](index.html); tightened [dev-server.js](dev-server.js) path containment from `file.startsWith(ROOT)` to `path.relative(ROOT, file)`.
+  - **Replaced native `alert()` / `confirm()` / `prompt()` dialogs (36 call sites):** added [js/ui-feedback.js](js/ui-feedback.js) (`showToast`, `confirmAction`, `promptValue`) with mobile-friendly styling in [css/style.css](css/style.css), replaced all 34 call sites in [js/main.js](js/main.js) and both in [js/scanner.js](js/scanner.js) (fixing the no-ISBN insert error to honor `{ silent: true }` in batch shelf capture), and updated [verify-security.js](verify-security.js) and [verify-batchscan.js](verify-batchscan.js) to check `#toastContainer`.
 
 ## July 26, 2026
 

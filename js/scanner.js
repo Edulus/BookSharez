@@ -8,6 +8,7 @@
 import { searchBooksAPI } from "./api-lookup.js";
 import { escapeHTML } from "./dom-utils.js";
 import { FALLBACK_COVER } from "./book-render.js";
+import { showToast } from "./ui-feedback.js";
 
 // Callbacks into main.js, injected once at startup.
 let deps = {};
@@ -421,7 +422,7 @@ async function _addBookToShelf(book, shelfType, opts = {}) {
   // Batch shelf capture passes { silent:true } so one bad row doesn't fire a
   // dialog per book; it aggregates failures into a single summary toast. The
   // single-capture path passes nothing → alerts exactly as before.
-  const alertErr = (m) => { if (!opts.silent) alert(m); };
+  const alertErr = (m) => { if (!opts.silent) showToast(m, "error"); };
   const { data: { user } } = await supabaseClient.auth.getUser();
   if (!user) { alertErr("Please log in first."); return null; }
 
@@ -462,7 +463,7 @@ async function _addBookToShelf(book, shelfType, opts = {}) {
         .from("books")
         .insert({ isbn: null, title: book.title, author: book.author || null, cover_url: book.cover_url || null })
         .select("id").single();
-      if (error || !inserted) { alert("Couldn't save book. Please try again."); return null; }
+      if (error || !inserted) { alertErr("Couldn't save book. Please try again."); return null; }
       bookId = inserted.id;
     }
   }

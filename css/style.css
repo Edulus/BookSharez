@@ -2135,3 +2135,123 @@ footer {
 .discussion-login-link {
   color: #667eea;
 }
+
+/* ── Toast notifications & confirm/prompt modal (js/ui-feedback.js) ─────── */
+.toast-container {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 12000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(92vw, 440px);
+  pointer-events: none;
+}
+
+.ui-toast {
+  pointer-events: auto;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  background: #222638;
+  color: #fff;
+  font-size: 0.93rem;
+  line-height: 1.4;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+  border-left: 4px solid #667eea;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  cursor: pointer;
+}
+
+.ui-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ui-toast-success {
+  border-left-color: #2ecc71;
+}
+
+.ui-toast-error {
+  border-left-color: #e74c3c;
+}
+
+.ui-dialog-modal {
+  z-index: 11500;
+}
+
+.ui-dialog-content {
+  max-width: 420px;
+}
+
+.ui-dialog-close {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 0.25rem;
+}
+
+.ui-dialog-body {
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.ui-dialog-message {
+  margin: 0 0 1rem;
+  color: #333;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.ui-dialog-input {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 1.1rem;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+
+.ui-dialog-input:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.18);
+}
+
+.ui-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.ui-dialog-actions .btn {
+  min-height: 44px;
+}
+
+.ui-dialog-actions .ui-dialog-cancel {
+  background: #fff;
+  color: #444;
+  border: 1px solid #d0d5dd;
+}
+
+.ui-dialog-actions .ui-dialog-cancel:hover {
+  background: #f5f6fa;
+}
+
+.btn-danger {
+  background: #d94343;
+  color: #fff;
+  border: none;
+}
+
+.btn-danger:hover {
+  background: #be3333;
+}
