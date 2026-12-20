@@ -8,6 +8,19 @@
   - **CI verification workflow:** added [.github/workflows/verify.yml](.github/workflows/verify.yml) to run the 4 static checks and 9 mocked Playwright harnesses against `dev-server.js` on PRs and pushes to `main`.
   - **Hygiene & dev-server hardening:** updated footer copyright year to 2026 in [index.html](index.html); tightened [dev-server.js](dev-server.js) path containment from `file.startsWith(ROOT)` to `path.relative(ROOT, file)`.
   - **Replaced native `alert()` / `confirm()` / `prompt()` dialogs (36 call sites):** added [js/ui-feedback.js](js/ui-feedback.js) (`showToast`, `confirmAction`, `promptValue`) with mobile-friendly styling in [css/style.css](css/style.css), replaced all 34 call sites in [js/main.js](js/main.js) and both in [js/scanner.js](js/scanner.js) (fixing the no-ISBN insert error to honor `{ silent: true }` in batch shelf capture), and updated [verify-security.js](verify-security.js) and [verify-batchscan.js](verify-batchscan.js) to check `#toastContainer`.
+- **Homepage layout, card sizing, and dedicated Selling / Want / Have pages:**
+  - Compacted hero, search bar, stats strip, and section spacing; moved the 4 stat cards into the hero flanking the search bar (2 left, 2 right; collapses to 2×2 on narrow phones).
+  - Reduced `.book-card` size by ~15% (`322px` → `274px` min grid width, `288px` → `245px` cover height) and standardized card heights with clamped 2-line titles, 1-line authors, and bottom-aligned footers.
+  - Placed **Books Our Members Want** and **Books Our Members Have** side by side (8 deduplicated books per column on the homepage) with rounded tinted containers and matching dedicated hash routes (`#/want`, `#/have`, and `#/selling`): **Want** soft pink (`#fff5f5`), **Have** evident light green (`#dff5e5`), **Selling** evident light blue (`#dcebff`). Added pill cross-link buttons at the bottom of all three pages and fixed the white-on-pastel `Back` button on `#communityShelfPage`.
+  - Fixed a pre-existing bug caught by `verify-bookflow.js` in the new CI workflow: seller offer tiles in `#detailOffersGrid` now pass `isOfferTile: true` so clicking an offer opens its specific listing (`viewListing`) while preserving canonical book-page navigation everywhere else.
+  - Added `?v=` cache-busting query strings to `css/style.css` and `js/main.js` links in [index.html](index.html).
+- **Search result Buy & Sell actions + shelf-to-sell wizard:**
+  - Added `showSearchActions: true` pill **Buy** / **Sell** buttons at the bottom of every search result card in [js/book-render.js](js/book-render.js). Member listings route **Buy** through `buyBook()` (login/OAuth required if logged out); non-local books open the book page with Amazon/AbeBooks/Hardcover affiliate links and the one-tap Want List button.
+  - Clicking **Sell** calls `sellFromSearch(book)` ([js/main.js](js/main.js)), inviting the user to add the book to their "Books I Have" shelf before launching the pre-filled listing wizard (`_openSellModalPrefilled`).
+- **Google OAuth & legal pages:**
+  - Added **Continue with Google** (`handleGoogleOAuth()`) inside both `#loginModal` and `#signupModal`.
+  - Created [privacy.html](privacy.html) and [terms.html](terms.html) and linked both in the footer of [index.html](index.html).
+  - Configured Google Cloud OAuth consent screen/branding (authorized domain `edulus.github.io`, published **In production**), enabled Google provider in Supabase, and set Supabase **Site URL** + **Redirect URLs** (`https://edulus.github.io/BookSharez/` and `http://localhost:7654`). Verified end-to-end Google Sign-In lands back on BookSharez.
 
 ## July 26, 2026
 

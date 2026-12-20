@@ -1,7 +1,7 @@
 # BookSharez ToDo
 **Created:** June 12, 2026
 **Source:** PROJECT_REVIEW_2026-06-12.md
-**Last updated:** July 20, 2026
+**Last updated:** December 20, 2026
 
 > **This is the master backlog and status record.** `FOR_YOU_TO_DO.md` is a
 > derived view containing only active tasks that require user-only access,
@@ -72,6 +72,11 @@ live too (quick filter/sort behavior not yet explicitly retested).
 - [x] **Quick filter/sort check** — code-audited June 16 (no browser tool available to click-test live): `loadFeaturedBooks`/`searchBooks` both compose `baseListingsQuery()` (condition filter) + `applySort()` (sort) identically, and `applyControls()` correctly re-dispatches to whichever view is active. No bug found. Live click-through still welcome if you want to eyeball it yourself.
 - [x] **Tidy leftovers** — removed the unused `sampleBooks` / `userBooks` arrays from `js/main.js`. *(Done June 16.)*
 - [x] **"View on Hardcover" link** — outbound link to `https://hardcover.app/books/<slug>` on the book detail page, hidden when the slug is null. *Already shipped* as part of the June 21 enrichment work: rendered in `renderEnrichment` ([js/main.js:858-867](js/main.js#L858-L867)) as "More on Hardcover →", gated on `data.slug` (sourced from the `hc_slug` column via the `book-enrichment` Edge Function — cache path and fresh fetch both return it). Reaches both detail paths through `runBookEnrichment`. *(Verified June 22.)*
+- [x] **December 20 quick wins & UI/OAuth batch** — lazy-loaded scanner libs, migrated JS-injected CSS into `css/style.css`, added `.github/workflows/verify.yml` CI (all green), replaced all 36 native `alert`/`confirm`/`prompt` dialogs with `js/ui-feedback.js`, compacted hero with flanking 2+2 stats, ~15% smaller standardized cards, dedicated rounded `#/selling` (light blue `#dcebff`), `#/want` (pink `#fff5f5`), and `#/have` (light green `#dff5e5`) pages with pill cross-links, search-card **Buy**/**Sell** buttons with shelf-to-sell wizard, and **Google OAuth** live **In production** (with `privacy.html` + `terms.html` and Supabase URL Configuration saved). *(See [CHANGELOG.md](CHANGELOG.md) and [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md) §11.)*
+- [ ] **Finish splitting `js/main.js`** (~3,340 lines) — extract focused ES modules one at a time (`sell.js`, `shelf.js`, `profile.js`, `notifications.js`).
+- [ ] **Edge Function `_shared/` helper & CORS/rate limits** — deduplicate CORS/preflight/JWT gate across the 4 functions in `supabase/functions/`, restrict `Access-Control-Allow-Origin` to `edulus.github.io` + localhost, and consider per-user rate limiting on `vision-extract`, `pricing`, and `book-enrichment`.
+- [ ] **Shelf-photo capture follow-ups** — per-row *swap match* and *manual search* inside the batch review checklist in `js/scanner.js`.
+- [ ] **Pin CDN versions & add SRI hashes** — compute live SHA-384 hashes for Font Awesome, `@supabase/supabase-js@2`, `html5-qrcode`, and `quagga2` in `index.html`.
 
 ## 🔵 OPEN DECISIONS
 

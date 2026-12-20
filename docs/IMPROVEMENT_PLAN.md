@@ -411,7 +411,14 @@ from **heavier structural work**.
 ### Heavier Work (Backlog)
 
 1. **Done (Dec 20):** **Replace native `alert()` / `confirm()` / `prompt()` dialogs (36 call sites)** — replaced all 34 sites in [../js/main.js](../js/main.js) and both sites in [../js/scanner.js](../js/scanner.js) with the new reusable [../js/ui-feedback.js](../js/ui-feedback.js) module (`showToast`, `confirmAction`, `promptValue`). Updated [../verify-security.js](../verify-security.js) and [../verify-batchscan.js](../verify-batchscan.js) to assert against `#toastContainer`.
-2. **Finish splitting [../js/main.js](../js/main.js)** (~3,125 lines after CSS migration) — continue one-module-per-session ES module extraction (e.g., `sell.js`, `shelf.js`, `profile.js`, `notifications.js`).
+2. **Finish splitting [../js/main.js](../js/main.js)** (~3,340 lines after adding dedicated pages, `sellFromSearch`, and `handleGoogleOAuth`) — continue one-module-per-session ES module extraction (e.g., `sell.js`, `shelf.js`, `profile.js`, `notifications.js`).
 3. **Extract shared Edge Function boilerplate & tighten CORS/rate limits** — all 4 functions in [../supabase/functions/](../supabase/functions/) duplicate `Access-Control-Allow-Origin: *`, preflight handling, and the `supabase.auth.getUser()` JWT gate. Add a `_shared/` helper, restrict CORS to deployed origin + localhost, and consider per-user rate limiting on `vision-extract`, `pricing`, and `book-enrichment` (currently only `isbn-lookup` has an in-memory gate for ISBNdb).
 4. **Shelf-photo capture follow-ups** — add per-row *swap match* and *manual search* in the batch review checklist in [../js/scanner.js](../js/scanner.js).
-5. **Pre-launch infrastructure hardening** — daily automated backups (requires Supabase Pro; `keep-alive.yml` does not cover data loss). Note `buyBook()` remains a visual placeholder for Phase 1.
+5. **Pre-launch infrastructure hardening** — daily automated backups (requires Supabase Pro; `keep-alive.yml` does not cover data loss). Note `buyBook()` remains a visual placeholder for Phase 1. Optional: custom Supabase auth domain (`auth.booksharez.com`, Pro plan) to replace `kkmxdemnbuyuxnrezxmn.supabase.co` on Google's consent screen.
+
+### Additional Work Shipped (December 20, 2026)
+
+- **Homepage & dedicated browse pages:** compact hero with 2+2 flanking stats, ~15% smaller standardized `.book-card` tiles, side-by-side Want/Have columns (8 deduplicated books each), and matching rounded tinted `#/want` (`#fff5f5`), `#/have` (`#dff5e5`), and `#/selling` (`#dcebff`) pages with pill cross-links and visible Back button.
+- **Offer-tile navigation bug fix:** restored `viewListing` on `#detailOffersGrid` tiles via `isOfferTile: true` (caught by `verify-bookflow.js` in the new CI workflow).
+- **Search card actions:** **Buy** and **Sell** pill buttons on search cards; `Sell` invites users to add to "Books I Have" and opens the pre-filled listing wizard.
+- **Google OAuth + policy pages:** **Continue with Google** live **In production** with Supabase URL config updated, [../privacy.html](../privacy.html) and [../terms.html](../terms.html) published and linked in the footer.

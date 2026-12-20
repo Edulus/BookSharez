@@ -1,6 +1,6 @@
 # For You To Do
 
-**Updated:** July 10, 2026
+**Updated:** December 20, 2026
 **Derived from:** [ToDo.md](ToDo.md), the master backlog and status record
 
 This file contains only active tasks that require the user's service-dashboard
@@ -53,12 +53,9 @@ partial or completed application.
 - [ ] Confirm the demo seller has no listings and browse no longer shows the
       six fake listings. A seed book may remain when real activity references it.
 
-### 7. Configure Supabase authentication URLs
+### 7. Verify password reset email *(Auth URLs configured Dec 20)*
 
-- [ ] Supabase → Authentication → URL Configuration:
-  - Set Site URL to `https://edulus.github.io/BookSharez/`.
-  - Add `https://edulus.github.io/BookSharez/` to Redirect URLs.
-  - Add `http://localhost:7654` to Redirect URLs.
+- [x] Site URL (`https://edulus.github.io/BookSharez/`) and Redirect URLs (`https://edulus.github.io/BookSharez/`, `http://localhost:7654`) saved in Supabase Authentication → URL Configuration.
 - [ ] From the live site, complete Forgot password end-to-end and confirm the
       email returns to the Set a New Password form on the live site.
 
@@ -70,7 +67,7 @@ partial or completed application.
 - [ ] Add & List for Sale; select condition, confirm the suggested price, add
       required photos, and publish the listing.
 - [ ] Submit a report on someone else's listing (requires item 3).
-- [ ] Complete the password-reset test (requires item 6).
+- [ ] Complete the password-reset test (requires item 7).
 
 ## Optional
 
@@ -85,10 +82,18 @@ partial or completed application.
 
 - [ ] Run the CLEANUP block at the bottom of [db/rls_test.sql](db/rls_test.sql).
 
+### 11. Rotate Google OAuth Client Secret
+
+- [ ] In Google Cloud Console → **Google Auth Platform → Clients**, rotate the
+      OAuth Client Secret (it appeared in a setup screenshot) and paste the new
+      value into Supabase → Authentication → Providers → Google.
+
 ## Pre-launch
 
 - [ ] Upgrade Supabase to Pro. Afterward, ask Codex to remove
       `.github/workflows/keep-alive.yml`.
+- [ ] Optional: attach a custom Supabase auth domain (e.g. `auth.booksharez.com`,
+      Pro plan) to replace `kkmxdemnbuyuxnrezxmn.supabase.co` on Google's sign-in screen.
 - [ ] Enable email confirmation and leaked-password protection in Supabase.
 - [ ] Enable daily backups.
 - [ ] Review the Supabase authentication email templates.
