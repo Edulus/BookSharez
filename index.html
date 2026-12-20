@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261220l" />
+    <link rel="stylesheet" href="css/style.css?v=20261220m" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -376,10 +376,10 @@
       </div>
     </div>
 
-    <!-- User Dashboard -->
+    <!-- My Bookshelf (User Dashboard) -->
     <div id="dashboard" class="dashboard">
       <div class="container">
-        <h2 class="section-title">Your Dashboard</h2>
+        <h2 class="section-title">My Bookshelf</h2>
         <div class="dashboard-nav">
           <div class="dashboard-tabs">
             <button class="tab-btn active" data-tab="shelf-have"
@@ -392,32 +392,36 @@
             </button>
             <button class="tab-btn" data-tab="listings"
               onclick="showDashboardTab('listings')">
-              <i class="fas fa-tags"></i> For Sale
+              <i class="fas fa-tags"></i> Books I Want to Sell
             </button>
             <button class="tab-btn" data-tab="profile"
               onclick="showDashboardTab('profile')">
               <i class="fas fa-user"></i> Profile
             </button>
           </div>
-          <button class="btn btn-primary btn-small" onclick="showAddToShelfModal('have')"
-            style="margin-left:auto;">
-            <i class="fas fa-plus"></i> Add Book
-          </button>
+          <div class="dashboard-actions">
+            <button type="button" class="community-more-btn pill-selling" onclick="showMembers()">
+              <i class="fas fa-users"></i> Browse Bookshelves
+            </button>
+            <button class="btn btn-primary btn-small" onclick="showAddToShelfModal('have')">
+              <i class="fas fa-plus"></i> Add Book
+            </button>
+          </div>
         </div>
         <div class="dashboard-content">
           <button type="button" class="btn-scan-prominent" onclick="openBookScanner()">
             <i class="fas fa-camera"></i> Scan a Book to Add to Shelf
           </button>
-          <div id="shelf-have-tab">
+          <div id="shelf-have-tab" class="shelf-panel shelf-panel-have">
             <h3>Books I Have</h3>
             <div id="shelfHaveList"></div>
           </div>
-          <div id="shelf-want-tab" style="display: none">
+          <div id="shelf-want-tab" class="shelf-panel shelf-panel-want" style="display: none">
             <h3>Books I Want</h3>
             <div id="shelfWantList"></div>
           </div>
-          <div id="listings-tab" style="display: none">
-            <h3>For Sale</h3>
+          <div id="listings-tab" class="shelf-panel shelf-panel-sell" style="display: none">
+            <h3>Books I Have and Want to Sell</h3>
             <div id="userListings"></div>
           </div>
           <div id="profile-tab" style="display: none">
@@ -441,7 +445,7 @@
       </div>
     </div>
 
-    <!-- Profile Page (another user's public shelf) -->
+    <!-- Profile Page (another user's public bookshelf) -->
     <div id="profilePage" style="display: none;">
       <div class="container" style="padding: 2rem 0 4rem;">
         <button class="btn btn-secondary btn-small" onclick="backFromProfile()">
@@ -465,20 +469,28 @@
             <i class="fas fa-flag"></i> Report user
           </button>
         </div>
-        <h3 style="margin-bottom:0.75rem;">Books I Have</h3>
-        <div id="profileShelfHave" style="margin-bottom:2rem;"></div>
-        <h3 style="margin-bottom:0.75rem;">Books I Want</h3>
-        <div id="profileShelfWant"></div>
+        <div class="shelf-panel shelf-panel-have">
+          <h3>Books I Have</h3>
+          <div id="profileShelfHave"></div>
+        </div>
+        <div class="shelf-panel shelf-panel-want">
+          <h3>Books I Want</h3>
+          <div id="profileShelfWant"></div>
+        </div>
+        <div class="shelf-panel shelf-panel-sell">
+          <h3>Books I Have and Want to Sell</h3>
+          <div id="profileShelfSell"></div>
+        </div>
       </div>
     </div>
 
-    <!-- Members directory ("How BookSharez Works" step 5, Explore Profiles) -->
+    <!-- Members directory ("How BookSharez Works" step 5, Browse Member Bookshelves) -->
     <div id="membersPage" style="display: none;">
       <div class="container" style="padding: 2rem 0 4rem;">
         <button class="btn btn-secondary btn-small" onclick="backFromMembers()">
           <i class="fas fa-arrow-left"></i> Back
         </button>
-        <h2 style="margin: 1.5rem 0 1.5rem;">Explore Members</h2>
+        <h2 style="margin: 1.5rem 0 1.5rem;">Browse Member Bookshelves</h2>
         <p id="membersStatus" style="color: #666;"></p>
         <div class="members-grid" id="membersGrid"></div>
       </div>
@@ -974,6 +986,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261220l"></script>
+    <script type="module" src="js/main.js?v=20261220m"></script>
   </body>
 </html>

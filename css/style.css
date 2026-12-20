@@ -2364,3 +2364,36 @@ footer {
   background: #f5f7fa;
   border-color: #b4bcc8;
 }
+
+/* ── My Bookshelf & public member bookshelf panels ──────────────────────── */
+.dashboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-left: auto;
+}
+
+.shelf-panel {
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.shelf-panel h3 {
+  margin-bottom: 0.9rem;
+}
+
+.shelf-panel-have {
+  background: #dff5e5;
+  border: 1px solid #a6dbb4;
+}
+
+.shelf-panel-want {
+  background: #fff5f5;
+  border: 1px solid #f4dcdc;
+}
+
+.shelf-panel-sell {
+  background: #dcebff;
+  border: 1px solid #9ec5f8;
+}

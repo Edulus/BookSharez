@@ -1108,7 +1108,7 @@ function applyAuthState(session) {
     isLoggedIn = true;
     currentUser = session.user.email;
     currentUserId = session.user.id;
-    loginBtn.innerHTML = '<i class="fas fa-user-circle"></i> Dashboard';
+    loginBtn.innerHTML = '<i class="fas fa-book-open"></i> My Bookshelf';
     loginBtn.onclick = showDashboard;
     logoutBtn.style.display = "inline-flex";
     document.getElementById("notifBell").style.display = "inline-flex";
@@ -2952,6 +2952,8 @@ async function viewProfile(userId) {
   document.getElementById("followBtn").style.display = "none";
   document.getElementById("profileShelfHave").innerHTML = "";
   document.getElementById("profileShelfWant").innerHTML = "";
+  const profileSellEl = document.getElementById("profileShelfSell");
+  if (profileSellEl) profileSellEl.innerHTML = "";
 
   const [profileRes, followerRes, followingRes, haveRes, wantRes, listingsRes] = await Promise.all([
     supabaseClient.from("profiles").select("username, bio").eq("id", userId).maybeSingle(),
@@ -2969,14 +2971,16 @@ async function viewProfile(userId) {
       .order("added_at", { ascending: false }).limit(24),
     supabaseClient
       .from("listings")
-      .select("books!inner(isbn)")
+      .select("id, price, condition, books!inner(id, isbn, title, author, cover_url)")
       .eq("user_id", userId)
-      .eq("status", "active"),
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(24),
   ]);
 
   const profile = profileRes.data;
-  document.getElementById("profileDisplayName").textContent =
-    profile?.username || "BookSharez Reader";
+  const displayName = profile?.username || "BookSharez Reader";
+  document.getElementById("profileDisplayName").textContent = `${displayName}'s Bookshelf`;
   document.getElementById("profileDisplayBio").textContent = profile?.bio || "";
   document.getElementById("profileFollowerCount").textContent =
     `${followerRes.count || 0} followers`;
@@ -3003,11 +3007,27 @@ async function viewProfile(userId) {
     profileReportBtn.style.display = "none";
   }
 
+  const activeListings = listingsRes.data || [];
   const listedIsbns = new Set(
-    (listingsRes.data || []).map((l) => l.books?.isbn).filter(Boolean)
+    activeListings.map((l) => l.books?.isbn).filter(Boolean)
   );
   renderProfileShelf("profileShelfHave", haveRes.data || [], listedIsbns);
   renderProfileShelf("profileShelfWant", wantRes.data || [], listedIsbns);
+
+  if (profileSellEl) {
+    if (!activeListings.length) {
+      profileSellEl.innerHTML = '<p style="color:#888;">Nothing for sale right now.</p>';
+    } else {
+      const grid = document.createElement("div");
+      grid.className = "books-grid";
+      activeListings.forEach((row) => {
+        const book = normalizeBook(row);
+        const context = { myListingId: row.id, price: row.price, condition: row.condition, isListedLocally: true };
+        grid.appendChild(renderBook(book, context, "tile"));
+      });
+      profileSellEl.appendChild(grid);
+    }
+  }
 }
 
 function renderProfileShelf(containerId, entries, listedIsbns = new Set()) {
