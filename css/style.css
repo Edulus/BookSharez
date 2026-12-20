@@ -246,17 +246,24 @@ header {
   }
 }
 
-/* Featured Books (Selling — light blue matching Want pink & Have green) */
+/* Featured Books (Selling — light blue rounded panel matching Want & Have) */
 .featured {
-  padding: 1.75rem 0 2.75rem;
+  padding: 1.75rem 0 0;
+  background: #f8f9ff;
+}
+
+#memberListingsSection > .container {
+  max-width: 1160px;
+  width: calc(100% - 40px);
   background: #f0f6ff;
-  border-bottom: 1px solid #d2e3fc;
+  border: 1px solid #d2e3fc;
+  border-radius: 16px;
+  padding: 1.5rem;
 }
 
 .community-shelf-section {
-  padding: 2.25rem 0;
+  padding: 2rem 0 2.25rem;
   background: #f8f9ff;
-  border-top: 1px solid #e8ecff;
 }
 
 .community-shelves-grid {
