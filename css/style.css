@@ -246,10 +246,11 @@ header {
   }
 }
 
-/* Featured Books */
+/* Featured Books (Selling — light blue matching Want pink & Have green) */
 .featured {
   padding: 1.75rem 0 2.75rem;
-  background: white;
+  background: #f0f6ff;
+  border-bottom: 1px solid #d2e3fc;
 }
 
 .community-shelf-section {
@@ -331,16 +332,16 @@ header {
 }
 
 .pill-selling {
-  color: #667eea;
+  color: #3b6fb6;
 }
 
 .pill-selling:hover {
-  background: #667eea;
+  background: #3b6fb6;
   color: #fff;
 }
 
 #communityShelfPage {
-  min-height: 70vh;
+  min-height: calc(100vh - 140px);
 }
 
 #communityShelfPage.want-page {
@@ -352,7 +353,7 @@ header {
 }
 
 #communityShelfPage.selling-page {
-  background: #f4f6ff;
+  background: #f0f6ff;
 }
 
 .community-shelves-grid .section-title {
