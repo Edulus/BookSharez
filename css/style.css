@@ -349,18 +349,40 @@ header {
 
 #communityShelfPage {
   min-height: calc(100vh - 140px);
+  padding: 2rem 0 4rem;
+  background: #f8f9ff;
 }
 
-#communityShelfPage.want-page {
+#communityShelfPage > .container {
+  max-width: 1160px;
+  width: calc(100% - 40px);
+  border-radius: 16px;
+  padding: 1.5rem 1.5rem 2.25rem;
+}
+
+#communityShelfPage.want-page > .container {
   background: #fff5f5;
+  border: 1px solid #f4dcdc;
 }
 
-#communityShelfPage.have-page {
+#communityShelfPage.have-page > .container {
   background: #f3fbf5;
+  border: 1px solid #d4ebd9;
 }
 
-#communityShelfPage.selling-page {
+#communityShelfPage.selling-page > .container {
   background: #f0f6ff;
+  border: 1px solid #d2e3fc;
+}
+
+#communityShelfPage .btn-secondary {
+  background: #fff;
+  color: #444;
+  border: 1px solid #d0d5dd;
+}
+
+#communityShelfPage .btn-secondary:hover {
+  background: #f5f6fa;
 }
 
 .community-shelves-grid .section-title {
