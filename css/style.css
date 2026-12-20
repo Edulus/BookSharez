@@ -351,6 +351,10 @@ header {
   background: #f3fbf5;
 }
 
+#communityShelfPage.selling-page {
+  background: #f4f6ff;
+}
+
 .community-shelves-grid .section-title {
   font-size: 1.55rem;
   margin-bottom: 1.25rem;

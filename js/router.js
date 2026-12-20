@@ -73,6 +73,7 @@ function _applyRoute() {
   else if (page === "members") _pages.members();
   else if (page === "want") _pages.communityShelf("want");
   else if (page === "have") _pages.communityShelf("have");
+  else if (page === "selling") _pages.selling();
   else if (page === "dashboard") _pages.dashboard(arg);
   else _pages.home(); // "", "#/" and anything unrecognized
 }

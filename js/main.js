@@ -54,6 +54,7 @@ initRouter({
   profile: (id) => viewProfile(id),
   members: () => showMembers(),
   communityShelf: (type) => showCommunityShelfPage(type),
+  selling: () => showSellingPage(),
   dashboard: (tab) => showDashboard(tab),
 });
 
@@ -3024,6 +3025,7 @@ async function showCommunityShelfPage(shelfType) {
   const grid = document.getElementById("communityShelfPageGrid");
   page.classList.toggle("want-page", type === "want");
   page.classList.toggle("have-page", type === "have");
+  page.classList.remove("selling-page");
   titleEl.textContent = type === "have" ? "Books Our Members Have" : "Books Our Members Want";
   page.style.display = "block";
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3067,7 +3069,7 @@ async function showCommunityShelfPage(shelfType) {
     sellingBtn.type = "button";
     sellingBtn.className = "community-more-btn pill-selling";
     sellingBtn.textContent = "Books for Sale";
-    sellingBtn.addEventListener("click", () => showBuyBooks());
+    sellingBtn.addEventListener("click", () => showSellingPage());
 
     const otherBtn = document.createElement("button");
     otherBtn.type = "button";
@@ -3077,6 +3079,63 @@ async function showCommunityShelfPage(shelfType) {
 
     crossLinks.appendChild(sellingBtn);
     crossLinks.appendChild(otherBtn);
+  }
+}
+
+async function showSellingPage() {
+  setRoute("#/selling");
+  document.getElementById("homepage").style.display = "none";
+  document.getElementById("dashboard").style.display = "none";
+  document.getElementById("bookDetail").style.display = "none";
+  document.getElementById("profilePage").style.display = "none";
+  document.getElementById("membersPage").style.display = "none";
+
+  const page = document.getElementById("communityShelfPage");
+  const titleEl = document.getElementById("communityShelfPageTitle");
+  const grid = document.getElementById("communityShelfPageGrid");
+  page.classList.remove("want-page", "have-page");
+  page.classList.add("selling-page");
+  titleEl.textContent = "Books Our Members Are Selling";
+  page.style.display = "block";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  grid.innerHTML = '<p style="text-align:center;grid-column:1/-1;color:#888;">Loading…</p>';
+  const { data, error } = await supabaseClient
+    .from("listings")
+    .select("id, price, condition, created_at, books!inner(id, title, author, cover_url, isbn)")
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(200);
+
+  if (error || !data || data.length === 0) {
+    grid.innerHTML = '<p style="text-align:center;grid-column:1/-1;color:#888;">No books for sale yet.</p>';
+  } else {
+    grid.innerHTML = "";
+    data.forEach((row) => {
+      const book = normalizeBook(row);
+      const context = { myListingId: row.id, price: row.price, condition: row.condition, isListedLocally: true };
+      grid.appendChild(renderBook(book, context, "tile"));
+    });
+  }
+
+  const crossLinks = document.getElementById("communityShelfCrossLinks");
+  if (crossLinks) {
+    crossLinks.innerHTML = "";
+
+    const wantBtn = document.createElement("button");
+    wantBtn.type = "button";
+    wantBtn.className = "community-more-btn pill-want";
+    wantBtn.textContent = "Books Members Want";
+    wantBtn.addEventListener("click", () => showCommunityShelfPage("want"));
+
+    const haveBtn = document.createElement("button");
+    haveBtn.type = "button";
+    haveBtn.className = "community-more-btn pill-have";
+    haveBtn.textContent = "Books Members Have";
+    haveBtn.addEventListener("click", () => showCommunityShelfPage("have"));
+
+    crossLinks.appendChild(wantBtn);
+    crossLinks.appendChild(haveBtn);
   }
 }
 
@@ -3196,7 +3255,7 @@ Object.assign(window, {
   // browse / search / detail
   searchBooks, showMoreSearchResults, applyControls, backToBrowse,
   viewListing, browseBookById, browseBook, viewProfile, backFromProfile,
-  showMembers, backFromMembers, showCommunityShelfPage, backFromCommunityShelf,
+  showMembers, backFromMembers, showCommunityShelfPage, showSellingPage, backFromCommunityShelf,
   searchByAuthor, searchByGenre, viewExternalBook,
   buyBook, submitDiscussionPost, deleteDiscussionPost, toggleFollow,
   reportDiscussionPost,
