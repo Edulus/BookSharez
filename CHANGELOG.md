@@ -21,6 +21,11 @@
   - Added **Continue with Google** (`handleGoogleOAuth()`) inside both `#loginModal` and `#signupModal`.
   - Created [privacy.html](privacy.html) and [terms.html](terms.html) and linked both in the footer of [index.html](index.html).
   - Configured Google Cloud OAuth consent screen/branding (authorized domain `edulus.github.io`, published **In production**), enabled Google provider in Supabase, and set Supabase **Site URL** + **Redirect URLs** (`https://edulus.github.io/BookSharez/` and `http://localhost:7654`). Verified end-to-end Google Sign-In lands back on BookSharez.
+- **My Bookshelf, user menu & cached book-card ratings:**
+  - Unified the dashboard as **My Bookshelf** (green **Books I Have**, pink **Books I Want**, blue **Books I Have and Want to Sell** + **Browse Bookshelves** link). Public member bookshelves (`#profilePage`) now show all three tinted sections, including active listings.
+  - Replaced the standalone header bell and `Login`/`Logout` pills with an orange-red unread notification dot (`#notifDot`) on the **My Bookshelf** pill and a circular user/headshot dropdown menu (`#userMenuBtn` / `#userMenuDropdown`) preserving the current page. Updated [verify-notifications.js](verify-notifications.js) to match.
+  - Surfaced already-cached Hardcover community ratings (`hc_rating`, `hc_rating_count`) directly on `.book-card` tiles across homepage Selling, Want/Have columns, dedicated `#/selling` / `#/want` / `#/have` pages, and public member bookshelves with attribution tooltips (zero extra API calls). Updated [verify-book-click-invariant.js](verify-book-click-invariant.js) to allow trailing select columns.
+  - Recorded the Goodreads alternatives traffic context and above-board collaborative integration strategy (Hardcover, Open Library, StoryGraph/Goodreads CSV, BookWyrm) in [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md) §12.
 
 ## July 26, 2026
 

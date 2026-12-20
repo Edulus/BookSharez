@@ -56,6 +56,8 @@ export function formatCondition(condition) {
 // API result and returns the canonical Book shape.
 export function normalizeBook(raw) {
   const b = raw.books || raw;
+  const ratingVal = b.hc_rating != null ? Number(b.hc_rating) : (raw.rating != null ? Number(raw.rating) : null);
+  const countVal = b.hc_rating_count != null ? Number(b.hc_rating_count) : (raw.ratingCount != null ? Number(raw.ratingCount) : null);
   return {
     bookId: b.id || null,
     isbn:   b.isbn      || raw.isbn  || null,
@@ -63,7 +65,18 @@ export function normalizeBook(raw) {
     author: b.author    || raw.author || "",
     coverUrl: b.cover_url || b.cover || raw.cover_url || raw.cover || raw.image || null,
     year:   b.year || raw.year || null,
+    rating: Number.isFinite(ratingVal) && ratingVal > 0 ? ratingVal : null,
+    ratingCount: Number.isFinite(countVal) && countVal > 0 ? countVal : null,
   };
+}
+
+function _formatRatingHtml(rating, count) {
+  if (!(rating > 0)) return "";
+  const score = rating.toFixed(1);
+  let countStr = "";
+  if (count >= 1000) countStr = ` (${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}k)`;
+  else if (count > 0) countStr = ` (${count})`;
+  return `<p class="book-rating" title="Community rating from Hardcover"><span class="book-rating-star" aria-hidden="true">★</span> ${score}${countStr}</p>`;
 }
 
 // Returns a DOM element (tile/thumb) or populates the fixed detail DOM (full).
@@ -165,6 +178,7 @@ function _renderTile(book, context) {
     <div class="book-info">
       <h3 class="book-title">${escapeHTML(book.title)}</h3>
       <p class="book-author">by <span class="author-link">${escapeHTML(book.author || "")}</span>${yearSpan}</p>
+      ${_formatRatingHtml(book.rating, book.ratingCount)}
       ${footerHtml}
       ${sellerHtml}
     </div>

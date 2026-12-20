@@ -442,9 +442,19 @@ Estimated monthly website visits comparing open-source and indie Goodreads alter
 
 **Caveats:** These are estimated *visits* (not unique users, registered accounts, or active reviewers). Repeat visits count, and the large StoryGraph discrepancy between Semrush and Similarweb means figures should only be used for broad scale comparisons.
 
-### Implications for BookSharez
+### Implications & Collaborative Integration Strategy for BookSharez
 
-- **Hardcover:** keep for **metadata enrichment** (`book-enrichment` GraphQL, already shipped). Do *not* rely on Hardcover alone as a primary organic acquisition channel (~215K/mo).
-- **Open Library:** keep as the durable, open-source **metadata fallback** (already wired into `api-lookup.js`).
-- **Goodreads / StoryGraph:** largest reader pools, but closed APIs — the practical bridge into **My Bookshelf** is **CSV import** (Goodreads / StoryGraph export → Books I Have / Books I Want) so new users can migrate an existing library in one step.
-- **CSV export (portability):** low effort, high trust signal; keeps user data portable without building federation yet.
+BookSharez does not need to reinvent Goodreads' social features from scratch. The goal is **above-board, collaborative connections** that respect each service's API terms, attribute data clearly, and send readers back to partner communities:
+
+| Partner | Integration approach | Why it's above-board / collaborative |
+|---|---|---|
+| **Hardcover** *(already integrated)* | Cached ratings (`hc_rating`, `hc_rating_count`), genres, series, read counts, descriptions, plus outbound `"More on Hardcover →"` links. **Card ratings shipped Dec 20.** | Uses their official GraphQL API server-side with caching and attribution backlinks. Per [HARDCOVER_INTEGRATION.md](HARDCOVER_INTEGRATION.md), per-user account sync waits until Hardcover ships OAuth. |
+| **Open Library** *(already integrated)* | Durable open-source catalog fallback (`api-lookup.js`); optional future fallback ratings (`/works/.../ratings.json`) and outbound links when Hardcover has no match. | 100% open-source, open public API (Internet Archive), zero scraping or keys required. |
+| **The StoryGraph / Goodreads** | **CSV import** (not API scraping) into **My Bookshelf** (`Books I Have` / `Books I Want`) + paired CSV export for portability. | Both are closed platforms; user-initiated CSV export/import respects ToS and removes migration friction. |
+| **BookWyrm** *(future option)* | Optional CSV compatibility or ActivityPub federation. | Decentralized and explicitly designed for collaborative cross-server social reading. |
+
+- **Next steps:**
+  1. *(Done Dec 20)* Surface already-cached `hc_rating` and `hc_rating_count` on `.book-card` tiles with Hardcover tooltip attribution (zero extra API calls).
+  2. Reach out to the **Hardcover** team regarding indie collaboration / early OAuth access if desired.
+  3. Consider adding **Open Library** ratings as a fallback for books where `hc_rating` is null.
+  4. Build **CSV import + export** inside **My Bookshelf** to bridge Goodreads/StoryGraph/LibraryThing/BookWyrm libraries.

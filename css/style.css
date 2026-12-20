@@ -2540,3 +2540,14 @@ footer {
   box-shadow: none;
   margin: 0.25rem 0;
 }
+
+.book-rating {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #555;
+  margin: -0.35rem 0 0.6rem;
+}
+
+.book-rating-star {
+  color: #e6a100;
+}

@@ -18,7 +18,7 @@ check("thumbs use shared interaction", /function _renderThumb[\s\S]*?_makeBookIn
 check("books are keyboard reachable", /element\.tabIndex = 0/.test(renderer));
 check("books expose link semantics and label", /setAttribute\("role", "link"\)/.test(renderer) && /View book:/.test(renderer));
 check("Enter and Space activate books", /event\.key === "Enter" \|\| event\.key === " "/.test(renderer));
-check("both profile shelf queries include canonical book id", (main.match(/books!inner\(id, isbn, title, author, cover_url\)/g) || []).length >= 2);
+check("both profile shelf queries include canonical book id", (main.match(/books!inner\(id, isbn, title, author, cover_url[^)]*\)/g) || []).length >= 2);
 check("focus is visibly indicated", /book-thumb:focus-visible/.test(styles) && /book-card:focus-visible/.test(styles));
 
 if (failures) process.exit(1);
