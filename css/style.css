@@ -255,8 +255,8 @@ header {
 #memberListingsSection > .container {
   max-width: 1160px;
   width: calc(100% - 40px);
-  background: #f0f6ff;
-  border: 1px solid #d2e3fc;
+  background: #dcebff;
+  border: 1px solid #9ec5f8;
   border-radius: 16px;
   padding: 1.5rem;
 }
@@ -287,8 +287,8 @@ header {
 }
 
 #communityHaveSection {
-  background: #f3fbf5;
-  border: 1px solid #d4ebd9;
+  background: #dff5e5;
+  border: 1px solid #a6dbb4;
 }
 
 .community-more-wrap {
@@ -366,13 +366,13 @@ header {
 }
 
 #communityShelfPage.have-page > .container {
-  background: #f3fbf5;
-  border: 1px solid #d4ebd9;
+  background: #dff5e5;
+  border: 1px solid #a6dbb4;
 }
 
 #communityShelfPage.selling-page > .container {
-  background: #f0f6ff;
-  border: 1px solid #d2e3fc;
+  background: #dcebff;
+  border: 1px solid #9ec5f8;
 }
 
 #communityShelfPage .btn-secondary {
