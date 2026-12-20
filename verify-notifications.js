@@ -89,16 +89,17 @@ const vis = (page, id) => page.evaluate((i) => { const el = document.getElementB
 (async () => {
   const browser = await chromium.launch();
 
-  // ── Logged OUT: bell hidden ──
+  // ── Logged OUT: My Bookshelf & notif dot hidden ──
   {
     const page = await (await browser.newContext()).newPage();
     await installRoutes(page);
     await page.goto(APP, { waitUntil: "networkidle" });
-    check("bell hidden when logged out", !(await vis(page, "notifBell")));
+    check("My Bookshelf hidden when logged out", !(await vis(page, "myBookshelfBtn")));
+    check("notif dot hidden when logged out", !(await vis(page, "notifDot")));
     await page.close();
   }
 
-  // ── Logged IN: badge, panel, click-through, mark-all ──
+  // ── Logged IN: dot on My Bookshelf, user menu, notifications panel ──
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
   const errors = [];
@@ -108,10 +109,14 @@ const vis = (page, id) => page.evaluate((i) => { const el = document.getElementB
   await page.goto(APP, { waitUntil: "networkidle" });
   await page.waitForTimeout(500);
 
-  check("bell visible when logged in", await vis(page, "notifBell"));
+  check("My Bookshelf visible when logged in", await vis(page, "myBookshelfBtn"));
+  check("orange-red dot visible when unread > 0", await vis(page, "notifDot"));
   check("badge shows unread count 1", (await page.evaluate(() => document.getElementById("notifBadge").textContent)) === "1");
 
-  await page.click("#notifBell");
+  await page.click("#userMenuBtn");
+  await page.waitForTimeout(200);
+  check("user menu opens", await vis(page, "userMenuDropdown"));
+  await page.click("#userMenuNotifBtn");
   await page.waitForTimeout(400);
   check("panel opens", await vis(page, "notifPanel"));
   const items = await page.evaluate(() => document.querySelectorAll("#notifList .notif-item").length);
@@ -130,14 +135,18 @@ const vis = (page, id) => page.evaluate((i) => { const el = document.getElementB
   check("mark-read PATCH sent", patches.some((u) => u.includes("id=eq.notif-1")), patches.join(" | "));
 
   // outside-click close
-  await page.click("#notifBell");
+  await page.click("#userMenuBtn");
+  await page.waitForTimeout(200);
+  await page.click("#userMenuNotifBtn");
   await page.waitForTimeout(300);
   await page.click("h1, .hero, body", { position: { x: 10, y: 300 } });
   await page.waitForTimeout(300);
-  check("panel closes on outside click", !(await vis(page, "notifPanel")));
+  check("user menu closes on outside click", !(await vis(page, "userMenuDropdown")));
 
   // mark all read
-  await page.click("#notifBell");
+  await page.click("#userMenuBtn");
+  await page.waitForTimeout(200);
+  await page.click("#userMenuNotifBtn");
   await page.waitForTimeout(300);
   const before = patches.length;
   await page.click(".notif-mark-all");

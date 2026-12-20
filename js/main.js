@@ -252,16 +252,16 @@ function setupEventListeners() {
       e.target.style.display = "none";
       if (e.target.id === "sellModal") _resetSellLinkage();
     }
-    // Close the notifications dropdown on any click outside it (or its bell).
-    const notifPanel = document.getElementById("notifPanel");
-    const notifBell = document.getElementById("notifBell");
+    // Close the account dropdown menu on any click outside it (or its avatar button).
+    const userMenu = document.getElementById("userMenuDropdown");
+    const userMenuBtn = document.getElementById("userMenuBtn");
     if (
-      notifPanel &&
-      notifPanel.style.display !== "none" &&
-      !notifPanel.contains(e.target) &&
-      !notifBell.contains(e.target)
+      userMenu &&
+      userMenu.style.display !== "none" &&
+      !userMenu.contains(e.target) &&
+      (!userMenuBtn || !userMenuBtn.contains(e.target))
     ) {
-      notifPanel.style.display = "none";
+      closeUserMenu();
     }
   });
 
@@ -1101,27 +1101,54 @@ function initAuth() {
 
 // Sync global state + header UI to the current session (null when logged out).
 function applyAuthState(session) {
-  const loginBtn = document.getElementById("loginBtn");
-  const logoutBtn = document.getElementById("logoutBtn");
+  const myBookshelfBtn = document.getElementById("myBookshelfBtn");
+  const loggedOutMenu = document.getElementById("userMenuLoggedOut");
+  const loggedInMenu = document.getElementById("userMenuLoggedIn");
+  const emailEl = document.getElementById("userMenuEmail");
+  const avatarImg = document.getElementById("userMenuAvatar");
+  const avatarIcon = document.getElementById("userMenuIcon");
+  const notifDot = document.getElementById("notifDot");
+  const notifPanel = document.getElementById("notifPanel");
+
+  closeUserMenu();
 
   if (session && session.user) {
     isLoggedIn = true;
     currentUser = session.user.email;
     currentUserId = session.user.id;
-    loginBtn.innerHTML = '<i class="fas fa-book-open"></i> My Bookshelf';
-    loginBtn.onclick = showDashboard;
-    logoutBtn.style.display = "inline-flex";
-    document.getElementById("notifBell").style.display = "inline-flex";
+    if (myBookshelfBtn) myBookshelfBtn.style.display = "inline-flex";
+    if (loggedOutMenu) loggedOutMenu.style.display = "none";
+    if (loggedInMenu) loggedInMenu.style.display = "block";
+    if (emailEl) emailEl.textContent = session.user.email || "";
+
+    const avatarUrl = session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture || "";
+    if (avatarImg && avatarIcon) {
+      if (avatarUrl) {
+        avatarImg.src = avatarUrl;
+        avatarImg.style.display = "block";
+        avatarIcon.style.display = "none";
+      } else {
+        avatarImg.removeAttribute("src");
+        avatarImg.style.display = "none";
+        avatarIcon.style.display = "";
+      }
+    }
     refreshNotifBadge();
   } else {
     isLoggedIn = false;
     currentUser = null;
     currentUserId = null;
-    loginBtn.innerHTML = '<i class="fas fa-user"></i> Login';
-    loginBtn.onclick = showLogin;
-    logoutBtn.style.display = "none";
-    document.getElementById("notifBell").style.display = "none";
-    document.getElementById("notifPanel").style.display = "none";
+    if (myBookshelfBtn) myBookshelfBtn.style.display = "none";
+    if (loggedOutMenu) loggedOutMenu.style.display = "block";
+    if (loggedInMenu) loggedInMenu.style.display = "none";
+    if (emailEl) emailEl.textContent = "";
+    if (avatarImg && avatarIcon) {
+      avatarImg.removeAttribute("src");
+      avatarImg.style.display = "none";
+      avatarIcon.style.display = "";
+    }
+    if (notifDot) notifDot.style.display = "none";
+    if (notifPanel) notifPanel.style.display = "none";
     // If the user was viewing the dashboard or profile, send them back to homepage.
     document.getElementById("homepage").style.display = "block";
     document.getElementById("dashboard").style.display = "none";
@@ -1311,6 +1338,40 @@ function clearAuthMessage(elId) {
 // Degrades silently if db/notifications.sql isn't applied yet: the badge
 // stays hidden and the panel shows a friendly message.
 
+function goStartShelf() {
+  if (isLoggedIn) showAddToShelfModal("have");
+  else showSignup();
+}
+
+function toggleUserMenu() {
+  const menu = document.getElementById("userMenuDropdown");
+  const btn = document.getElementById("userMenuBtn");
+  if (!menu) return;
+  const open = menu.style.display === "none";
+  menu.style.display = open ? "block" : "none";
+  if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
+function closeUserMenu() {
+  const menu = document.getElementById("userMenuDropdown");
+  const btn = document.getElementById("userMenuBtn");
+  const panel = document.getElementById("notifPanel");
+  if (menu) menu.style.display = "none";
+  if (panel) panel.style.display = "none";
+  if (btn) btn.setAttribute("aria-expanded", "false");
+}
+
+function toggleNotificationsInMenu() {
+  const panel = document.getElementById("notifPanel");
+  if (!panel) return;
+  if (panel.style.display === "none") {
+    panel.style.display = "block";
+    loadNotifications();
+  } else {
+    panel.style.display = "none";
+  }
+}
+
 async function refreshNotifBadge() {
   if (!currentUserId) return;
   const { count, error } = await supabaseClient
@@ -1319,23 +1380,23 @@ async function refreshNotifBadge() {
     .eq("user_id", currentUserId)
     .is("read_at", null);
   const badge = document.getElementById("notifBadge");
-  if (!badge) return;
+  const dot = document.getElementById("notifDot");
   if (error || !count) {
-    badge.style.display = "none";
+    if (badge) badge.style.display = "none";
+    if (dot) dot.style.display = "none";
     return;
   }
-  badge.textContent = count > 99 ? "99+" : String(count);
-  badge.style.display = "flex";
+  if (badge) {
+    badge.textContent = count > 99 ? "99+" : String(count);
+    badge.style.display = "inline-flex";
+  }
+  if (dot) dot.style.display = "block";
 }
 
 function toggleNotifications() {
-  const panel = document.getElementById("notifPanel");
-  if (panel.style.display === "none") {
-    panel.style.display = "block";
-    loadNotifications();
-  } else {
-    panel.style.display = "none";
-  }
+  const menu = document.getElementById("userMenuDropdown");
+  if (menu && menu.style.display === "none") toggleUserMenu();
+  toggleNotificationsInMenu();
 }
 
 async function loadNotifications() {
@@ -1379,7 +1440,7 @@ function _renderNotifItem(n) {
 }
 
 async function _openNotification(n) {
-  document.getElementById("notifPanel").style.display = "none";
+  closeUserMenu();
   if (!n.read_at) {
     // Fire-and-forget; the badge refreshes when the update lands.
     supabaseClient
@@ -3354,7 +3415,8 @@ Object.assign(window, {
   handleForgotPassword, handleGoogleOAuth,
   // internal, but invoked by verify-security.js to simulate PASSWORD_RECOVERY
   _openResetPasswordModal,
-  // notifications
+  // notifications / account menu
+  goStartShelf, toggleUserMenu, closeUserMenu, toggleNotificationsInMenu,
   toggleNotifications, markAllNotificationsRead,
   // browse / search / detail
   searchBooks, showMoreSearchResults, applyControls, backToBrowse,
