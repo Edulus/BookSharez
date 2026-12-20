@@ -2285,3 +2285,82 @@ footer {
 .btn-danger:hover {
   background: #be3333;
 }
+
+/* ── Search card Buy / Sell action row ──────────────────────────────────── */
+.book-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.book-card-actions .btn {
+  padding: 0.45rem 0.6rem;
+  font-size: 0.85rem;
+  min-height: 36px;
+  border-radius: 999px;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.btn-search-buy {
+  background: #3b6fb6;
+  color: #fff;
+  border: 1px solid #3b6fb6;
+}
+
+.btn-search-buy:hover {
+  background: #2f5b96;
+  border-color: #2f5b96;
+}
+
+.btn-search-sell {
+  background: #fff;
+  color: #2f7a44;
+  border: 1px solid #2f7a44;
+}
+
+.btn-search-sell:hover {
+  background: #2f7a44;
+  color: #fff;
+}
+
+/* ── OAuth divider & Google button in auth modals ───────────────────────── */
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.9rem 0;
+  color: #888;
+  font-size: 0.85rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e2e5ea;
+}
+
+.btn-oauth {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #fff;
+  color: #333;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  padding: 0.65rem 1rem;
+  font-weight: 600;
+  min-height: 44px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-oauth:hover {
+  background: #f5f7fa;
+  border-color: #b4bcc8;
+}

@@ -67,6 +67,7 @@ initBookRender({
   viewExternalBook: (book) => viewExternalBook(book),
   searchByAuthor: (author) => searchByAuthor(author),
   buyBook: (id, price, title) => buyBook(id, price, title),
+  sellFromSearch: (book) => sellFromSearch(book),
   openCoverLightbox: (src, title) => openCoverLightbox(src, title),
 });
 
@@ -557,7 +558,9 @@ function showNextSearchResults() {
     searchResultsLoaded,
     searchResultsLoaded + SEARCH_PAGE_SIZE
   );
-  page.forEach(({ book, context }) => grid.appendChild(renderBook(book, context, "tile")));
+  page.forEach(({ book, context }) =>
+    grid.appendChild(renderBook(book, { ...context, showSearchActions: true }, "tile"))
+  );
   searchResultsLoaded += page.length;
   const remaining = allSearchResults.length - searchResultsLoaded;
   setViewMoreBtn(remaining > 0, remaining);
@@ -1145,6 +1148,19 @@ async function handleLogin(e) {
   // onAuthStateChange updates the UI; just close the modal and reset the form.
   closeModal("loginModal");
   e.target.reset();
+}
+
+async function handleGoogleOAuth(messageElId = "loginMessage") {
+  clearAuthMessage(messageElId);
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: window.location.origin + window.location.pathname,
+    },
+  });
+  if (error) {
+    showAuthMessage(messageElId, mapAuthError(error) || "Google sign-in is unavailable right now.", "error");
+  }
 }
 
 // Handle signup form submission.
@@ -2270,6 +2286,63 @@ async function buyBook(listingId, price, title) {
   }
 }
 
+// Search-card SELL flow: invite user to add the book to their "Books I Have"
+// shelf as personal inventory, then launch the pre-filled listing wizard.
+async function sellFromSearch(book) {
+  if (!book) return;
+  if (!isLoggedIn) {
+    showToast("Please log in or continue with Google to sell books.", "info");
+    showLogin();
+    return;
+  }
+
+  const confirmed = await confirmAction(
+    `Add "${book.title || "this book"}" to your "Books I Have" shelf as your personal inventory and start listing it for sale?`,
+    { title: "Add to Shelf & Sell", confirmText: "Add to Shelf & Sell" }
+  );
+  if (!confirmed) return;
+
+  try {
+    let bookId = book.bookId || null;
+    if (!bookId) {
+      if (!book.isbn) {
+        showToast("This edition has no ISBN — add it with the scanner's cover capture first.", "info", 5000);
+        return;
+      }
+      bookId = await ensureBook({
+        isbn: book.isbn,
+        title: book.title,
+        author: book.author,
+        coverUrl: book.coverUrl || null,
+      });
+    }
+
+    const { data: { user } } = await supabaseClient.auth.getUser();
+    if (!user) { showLogin(); return; }
+
+    const { data: entry, error } = await supabaseClient
+      .from("shelf_entries")
+      .upsert(
+        { user_id: user.id, book_id: bookId, shelf_type: "have" },
+        { onConflict: "user_id,book_id,shelf_type" }
+      )
+      .select("id")
+      .single();
+    if (error || !entry) throw error || new Error("Missing shelf entry id");
+
+    loadShelfHave(); // background refresh
+    _openSellModalPrefilled(
+      { isbn: book.isbn, title: book.title, author: book.author, cover_url: book.coverUrl || null },
+      entry.id,
+      "Added to your shelf — confirm condition and price to list for sale.",
+      bookId
+    );
+  } catch (err) {
+    console.error("Failed to start sell flow from search:", err);
+    showToast("Sorry, couldn't add this book to your shelf. Please try again.", "error");
+  }
+}
+
 // Edit a listing's price (basic; condition/description editing can follow).
 async function editListing(listingId) {
   const current = myListings.find((l) => l.id === listingId);
@@ -3258,7 +3331,7 @@ Object.assign(window, {
   showHomePage, showBuyBooks, showSellModal, showLogin, showSignup,
   goRegisterOrDashboard,
   handleLogout, showDashboard, showDashboardTab, closeModal,
-  handleForgotPassword,
+  handleForgotPassword, handleGoogleOAuth,
   // internal, but invoked by verify-security.js to simulate PASSWORD_RECOVERY
   _openResetPasswordModal,
   // notifications

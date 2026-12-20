@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261220k" />
+    <link rel="stylesheet" href="css/style.css?v=20261220l" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -518,6 +518,10 @@
               Login
             </button>
           </form>
+          <div class="auth-divider"><span>or</span></div>
+          <button type="button" class="btn-oauth" onclick="handleGoogleOAuth('loginMessage')">
+            <i class="fab fa-google"></i> Continue with Google
+          </button>
           <p style="text-align: center; margin-top: 0.75rem">
             <a href="#" onclick="handleForgotPassword(); return false;">Forgot password?</a>
           </p>
@@ -602,6 +606,10 @@
               Sign Up
             </button>
           </form>
+          <div class="auth-divider"><span>or</span></div>
+          <button type="button" class="btn-oauth" onclick="handleGoogleOAuth('signupMessage')">
+            <i class="fab fa-google"></i> Continue with Google
+          </button>
           <p style="text-align: center; margin-top: 1rem">
             Already have an account?
             <a href="#" onclick="showLogin()">Login here</a>
@@ -964,6 +972,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261220g"></script>
+    <script type="module" src="js/main.js?v=20261220l"></script>
   </body>
 </html>
