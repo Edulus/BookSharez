@@ -422,3 +422,29 @@ from **heavier structural work**.
 - **Offer-tile navigation bug fix:** restored `viewListing` on `#detailOffersGrid` tiles via `isOfferTile: true` (caught by `verify-bookflow.js` in the new CI workflow).
 - **Search card actions:** **Buy** and **Sell** pill buttons on search cards; `Sell` invites users to add to "Books I Have" and opens the pre-filled listing wizard.
 - **Google OAuth + policy pages:** **Continue with Google** live **In production** with Supabase URL config updated, [../privacy.html](../privacy.html) and [../terms.html](../terms.html) published and linked in the footer.
+
+---
+
+## 12. Goodreads Alternatives — Traffic Context (December 20, 2026)
+
+Estimated monthly website visits comparing open-source and indie Goodreads alternatives (informs the parked Hardcover acquisition idea in [../ToDo.md](../ToDo.md) and data-import strategy).
+
+| Service | Open-source? | Main strength | Est. monthly web visits | Measurement period / caveat |
+|---|---|---|---|---|
+| **Open Library** | Yes | Public book catalog, metadata, borrowing | **6.2M** | Similarweb, Oct 2026 — includes catalog & borrowing, not just reading tracking. ([source](https://www.similarweb.com/website/openlibrary.org/)) |
+| **The StoryGraph** | No | Reading tracking, recommendations, stats | **2.92–5.5M** | Nov 2026 — competing estimates (Semrush 2.92M; Similarweb 5.5M), not a statistical range. ([Semrush](https://www.semrush.com/website/thestorygraph.com/overview/), [Similarweb](https://www.similarweb.com/website/thestorygraph.com/)) |
+| **LibraryThing** | No | Detailed personal-library cataloging | **1.2M** | Similarweb, Nov 2026. ([source](https://www.similarweb.com/website/librarything.com/)) |
+| **Hardcover** | Not fully OSS | Social book discovery & tracking | **215K** | Semrush, Oct 2026. ([source](https://www.semrush.com/website/hardcover.app/overview/)) |
+| **BookWyrm** | Yes | Federated, self-hostable social reading | *N/A (federated)* | Activity is spread across independent servers; main site visits do not measure network usage. ([joinbookwyrm](https://joinbookwyrm.com/)) |
+| **Openreads** | Yes | Private, offline reading tracker | *N/A (app)* | Mobile/desktop app rather than a centralized social site; web visits do not capture app usage. ([Similarweb app](https://www.similarweb.com/app/google/software.mdev.bookstracker/)) |
+
+**Same-month, same-provider baseline (Similarweb, Sep 2025):** Open Library 4.8M · The StoryGraph 3.3M · LibraryThing 1.4M.
+
+**Caveats:** These are estimated *visits* (not unique users, registered accounts, or active reviewers). Repeat visits count, and the large StoryGraph discrepancy between Semrush and Similarweb means figures should only be used for broad scale comparisons.
+
+### Implications for BookSharez
+
+- **Hardcover:** keep for **metadata enrichment** (`book-enrichment` GraphQL, already shipped). Do *not* rely on Hardcover alone as a primary organic acquisition channel (~215K/mo).
+- **Open Library:** keep as the durable, open-source **metadata fallback** (already wired into `api-lookup.js`).
+- **Goodreads / StoryGraph:** largest reader pools, but closed APIs — the practical bridge into **My Bookshelf** is **CSV import** (Goodreads / StoryGraph export → Books I Have / Books I Want) so new users can migrate an existing library in one step.
+- **CSV export (portability):** low effort, high trust signal; keeps user data portable without building federation yet.
