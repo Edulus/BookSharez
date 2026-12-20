@@ -128,19 +128,19 @@ header {
 .hero {
   background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
   color: white;
-  padding: 4rem 0;
+  padding: 1.5rem 0;
   text-align: center;
 }
 
 .hero h1 {
-  font-size: 3rem;
-  margin-bottom: 1rem;
+  font-size: 1.85rem;
+  margin-bottom: 0.35rem;
   font-weight: 700;
 }
 
 .hero p {
-  font-size: 1.2rem;
-  margin-bottom: 2rem;
+  font-size: 1rem;
+  margin-bottom: 1rem;
   opacity: 0.9;
 }
 
@@ -150,14 +150,14 @@ header {
   margin: 0 auto;
   background: white;
   border-radius: 50px;
-  padding: 0.5rem;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  padding: 0.35rem;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
 }
 
 .search-bar input {
   flex: 1;
   border: none;
-  padding: 1rem 1.5rem;
+  padding: 0.65rem 1.2rem;
   font-size: 1rem;
   border-radius: 50px;
   outline: none;
@@ -168,7 +168,9 @@ header {
   background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
   color: white;
   border: none;
-  padding: 1rem 1.5rem;
+  padding: 0.65rem 1.25rem;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 50px;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -180,56 +182,56 @@ header {
 
 /* Stats Section */
 .stats {
-  padding: 3rem 0;
+  padding: 1.25rem 0;
 }
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
 }
 
 .stat-item {
   text-align: center;
   background: white;
-  padding: 2rem;
+  padding: 1rem 1.25rem;
   border-radius: 15px;
-  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
   transition: transform 0.3s ease;
 }
 
 .stat-item:hover {
-  transform: translateY(-5px);
+  transform: translateY(-3px);
 }
 
 .stat-item h3 {
-  font-size: 2.5rem;
+  font-size: 1.75rem;
   color: #667eea;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.15rem;
   font-weight: 700;
 }
 
 .stat-item p {
   color: #666;
-  font-size: 1.1rem;
+  font-size: 0.9rem;
 }
 
 /* Featured Books */
 .featured {
-  padding: 4rem 0;
+  padding: 2rem 0 3rem;
   background: white;
 }
 
 .community-shelf-section {
-  padding: 3rem 0;
+  padding: 2.25rem 0;
   background: #f8f9ff;
   border-top: 1px solid #e8ecff;
 }
 
 .section-title {
   text-align: center;
-  font-size: 2.5rem;
-  margin-bottom: 3rem;
+  font-size: 1.9rem;
+  margin-bottom: 1.5rem;
   color: #333;
   font-weight: 700;
 }
@@ -988,7 +990,7 @@ footer {
   }
 
   .hero h1 {
-    font-size: 2rem;
+    font-size: 1.5rem;
   }
 
   .search-bar {
