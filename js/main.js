@@ -335,7 +335,7 @@ function baseListingsQuery() {
   let query = supabaseClient
     .from("listings")
     .select(
-      "id, price, condition, created_at, books!inner(title, author, cover_url, isbn, hc_rating, hc_rating_count)"
+      "id, price, condition, created_at, books!inner(title, author, cover_url, isbn, hc_rating, hc_rating_count, hc_slug)"
     )
     .eq("status", "active");
   const condition = currentCondition();
@@ -423,7 +423,7 @@ async function loadCommunityShelfSection(shelfType, gridId) {
 
   const { data, error } = await supabaseClient
     .from("shelf_entries")
-    .select("book_id, books!inner(id, isbn, title, author, cover_url, hc_rating, hc_rating_count)")
+    .select("book_id, books!inner(id, isbn, title, author, cover_url, hc_rating, hc_rating_count, hc_slug)")
     .eq("shelf_type", shelfType)
     .order("added_at", { ascending: false })
     .limit(54);
@@ -3032,7 +3032,7 @@ async function viewProfile(userId) {
       .order("added_at", { ascending: false }).limit(24),
     supabaseClient
       .from("listings")
-      .select("id, price, condition, books!inner(id, isbn, title, author, cover_url, hc_rating, hc_rating_count)")
+      .select("id, price, condition, books!inner(id, isbn, title, author, cover_url, hc_rating, hc_rating_count, hc_slug)")
       .eq("user_id", userId)
       .eq("status", "active")
       .order("created_at", { ascending: false })
@@ -3198,7 +3198,7 @@ async function showCommunityShelfPage(shelfType) {
   grid.innerHTML = '<p style="text-align:center;grid-column:1/-1;color:#888;">Loading…</p>';
   const { data, error } = await supabaseClient
     .from("shelf_entries")
-    .select("book_id, books!inner(id, isbn, title, author, cover_url, hc_rating, hc_rating_count)")
+    .select("book_id, books!inner(id, isbn, title, author, cover_url, hc_rating, hc_rating_count, hc_slug)")
     .eq("shelf_type", type)
     .order("added_at", { ascending: false })
     .limit(200);
@@ -3267,7 +3267,7 @@ async function showSellingPage() {
   grid.innerHTML = '<p style="text-align:center;grid-column:1/-1;color:#888;">Loading…</p>';
   const { data, error } = await supabaseClient
     .from("listings")
-    .select("id, price, condition, created_at, books!inner(id, title, author, cover_url, isbn, hc_rating, hc_rating_count)")
+    .select("id, price, condition, created_at, books!inner(id, title, author, cover_url, isbn, hc_rating, hc_rating_count, hc_slug)")
     .eq("status", "active")
     .order("created_at", { ascending: false })
     .limit(200);

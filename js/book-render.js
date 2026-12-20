@@ -67,16 +67,22 @@ export function normalizeBook(raw) {
     year:   b.year || raw.year || null,
     rating: Number.isFinite(ratingVal) && ratingVal > 0 ? ratingVal : null,
     ratingCount: Number.isFinite(countVal) && countVal > 0 ? countVal : null,
+    hardcoverSlug: b.hc_slug || raw.slug || null,
   };
 }
 
-function _formatRatingHtml(rating, count) {
+function _formatRatingHtml(rating, count, slug) {
   if (!(rating > 0)) return "";
   const score = rating.toFixed(1);
   let countStr = "";
   if (count >= 1000) countStr = ` (${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}k)`;
   else if (count > 0) countStr = ` (${count})`;
-  return `<p class="book-rating" title="Community rating from Hardcover"><span class="book-rating-star" aria-hidden="true">★</span> ${score}${countStr}</p>`;
+  const inner = `<span class="book-rating-star" aria-hidden="true">★</span> ${score}${countStr}`;
+  if (slug) {
+    const href = `https://hardcover.app/books/${encodeURIComponent(slug)}`;
+    return `<a class="book-rating book-rating-link" href="${href}" target="_blank" rel="noopener noreferrer" title="Hardcover Rating">${inner}</a>`;
+  }
+  return `<p class="book-rating" title="Hardcover Rating">${inner}</p>`;
 }
 
 // Returns a DOM element (tile/thumb) or populates the fixed detail DOM (full).
@@ -178,7 +184,7 @@ function _renderTile(book, context) {
     <div class="book-info">
       <h3 class="book-title">${escapeHTML(book.title)}</h3>
       <p class="book-author">by <span class="author-link">${escapeHTML(book.author || "")}</span>${yearSpan}</p>
-      ${_formatRatingHtml(book.rating, book.ratingCount)}
+      ${_formatRatingHtml(book.rating, book.ratingCount, book.hardcoverSlug)}
       ${footerHtml}
       ${sellerHtml}
     </div>
@@ -188,6 +194,8 @@ function _renderTile(book, context) {
     const span = card.querySelector(".author-link");
     if (span) span.addEventListener("click", (e) => { e.stopPropagation(); _actions.searchByAuthor(book.author); });
   }
+  const ratingLink = card.querySelector(".book-rating-link");
+  if (ratingLink) ratingLink.addEventListener("click", (e) => { e.stopPropagation(); });
   if (context.showSearchActions) {
     const buyBtn = card.querySelector("[data-action='search-buy']");
     if (buyBtn) buyBtn.addEventListener("click", (e) => {

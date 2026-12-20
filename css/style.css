@@ -2551,3 +2551,14 @@ footer {
 .book-rating-star {
   color: #e6a100;
 }
+
+.book-rating-link {
+  display: inline-block;
+  text-decoration: none;
+  color: #555;
+}
+
+.book-rating-link:hover {
+  color: #3b6fb6;
+  text-decoration: underline;
+}
