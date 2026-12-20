@@ -142,6 +142,29 @@ function openBarcodeScanner(target) {
   _openScannerModal();
 }
 
+const SCANNER_SCRIPT_URLS = {
+  html5qrcode: "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js",
+  quagga: "https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js",
+};
+const _scriptPromises = {};
+
+function _loadExternalScript(key, globalName) {
+  if (typeof window[globalName] !== "undefined") return Promise.resolve();
+  if (_scriptPromises[key]) return _scriptPromises[key];
+  _scriptPromises[key] = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = SCANNER_SCRIPT_URLS[key];
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => {
+      delete _scriptPromises[key];
+      reject(new Error(`Failed to load ${key}`));
+    };
+    document.head.appendChild(s);
+  });
+  return _scriptPromises[key];
+}
+
 function _openScannerModal() {
   _loopTimerStart();
   _scannedBookData = null;
@@ -151,6 +174,11 @@ function _openScannerModal() {
   document.getElementById("scannerPhotoInput").value = "";
   document.getElementById("scannerGalleryInput").value = "";
   document.getElementById("barcodeScannerModal").style.display = "block";
+  // Warm barcode libraries in the background so browse-only visitors never pay their download cost.
+  if (!("BarcodeDetector" in window)) {
+    _loadExternalScript("html5qrcode", "Html5Qrcode").catch(() => {});
+  }
+  _loadExternalScript("quagga", "Quagga").catch(() => {});
 }
 
 function _resetCameraView() {
@@ -221,7 +249,9 @@ async function _startLiveScanner() {
       };
       _scanAnimFrame = requestAnimationFrame(scan);
     } else {
-      // BarcodeDetector not available — use html5-qrcode over the stream
+      // BarcodeDetector not available — lazy-load html5-qrcode over the stream
+      statusEl.textContent = "Loading scanner…";
+      await _loadExternalScript("html5qrcode", "Html5Qrcode");
       statusEl.textContent = "Point the barcode at the camera";
       _scannerFallback = new Html5Qrcode("barcodeScannerView");
       // html5-qrcode will create its own video; remove ours first
@@ -585,16 +615,22 @@ async function scanFromPhoto(input) {
   // html5-qrcode's bundled ZXing-js is kept only for the live camera path.
   const objUrl = URL.createObjectURL(file);
   try {
-    const isbn = await new Promise((resolve) => {
-      Quagga.decodeSingle({
-        src: objUrl,
-        numOfWorkers: 0,
-        decoder: { readers: ["ean_reader", "ean_8_reader", "code_128_reader", "upc_reader"] },
-        locate: true,
-      }, (result) => {
-        resolve(result && result.codeResult ? result.codeResult.code : null);
+    let isbn = null;
+    try {
+      await _loadExternalScript("quagga", "Quagga");
+      isbn = await new Promise((resolve) => {
+        Quagga.decodeSingle({
+          src: objUrl,
+          numOfWorkers: 0,
+          decoder: { readers: ["ean_reader", "ean_8_reader", "code_128_reader", "upc_reader"] },
+          locate: true,
+        }, (result) => {
+          resolve(result && result.codeResult ? result.codeResult.code : null);
+        });
       });
-    });
+    } catch (e) {
+      console.warn("Quagga2 unavailable:", e);
+    }
     if (isbn) {
       await _onBarcodeDetected(isbn);
     } else {

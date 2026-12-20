@@ -2,6 +2,7 @@
 const fs = require("fs");
 const renderer = fs.readFileSync("js/book-render.js", "utf8");
 const main = fs.readFileSync("js/main.js", "utf8");
+const styles = fs.readFileSync("css/style.css", "utf8");
 
 let failures = 0;
 function check(label, condition) {
@@ -18,7 +19,7 @@ check("books are keyboard reachable", /element\.tabIndex = 0/.test(renderer));
 check("books expose link semantics and label", /setAttribute\("role", "link"\)/.test(renderer) && /View book:/.test(renderer));
 check("Enter and Space activate books", /event\.key === "Enter" \|\| event\.key === " "/.test(renderer));
 check("both profile shelf queries include canonical book id", (main.match(/books!inner\(id, isbn, title, author, cover_url\)/g) || []).length >= 2);
-check("focus is visibly indicated", /book-thumb:focus-visible/.test(renderer) && /book-card:focus-visible/.test(renderer));
+check("focus is visibly indicated", /book-thumb:focus-visible/.test(styles) && /book-card:focus-visible/.test(styles));
 
 if (failures) process.exit(1);
 console.log("\nAll clickable-Book invariant checks passed.");

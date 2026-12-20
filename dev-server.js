@@ -25,8 +25,9 @@ http
   .createServer((req, res) => {
     let p = decodeURIComponent(req.url.split("?")[0].split("#")[0]);
     if (p === "/") p = "/index.html";
-    const file = path.join(ROOT, p);
-    if (!file.startsWith(ROOT)) { res.writeHead(403); res.end(); return; }
+    const file = path.resolve(ROOT, "." + p);
+    const rel = path.relative(ROOT, file);
+    if (rel.startsWith("..") || path.isAbsolute(rel)) { res.writeHead(403); res.end(); return; }
     fs.readFile(file, (err, data) => {
       if (err) { res.writeHead(404); res.end("Not found"); return; }
       res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream" });

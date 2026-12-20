@@ -1,5 +1,13 @@
 # Changelog
 
+## December 20, 2026
+
+- **Codebase audit quick wins** (recorded in [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md) §11):
+  - **Lazy-loaded scanner libraries:** removed eager `html5-qrcode@2.3.8` and `@ericblade/quagga2@1.8.4` `<script>` tags from [index.html](index.html). [js/scanner.js](js/scanner.js) now loads them on demand via `_loadExternalScript()` (warmed in background when the scanner modal opens, awaited before fallback decode, and degrading cleanly to AI Vision OCR if Quagga2 fails to load). Updated [verify-production.js](verify-production.js) and [verify-vision.js](verify-vision.js) to match.
+  - **Migrated remaining JS-injected CSS:** moved `#bookCardStyles` ([js/book-render.js](js/book-render.js)) and `#bookDetailStyles` / `ensureDetailStyles()` ([js/main.js](js/main.js)) into [css/style.css](css/style.css). No runtime `<style>` injection remains.
+  - **CI verification workflow:** added [.github/workflows/verify.yml](.github/workflows/verify.yml) to run the 4 static checks and 9 mocked Playwright harnesses against `dev-server.js` on PRs and pushes to `main`.
+  - **Hygiene & dev-server hardening:** updated footer copyright year to 2026 in [index.html](index.html); tightened [dev-server.js](dev-server.js) path containment from `file.startsWith(ROOT)` to `path.relative(ROOT, file)`.
+
 ## July 26, 2026
 
 - **Multi-book shelf-photo capture** ([docs/SHELF_PHOTO_CAPTURE.md](docs/SHELF_PHOTO_CAPTURE.md)) — a third scanner capture path: one photo of a shelf or a stack identifies many books at once and adds a reviewed batch to "Books I Have". A new `shelf` mode on the `vision-extract` Edge Function prompts for every readable spine/cover and returns a `{title, author, confidence}` array, normalized and capped to 30 server-side. The client resolves each hint to a catalog candidate (`searchBooksAPI`, bounded 4-way concurrency, deduped by resolved book id), then shows a **batch review checklist** — high/medium-confidence matches pre-checked, low-confidence unchecked, no-match rows disabled with a "scan individually" note. "Add N" bulk-adds through the shared shelf-add core; duplicates and failures fold into one honest summary toast. Nothing is added the user didn't leave checked.

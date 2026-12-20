@@ -30,17 +30,14 @@ const modalVis = (page, id) => page.evaluate((i) => { const el = document.getEle
   check("og:url points at production", await page.evaluate(() =>
     (document.querySelector('meta[property="og:url"]') || {}).content === "https://edulus.github.io/BookSharez/"));
 
-  // 2. all CDN/script dependencies actually loaded in production
+  // 2. core CDN/script dependencies loaded in production (barcode libs are lazy-loaded)
   const deps = await page.evaluate(() => ({
     supabase: typeof window.supabase !== "undefined",
     supabaseClient: typeof window.supabaseClient !== "undefined" || typeof supabaseClient !== "undefined",
-    quagga: typeof window.Quagga !== "undefined",
-    html5qrcode: typeof window.Html5Qrcode !== "undefined",
     modules: typeof window.searchBooks === "function" && typeof window.openBookScanner === "function",
   }));
   check("supabase-js CDN loaded", deps.supabase);
   check("supabase client initialised", deps.supabaseClient);
-  check("barcode libs loaded (Quagga + Html5Qrcode)", deps.quagga && deps.html5qrcode, JSON.stringify(deps));
   check("ES module graph loaded (window exports present)", deps.modules);
 
   // 3. real data from Supabase (browse grid painted something)
@@ -63,10 +60,15 @@ const modalVis = (page, id) => page.evaluate((i) => { const el = document.getEle
   check("reset-password modal exists in DOM", await page.evaluate(() => !!document.getElementById("resetPasswordModal")));
   check("report modal exists in DOM", await page.evaluate(() => !!document.getElementById("reportModal")));
 
-  // 5. scanner modal opens with all capture options
+  // 5. scanner modal opens with all capture options and lazy-loads barcode libs
   await page.evaluate(() => window.openBookScanner());
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(1500);
   check("scanner modal opens", await modalVis(page, "barcodeScannerModal"));
+  const scannerLibs = await page.evaluate(() => ({
+    quagga: typeof window.Quagga !== "undefined",
+    html5qrcode: typeof window.Html5Qrcode !== "undefined",
+  }));
+  check("quagga lazy-loaded on scanner open", scannerLibs.quagga, JSON.stringify(scannerLibs));
   check("all capture paths present (photo/live/cover/manual)", await page.evaluate(() =>
     !!document.getElementById("scannerPhotoInput") &&
     !!document.getElementById("btnLiveCamera") &&

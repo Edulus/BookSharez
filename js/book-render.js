@@ -98,7 +98,6 @@ function _makeBookInteractive(element, book, context) {
 }
 
 function _renderTile(book, context) {
-  _ensureBookCardStyles();
   const card = document.createElement("div");
   card.className = "book-card";
 
@@ -259,26 +258,4 @@ function _renderFull(book, context) {
   if (externalActions) externalActions.style.display = "none";
   const discussion = document.getElementById("detailDiscussion");
   if (discussion) discussion.style.display = "";
-}
-
-function _ensureBookCardStyles() {
-  if (document.querySelector("#bookCardStyles")) return;
-  const style = document.createElement("style");
-  style.id = "bookCardStyles";
-  style.textContent = `
-    .book-card { background:white; border-radius:15px; overflow:hidden; box-shadow:0 5px 20px rgba(0,0,0,0.1); transition:transform 0.3s ease,box-shadow 0.3s ease; cursor:pointer; }
-    .book-card:hover { transform:translateY(-5px); box-shadow:0 10px 30px rgba(0,0,0,0.15); }
-    .book-card:focus-visible, .book-thumb:focus-visible { outline:3px solid #667eea; outline-offset:4px; }
-    .book-image { position:relative; height:288px; overflow:hidden; }
-    .book-image img { width:100%; height:100%; object-fit:contain; background:#f5f5f5; }
-    .book-condition { position:absolute; top:10px; right:10px; background:rgba(102,126,234,0.9); color:white; padding:0.25rem 0.5rem; border-radius:12px; font-size:0.8rem; font-weight:500; }
-    .book-info { padding:1.5rem; }
-    .book-title { font-size:1.2rem; margin-bottom:0.5rem; color:#333; font-weight:600; }
-    .book-author { color:#666; margin-bottom:1rem; font-style:italic; }
-    .book-footer { display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem; }
-    .book-price { font-size:1.4rem; font-weight:bold; color:#667eea; }
-    .btn-small { padding:0.5rem 1rem; font-size:0.9rem; }
-    .book-seller { color:#888; font-size:0.9rem; margin-top:0.5rem; }
-  `;
-  document.head.appendChild(style);
 }

@@ -1,0 +1,52 @@
+name: Verify harnesses
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run static verification checks
+        run: |
+          node verify-book-click-invariant.js
+          node verify-community-dedup.js
+          node verify-cover-lightbox.js
+          node verify-storage-cleanup.js
+
+      - name: Install Playwright (no lockfile in repo)
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Run mocked Playwright verification harnesses
+        run: |
+          node dev-server.js &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:7654/index.html > /dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+
+          node verify-bookflow.js
+          node verify-batchscan.js
+          node verify-shelfscan.js
+          node verify-mobile.js
+          node verify-routing.js
+          node verify-security.js
+          node verify-notifications.js
+          node verify-enrichment.js
+          node verify-vision.js

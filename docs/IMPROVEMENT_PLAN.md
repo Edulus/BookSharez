@@ -389,3 +389,29 @@ from existing tables once analytics (§8) is in:
   want-match notifications clicked.
 - **Supply/demand shape:** most-wanted books with zero listings (that list is
   also a campus marketing asset: "10 people here want this book").
+
+---
+
+## 11. Codebase Audit Addendum (December 20, 2026)
+
+A follow-up pass against `main` (`30f657b`) separating low-effort **quick wins**
+from **heavier structural work**.
+
+### Quick Wins
+
+| Status | Item | Notes |
+|---|---|---|
+| Pending (DB) | **Apply the 6 pending Supabase SQL scripts** | Highest-impact unblock; no code needed. [../db/books_isbn_nullable.sql](../db/books_isbn_nullable.sql) gates both cover-photo and shelf-photo capture for pre-ISBN books. Also pending: `books_rls_harden.sql`, `reports.sql`, `notifications.sql`, `listing_photo_cleanup.sql`, `remove_seed_data.sql`. |
+| Done (Dec 20) | **Lazy-load scanner libraries** | Removed eager `html5-qrcode@2.3.8` and `@ericblade/quagga2@1.8.4` tags from [../index.html](../index.html); [../js/scanner.js](../js/scanner.js) now warms them in the background on first scanner open and awaits them before fallback use. Browse-only visitors no longer download them. Updated [../verify-production.js](../verify-production.js) and [../verify-vision.js](../verify-vision.js). |
+| Done (Dec 20) | **Hygiene & dev-server path fix** | Updated footer copyright year to 2026 in [../index.html](../index.html). Tightened [../dev-server.js](../dev-server.js) containment check from `file.startsWith(ROOT)` to `path.relative(ROOT, file)` to prevent sibling-directory prefix bypasses. |
+| Pending (CDN) | **Pin CDN versions & add SRI hashes** | [../index.html](../index.html) loads Font Awesome, `@supabase/supabase-js@2` (unpinned minor), and scanner libs without Subresource Integrity (`integrity="..."`). Needs exact hashes computed from the live CDN before enabling. |
+| Done (Dec 20) | **Move JS-injected CSS into [../css/style.css](../css/style.css)** | Migrated `#bookCardStyles` from [../js/book-render.js](../js/book-render.js) and `#bookDetailStyles` (`ensureDetailStyles()`) from [../js/main.js](../js/main.js) into [../css/style.css](../css/style.css). Eliminates runtime style injection and trims ~250 lines from `main.js`. |
+| Done (Dec 20) | **Run verification harnesses in CI** | Added [../.github/workflows/verify.yml](../.github/workflows/verify.yml) to run the 4 static checks and 9 mocked Playwright harnesses against `dev-server.js` on pushes to `main` and PRs. (`verify-production.js` and `verify-rls-live.js` stay manual/live.) |
+
+### Heavier Work (Backlog)
+
+1. **Replace native `alert()` / `confirm()` / `prompt()` dialogs (36 call sites)** — 34 in [../js/main.js](../js/main.js) (incl. price editing via `prompt()` and buy/sell/delete/remove confirmations) and 2 in [../js/scanner.js](../js/scanner.js). Replace with reusable toast + inline confirmation/bottom-sheet UI to match the mobile-first capture loop.
+2. **Finish splitting [../js/main.js](../js/main.js)** (~3,125 lines after CSS migration) — continue one-module-per-session ES module extraction (e.g., `sell.js`, `shelf.js`, `profile.js`, `notifications.js`).
+3. **Extract shared Edge Function boilerplate & tighten CORS/rate limits** — all 4 functions in [../supabase/functions/](../supabase/functions/) duplicate `Access-Control-Allow-Origin: *`, preflight handling, and the `supabase.auth.getUser()` JWT gate. Add a `_shared/` helper, restrict CORS to deployed origin + localhost, and consider per-user rate limiting on `vision-extract`, `pricing`, and `book-enrichment` (currently only `isbn-lookup` has an in-memory gate for ISBNdb).
+4. **Shelf-photo capture follow-ups** — add per-row *swap match* and *manual search* in the batch review checklist in [../js/scanner.js](../js/scanner.js).
+5. **Pre-launch infrastructure hardening** — daily automated backups (requires Supabase Pro; `keep-alive.yml` does not cover data loss). Note `buyBook()` remains a visual placeholder for Phase 1.

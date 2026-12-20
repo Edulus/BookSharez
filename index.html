@@ -917,17 +917,14 @@
     <footer>
       <div class="container">
         <p>
-          &copy; 2025 BookSharez Marketplace. Connecting book lovers worldwide.
+          &copy; 2026 BookSharez Marketplace. Connecting book lovers worldwide.
         </p>
       </div>
     </footer>
 
     <!-- Supabase JS library (must load before supabase-config.js) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- Barcode / QR scanner (live camera) -->
-    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-    <!-- Quagga2: 1D barcode decoder for photo/file scanning (html5-qrcode's ZXing-js is unreliable for static 1D images) -->
-    <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
+    <!-- Barcode libs (html5-qrcode, quagga2) are lazy-loaded by js/scanner.js on first scanner open. -->
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->

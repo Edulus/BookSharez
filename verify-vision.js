@@ -286,11 +286,10 @@ async function run() {
       delete window.BarcodeDetector;
     }
     // Make Quagga immediately call back with null (no barcode found)
-    if (window.Quagga) {
-      window.Quagga.decodeSingle = (config, callback) => {
-        setTimeout(() => callback(null), 10);
-      };
-    }
+    window.Quagga = window.Quagga || {};
+    window.Quagga.decodeSingle = (config, callback) => {
+      setTimeout(() => callback(null), 10);
+    };
     const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
     const file = new File([bytes], 'barcode_fail.jpg', { type: 'image/jpeg' });
     const dt = new DataTransfer();
