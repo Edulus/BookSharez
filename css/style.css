@@ -262,7 +262,23 @@ header {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2rem;
-  align-items: start;
+  align-items: stretch;
+}
+
+#communityWantSection,
+#communityHaveSection {
+  border-radius: 16px;
+  padding: 1.5rem;
+}
+
+#communityWantSection {
+  background: #fff5f5;
+  border: 1px solid #f4dcdc;
+}
+
+#communityHaveSection {
+  background: #f3fbf5;
+  border: 1px solid #d4ebd9;
 }
 
 .community-shelves-grid .section-title {
@@ -1700,6 +1716,9 @@ footer {
 
 /* ── Book card styles (migrated from js/book-render.js #bookCardStyles) ─── */
 .book-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   background: white;
   border-radius: 15px;
   overflow: hidden;
@@ -1718,6 +1737,7 @@ footer {
 }
 .book-image {
   position: relative;
+  flex: 0 0 245px;
   height: 245px;
   overflow: hidden;
 }
@@ -1739,23 +1759,36 @@ footer {
   font-weight: 500;
 }
 .book-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   padding: 1.15rem;
 }
 .book-title {
   font-size: 1.05rem;
+  line-height: 1.3;
+  min-height: 2.6em;
   margin-bottom: 0.4rem;
   color: #333;
   font-weight: 600;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .book-author {
   color: #666;
   margin-bottom: 0.7rem;
   font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .book-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-top: auto;
   margin-bottom: 0.5rem;
 }
 .book-price {
