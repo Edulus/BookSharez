@@ -2562,3 +2562,37 @@ footer {
   color: #3b6fb6;
   text-decoration: underline;
 }
+
+/* ── Condition shown in card/detail info, never overlaid on covers ──────── */
+.book-condition-text {
+  font-size: 0.85rem;
+  color: #555;
+  margin: -0.2rem 0 0.6rem;
+}
+
+.detail-condition {
+  position: static;
+  display: inline-block;
+  background: #dcebff;
+  color: #2f5b96;
+  border: 1px solid #9ec5f8;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.detail-condition:empty {
+  display: none;
+}
+
+#bookDetail > .container > .btn-secondary {
+  background: #fff;
+  color: #444;
+  border: 1px solid #d0d5dd;
+}
+
+#bookDetail > .container > .btn-secondary:hover {
+  background: #f5f6fa;
+}

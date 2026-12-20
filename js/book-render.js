@@ -127,10 +127,13 @@ function _renderTile(book, context) {
   _makeBookInteractive(card, book, context);
 
   let badgeHtml = "";
-  if (context.condition) {
-    badgeHtml = `<div class="book-condition">${formatCondition(context.condition)}</div>`;
-  } else if (context.isListedLocally === false) {
+  if (context.isListedLocally === false) {
     badgeHtml = `<div class="book-condition" style="background:rgba(108,117,125,0.85);">Not listed locally</div>`;
+  }
+
+  let conditionHtml = "";
+  if (context.condition) {
+    conditionHtml = `<p class="book-condition-text">Condition: <strong>${escapeHTML(formatCondition(context.condition))}</strong></p>`;
   }
 
   let footerHtml = "";
@@ -185,6 +188,7 @@ function _renderTile(book, context) {
       <h3 class="book-title">${escapeHTML(book.title)}</h3>
       <p class="book-author">by <span class="author-link">${escapeHTML(book.author || "")}</span>${yearSpan}</p>
       ${_formatRatingHtml(book.rating, book.ratingCount, book.hardcoverSlug)}
+      ${conditionHtml}
       ${footerHtml}
       ${sellerHtml}
     </div>
