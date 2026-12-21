@@ -2459,6 +2459,16 @@ async function _ensureShelfEntry(book, shelfType) {
   const { data: { user } } = await supabaseClient.auth.getUser();
   if (!user) { showLogin(); return null; }
 
+  const { data: existing, error: existingErr } = await supabaseClient
+    .from("shelf_entries")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("book_id", bookId)
+    .eq("shelf_type", shelfType)
+    .maybeSingle();
+  if (existingErr) throw existingErr;
+  if (existing) return { bookId, entryId: existing.id, alreadyExisted: true };
+
   const { data: entry, error } = await supabaseClient
     .from("shelf_entries")
     .upsert(
@@ -2469,7 +2479,7 @@ async function _ensureShelfEntry(book, shelfType) {
     .single();
   if (error || !entry) throw error || new Error("Missing shelf entry id");
 
-  return { bookId, entryId: entry.id };
+  return { bookId, entryId: entry.id, alreadyExisted: false };
 }
 
 // Universal card HAVE IT flow:
@@ -2525,8 +2535,12 @@ async function wantBookFromCard(book) {
     const saved = await _ensureShelfEntry(book, "want");
     if (!saved) return;
 
-    loadShelfWant();
-    showToast("Added to the Want section of your Bookshelf.", "success");
+    if (saved.alreadyExisted) {
+      showToast("Already on your Want List!", "info");
+    } else {
+      loadShelfWant();
+      showToast("Added to the Want section of your Bookshelf.", "success");
+    }
     await browseBookById(saved.bookId, book.title);
   } catch (err) {
     console.error("Failed to add book to Want shelf:", err);
