@@ -337,7 +337,7 @@ function baseListingsQuery() {
   let query = supabaseClient
     .from("listings")
     .select(
-      "id, price, condition, created_at, books!inner(title, author, cover_url, isbn, hc_rating, hc_rating_count, hc_slug)"
+      "id, price, condition, created_at, books!inner(id, title, author, cover_url, isbn, hc_rating, hc_rating_count, hc_slug)"
     )
     .eq("status", "active");
   const condition = currentCondition();
