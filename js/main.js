@@ -3421,7 +3421,9 @@ async function showCommunityShelfPage(shelfType) {
   page.classList.toggle("want-page", type === "want");
   page.classList.toggle("have-page", type === "have");
   page.classList.remove("selling-page");
-  titleEl.textContent = type === "have" ? "Books Our Members Have" : "Books Our Members Want";
+  titleEl.innerHTML = type === "have"
+    ? 'Books Our Members<br /><span class="section-title-accent">Have</span>'
+    : 'Books Our Members<br /><span class="section-title-accent">Want</span>';
   page.style.display = "block";
   window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -3490,7 +3492,7 @@ async function showSellingPage() {
   const grid = document.getElementById("communityShelfPageGrid");
   page.classList.remove("want-page", "have-page");
   page.classList.add("selling-page");
-  titleEl.textContent = "Books Our Members Are Selling";
+  titleEl.innerHTML = 'Books Our Members<br /><span class="section-title-accent">Are Selling</span>';
   page.style.display = "block";
   window.scrollTo({ top: 0, behavior: "smooth" });
 
