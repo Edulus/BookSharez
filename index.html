@@ -926,14 +926,16 @@
             </label>
             <!-- Candidate list shown after a cover vision read -->
             <div id="scannerCoverResults" class="scanner-cover-results" style="display:none"></div>
-            <div class="scanner-divider"><span>or</span></div>
-            <!-- Multi-book shelf capture — one photo, many books, batch review -->
-            <label class="scanner-photo-label scanner-shelf-label">
-              <i class="fas fa-layer-group"></i> Scan a Shelf (many books)
-              <input type="file" id="scannerShelfInput"
-                accept="image/*" capture="environment"
-                onchange="scanShelfPhoto(this)" class="scanner-file-input">
-            </label>
+            <div style="display:none">
+              <div class="scanner-divider"><span>or</span></div>
+              <!-- Multi-book shelf capture — temporarily hidden until single-book scan is finalized -->
+              <label class="scanner-photo-label scanner-shelf-label">
+                <i class="fas fa-layer-group"></i> Scan a Shelf (many books)
+                <input type="file" id="scannerShelfInput"
+                  accept="image/*" capture="environment"
+                  onchange="scanShelfPhoto(this)" class="scanner-file-input">
+              </label>
+            </div>
             <div id="scannerManualEntry" style="display:none">
               <div class="scanner-manual-input">
                 <input type="text" id="scannerManualISBN" placeholder="e.g. 9780553296129"
