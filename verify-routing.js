@@ -120,7 +120,7 @@ const vis = (page, id) => page.evaluate((i) => { const el = document.getElementB
   await page.waitForTimeout(600);
   check("deep link #/profile → profile visible", await vis(page, "profilePage"));
   const name = await page.evaluate(() => document.getElementById("profileDisplayName").textContent);
-  check("profile data loaded", name === "zenfan", name);
+  check("profile data loaded", name === "zenfan's Bookshelf", name);
 
   // 10. Deep link to the member directory
   await page.goto(APP + "#/members", { waitUntil: "networkidle" });
