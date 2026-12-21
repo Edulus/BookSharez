@@ -3,6 +3,13 @@
 ## December 21, 2026
 
 - **Database:** applied [db/books_rls_harden.sql](db/books_rls_harden.sql) (asserted no client UPDATE/DELETE policies on `books` and added CHECK constraints; `node verify-rls-live.js` passed), [db/reports.sql](db/reports.sql) (`reports` table + INSERT-only RLS for content flagging), [db/notifications.sql](db/notifications.sql) (`notifications` table + `notify_want_match` trigger), [db/listing_photo_cleanup.sql](db/listing_photo_cleanup.sql) (owner DELETE policies on `listing_photos` and `storage.objects`), and [db/remove_seed_data.sql](db/remove_seed_data.sql) (removed demo seller and 6 fake seed listings while preserving seed books with real activity) in Supabase production. All pending SQL scripts are now applied.
+- **Selling-card book page fix:** added missing `id` to `books!inner(...)` in `baseListingsQuery()` ([js/main.js](js/main.js)), caught via live browser check. Selling cards now open `#/book/<id>` with active member offers instead of falsely showing `"No BookSharez member is offering this book right now"`.
+- **Typography & two-line section headings:** paired **Plus Jakarta Sans** (body/UI font) with bold **Fraunces** display serif accents (`.section-title-accent`) for **Are Selling**, **Want**, and **Have** across both the homepage and dedicated `#/selling`, `#/want`, and `#/have` pages ([index.html](index.html), [css/style.css](css/style.css), [js/main.js](js/main.js)).
+- **Codebase audit & cleanup:**
+  - Added unified `_showOnlyPage(pageId)` covering all 6 top-level pages (`homepage`, `dashboard`, `bookDetail`, `profilePage`, `membersPage`, `communityShelfPage`), replacing 17 manual display-toggle blocks and fixing stacked-page bugs where `#membersPage` or `#communityShelfPage` could stay visible underneath.
+  - Updated `fetchBookEnrichment()` to read already-cached Hardcover columns directly from the public `books` table when logged out (eliminating `401` console errors from the JWT-gated Edge Function while still degrading to Open Library).
+  - Removed unused `sellFromSearch()`, its `initBookRender` wiring, and a stale `loginBtn.onclick` comment.
+  - Wrapped Hardcover `slug` in `encodeURIComponent(slug)` inside `renderHardcoverBuyLink()`. All checks and **Verify harnesses** CI green (`4ef5a87`).
 
 ## December 20, 2026
 
