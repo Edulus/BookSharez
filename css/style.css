@@ -539,13 +539,18 @@ header {
 }
 
 .dashboard-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  border-bottom: 2px solid #e9ecef;
   margin-bottom: 2rem;
 }
 
 .dashboard-tabs {
   display: flex;
   gap: 1rem;
-  border-bottom: 2px solid #e9ecef;
 }
 
 .tab-btn {
