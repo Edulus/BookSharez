@@ -20,10 +20,10 @@ partial or completed application.
 - [ ] Verify with an old barcode-less book: Read Book Cover → confirm candidate
       → Add & List for Sale → submit with the ISBN empty.
 
-### 2. Harden catalog writes
+### 2. Harden catalog writes *(Applied & verified Dec 21)*
 
-- [ ] Run [db/books_rls_harden.sql](db/books_rls_harden.sql).
-- [ ] Tell Codex after it succeeds; Codex can run `node verify-rls-live.js`.
+- [x] Run [db/books_rls_harden.sql](db/books_rls_harden.sql). *(Applied Dec 21, 2026 — `Success. No rows returned`.)*
+- [x] Tell Codex after it succeeds; Codex can run `node verify-rls-live.js`. *(Verified Dec 21 — `ALL LIVE RLS CHECKS PASSED`.)*
 
 ### 3. Enable content reporting
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## December 21, 2026
+
+- **Database:** applied [db/books_rls_harden.sql](db/books_rls_harden.sql) in Supabase production (asserted no client UPDATE/DELETE policies on `books` and added CHECK constraints for title/author/ISBN/cover URL). Confirmed `node verify-rls-live.js` passes (`ALL LIVE RLS CHECKS PASSED`). 4 SQL scripts remain pending (`reports.sql`, `notifications.sql`, `listing_photo_cleanup.sql`, `remove_seed_data.sql`).
+
 ## December 20, 2026
 
 - **Codebase audit quick wins** (recorded in [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md) §11):
