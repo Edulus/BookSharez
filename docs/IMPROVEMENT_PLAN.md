@@ -461,3 +461,22 @@ BookSharez does not need to reinvent Goodreads' social features from scratch. Th
   2. Reach out to the **Hardcover** team regarding indie collaboration / early OAuth access if desired.
   3. Consider adding **Open Library** ratings as a fallback for books where `hc_rating` is null.
   4. Build **CSV import + export** inside **My Bookshelf** to bridge Goodreads/StoryGraph/LibraryThing/BookWyrm libraries.
+
+---
+
+## 13. External Storefront & Affiliate API Strategy (December 20, 2026)
+
+Status of official APIs for embedding live book availability or pricing cards from Amazon and AbeBooks:
+
+| Storefront | Official API status (late 2026) | Can BookSharez use it now? |
+|---|---|---|
+| **Amazon** | **PA-API 5.0** was deprecated April 30, 2026 and retired May 15, 2026. Replaced by the [**Amazon Creators API**](https://affiliate-program.amazon.com/creatorsapi/docs/) (OAuth 2.0). | **No.** Requires final-accepted Amazon Associates membership **plus at least 10 qualifying referred sales in a rolling 30-day window**. |
+| **AbeBooks** | Offers seller APIs (`Inventory Update`, `Order Update`) plus [**Search Web Services (SWS)**](https://www.abebooks.com/developer/search-web-services/overview) (XML inventory search) and a `Purchase API`. | **No.** SWS and Purchase API access are restricted to **approved select partners**, not open self-serve signup. |
+
+### Phased Approach Adopted
+
+1. **Now — Inline search links + affiliate-tag hook:** Keep the inline **Amazon** and **AbeBooks** cards on book pages with no member offers (`renderAffiliateLinks` in [../js/main.js](../js/main.js)), linking by ISBN (title fallback). `AMAZON_AFFILIATE_TAG` is defined as an empty constant ready to populate once enrolled in Amazon Associates.
+2. **Now — Open/official metadata enrichment:** Populate rich book-detail data (description, rating, genres, series, page count, publisher, outbound links) from **Hardcover** (primary, via `book-enrichment` Edge Function) with automatic keyless fallback to **Open Library** (`fetchOpenLibraryEnrichment()` in [../js/main.js](../js/main.js)) when Hardcover has no match. Google Books remains part of the search/ISBN lookup pipeline.
+3. **Later — Live storefront cards (once eligible):**
+   - Once BookSharez drives **10+ qualifying Amazon Associates sales per 30 days**, add a Supabase Edge Function calling the **Amazon Creators API** (OAuth 2.0 credentials stored strictly in Edge Function secrets) to show live Amazon pricing/availability on book pages.
+   - Revisit **AbeBooks SWS** partner access once traffic warrants.

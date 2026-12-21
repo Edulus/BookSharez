@@ -795,14 +795,71 @@ async function fetchBookEnrichment(isbn, title, author) {
   }
 }
 
+// Free, keyless Open Library fallback for the book detail page when Hardcover
+// has no cached/live match. Maps into the same shape as renderEnrichment().
+async function fetchOpenLibraryEnrichment(isbn, title, author) {
+  const cleanIsbn = isbn ? String(isbn).replace(/[^0-9Xx]/g, "") : "";
+  const query = cleanIsbn
+    ? `isbn=${encodeURIComponent(cleanIsbn)}`
+    : (title ? `title=${encodeURIComponent(title)}${author ? `&author=${encodeURIComponent(author)}` : ""}` : "");
+  if (!query) return null;
+
+  try {
+    const searchResp = await fetch(
+      `https://openlibrary.org/search.json?${query}&limit=1&fields=key,title,first_publish_year,number_of_pages_median,publisher,subject,ratings_average,ratings_count`
+    );
+    if (!searchResp.ok) return null;
+    const searchData = await searchResp.json();
+    const doc = searchData?.docs?.[0];
+    if (!doc || !doc.key) return null;
+
+    let description = null;
+    try {
+      const workResp = await fetch(`https://openlibrary.org${doc.key}.json`);
+      if (workResp.ok) {
+        const work = await workResp.json();
+        if (typeof work.description === "string") description = work.description;
+        else if (work.description && typeof work.description.value === "string") description = work.description.value;
+      }
+    } catch { /* optional description */ }
+
+    const rating = Number.isFinite(Number(doc.ratings_average)) && Number(doc.ratings_average) > 0
+      ? Number(doc.ratings_average) : null;
+    const ratingCount = Number.isFinite(Number(doc.ratings_count)) && Number(doc.ratings_count) > 0
+      ? Number(doc.ratings_count) : null;
+    const genres = Array.isArray(doc.subject) ? doc.subject.slice(0, 5) : [];
+    const publisher = Array.isArray(doc.publisher) && doc.publisher.length ? doc.publisher[0] : null;
+    const result = {
+      description,
+      pageCount: doc.number_of_pages_median || null,
+      publisher,
+      publishDate: doc.first_publish_year ? String(doc.first_publish_year) : null,
+      category: null,
+      rating,
+      ratingCount,
+      usersRead: null,
+      genres,
+      seriesName: null,
+      seriesPosition: null,
+      slug: null,
+      openLibraryUrl: `https://openlibrary.org${doc.key}`,
+    };
+    const hasContent = Boolean(result.description || result.rating != null || result.genres.length || result.pageCount || result.publisher);
+    return hasContent ? result : null;
+  } catch (e) {
+    console.warn("Open Library fallback enrichment failed:", e);
+    return null;
+  }
+}
+
 // Kick off enrichment for the book currently on screen. `token` is the value of
 // currentDetailId captured at render time; if the user navigates away before
-// Hardcover responds we drop the result instead of painting a stale book.
+// Hardcover (or Open Library fallback) responds we drop the stale result.
 function runBookEnrichment(isbn, token, title, author) {
   const container = document.getElementById("detailEnrichment");
   if (!container) return;
   container.innerHTML = "";
-  if (!isbn) return;
+  if (!isbn && !title) return;
 
   container.innerHTML =
     '<div class="detail-enrichment-skeleton">' +
@@ -810,10 +867,16 @@ function runBookEnrichment(isbn, token, title, author) {
     '<div class="skeleton-bar"></div>' +
     '<div class="skeleton-bar"></div></div>';
 
-  fetchBookEnrichment(isbn, title, author).then((data) => {
+  fetchBookEnrichment(isbn, title, author).then(async (data) => {
     if (currentDetailId !== token) return; // navigated away
     if (!data) {
-      container.innerHTML = ""; // graceful degradation — page looks as before
+      const olData = await fetchOpenLibraryEnrichment(isbn, title, author);
+      if (currentDetailId !== token) return; // navigated away
+      if (!olData) {
+        container.innerHTML = ""; // graceful degradation — page looks as before
+        return;
+      }
+      renderEnrichment(olData);
       return;
     }
     renderEnrichment(data);
@@ -950,9 +1013,9 @@ function renderEnrichment(data) {
     container.appendChild(series);
   }
 
-  // Hardcover link now lives in the affiliate buy row (rendered there so it sits
-  // alongside Amazon/AbeBooks). Possible only when enrichment matched a slug.
+  // External community links sit in the affiliate row alongside Amazon/AbeBooks.
   renderHardcoverBuyLink(data.slug);
+  renderOpenLibraryBuyLink(data.openLibraryUrl);
 }
 
 // For an external book with no catalog id, match it to the `books` catalog by
@@ -987,22 +1050,28 @@ function _loadBookSocial(bookId, token) {
   loadDiscussion(bookId, token);
 }
 
+// Set this once enrolled in Amazon Associates (e.g. "booksharez-20").
+// Left empty until approved so outbound links stay clean and untracked.
+const AMAZON_AFFILIATE_TAG = "";
+
 // Build "Buy on …" affiliate links for a book page — search URLs keyed on
 // ISBN (title fallback). When no BookSharez member is offering the book, show
 // the two prominent Amazon & AbeBooks store cards inline on the page instead
-// of a floating modal. No API keys; affiliate tags can be appended later.
+// of a floating modal. No API keys required; Amazon Creators API (10 sales /
+// 30 days) and AbeBooks SWS (partner-gated) are deferred per IMPROVEMENT_PLAN §13.
 function renderAffiliateLinks(book, hasOffers = false) {
   const container = document.getElementById("detailAffiliates");
   container.innerHTML = "";
   const isbn = book.isbn || "";
   const titleQuery = encodeURIComponent(book.title || "");
+  const amazonTag = AMAZON_AFFILIATE_TAG ? `&tag=${encodeURIComponent(AMAZON_AFFILIATE_TAG)}` : "";
   const stores = [
     {
       name: "Amazon",
       label: "Buy on Amazon",
       note: isbn ? "Search by ISBN" : "Search by title",
       icon: "fab fa-amazon",
-      url: `https://www.amazon.com/s?k=${isbn ? encodeURIComponent(isbn) : titleQuery}`,
+      url: `https://www.amazon.com/s?k=${isbn ? encodeURIComponent(isbn) : titleQuery}${amazonTag}`,
     },
     {
       name: "AbeBooks",
@@ -1049,6 +1118,23 @@ function renderAffiliateLinks(book, hasOffers = false) {
     a.innerHTML = `<i class="fas fa-external-link-alt"></i> ${escapeHTML(label)}`;
     container.appendChild(a);
   });
+}
+
+// Append the Open Library attribution link when enrichment fell back to Open Library.
+function renderOpenLibraryBuyLink(url) {
+  const container = document.getElementById("detailAffiliates");
+  if (!container) return;
+  const existing = container.querySelector("[data-ol-link]");
+  if (existing) existing.remove();
+  if (!url) return;
+  const a = document.createElement("a");
+  a.className = "affiliate-link";
+  a.setAttribute("data-ol-link", "");
+  a.href = url;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  a.innerHTML = `<i class="fas fa-external-link-alt"></i> ${escapeHTML("View on Open Library")}`;
+  container.appendChild(a);
 }
 
 // Append the Hardcover button to the affiliate buy row. Unlike Amazon/AbeBooks

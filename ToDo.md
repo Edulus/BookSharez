@@ -78,7 +78,8 @@ live too (quick filter/sort behavior not yet explicitly retested).
 - [ ] **Shelf-photo capture follow-ups** — per-row *swap match* and *manual search* inside the batch review checklist in `js/scanner.js`.
 - [ ] **Pin CDN versions & add SRI hashes** — compute live SHA-384 hashes for Font Awesome, `@supabase/supabase-js@2`, `html5-qrcode`, and `quagga2` in `index.html`.
 - [ ] **My Bookshelf CSV import/export** — user-initiated CSV import/export for Goodreads/StoryGraph/LibraryThing/BookWyrm portability (plan §12).
-- [ ] **Open Library fallback ratings** — optional fallback ratings on cards when cached `hc_rating` is null (plan §12).
+- [ ] **Open Library fallback ratings (cards)** — detail-page Open Library fallback enrichment (`fetchOpenLibraryEnrichment` + `"View on Open Library"` link) shipped Dec 20; card-level fallback ratings when cached `hc_rating` is null remain optional (plan §12).
+- [ ] **Amazon Associates tag & future Creators API** — once enrolled in Amazon Associates, set `AMAZON_AFFILIATE_TAG` in `js/main.js`. Once driving 10+ qualifying sales/30 days, add an Edge Function for the Amazon Creators API (OAuth 2.0; PA-API 5.0 retired May 15, 2026). Revisit AbeBooks SWS partner access later (plan §13).
 
 ## 🔵 OPEN DECISIONS
 
