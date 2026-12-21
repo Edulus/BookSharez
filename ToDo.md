@@ -15,17 +15,17 @@
 
 ---
 
-## ⏳ PENDING SUPABASE STEPS (apply when DB access is available)
+## ✅ PENDING SUPABASE STEPS (all applied as of December 21, 2026)
 
-Code is written and committed, but these SQL files are **not yet applied** in
-Supabase, so the matching features are **not live**. Apply the remaining files
-in this order: nullable ISBN → RLS hardening → reports → notifications → photo
-cleanup → seed cleanup. The pending scripts are safe to rerun.
+All six previously pending SQL scripts (`books_isbn_nullable.sql`,
+`books_rls_harden.sql`, `reports.sql`, `notifications.sql`,
+`listing_photo_cleanup.sql`, `remove_seed_data.sql`) are now applied in
+Supabase production.
 
 - [x] **1. [db/condition_5grade.sql](db/condition_5grade.sql)** — switch the DB to the 5 grades. *(Applied June 15.)*
 - [x] **2. [db/books_insert_policy.sql](db/books_insert_policy.sql)** — let logged-in users add catalog books, so the **sell flow can save**. *(Applied June 15.)*
 - [x] **3. [db/seed.sql](db/seed.sql)** — demo listings so browse/search shows data. *(Applied June 15.)*
-- [ ] **17. Apply [db/remove_seed_data.sql](db/remove_seed_data.sql)** — removes the demo seller and 6 fake listings from item 3. Seed catalog books are deleted only when no real listing, shelf entry, or discussion references them; preview and verification queries are included.
+- [x] **17. Apply [db/remove_seed_data.sql](db/remove_seed_data.sql)** — removes the demo seller and 6 fake listings from item 3, preserving any seed catalog book referenced by real activity. *(Applied December 21, 2026.)*
 - [ ] **4. (optional) RLS test cleanup** — remove the 2 leftover test users from the RLS test: see the CLEANUP block at the bottom of [db/rls_test.sql](db/rls_test.sql).
 - [x] **8. Apply [db/discussions.sql](db/discussions.sql)** — creates `discussion_posts` table with RLS (public read, auth insert, owner delete). Required for the Discuss section on the book detail page to work. *(Applied June 21; Discuss section verified working.)*
 - [x] **5. Deploy the `pricing` Edge Function** — pasted into Supabase Dashboard → Edge Functions (name `pricing`). *(Applied June 16.)*

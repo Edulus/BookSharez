@@ -44,11 +44,9 @@ partial or completed application.
 - [ ] Create a listing with photos, mark it sold, and confirm its Storage folder
       and `listing_photos` rows are gone. Repeat with a deleted listing.
 
-### 6. Remove demo production data
+### 6. Remove demo production data *(SQL applied Dec 21)*
 
-- [ ] Run [db/remove_seed_data.sql](db/remove_seed_data.sql). Its first result
-      previews real activity. The cleanup removes demo seller/listings and preserves
-      any seed book referenced by a real listing, shelf entry, or discussion.
+- [x] Run [db/remove_seed_data.sql](db/remove_seed_data.sql). *(Applied Dec 21, 2026 — `Success`.)*
 - [ ] Confirm the demo seller has no listings and browse no longer shows the
       six fake listings. A seed book may remain when real activity references it.
 
