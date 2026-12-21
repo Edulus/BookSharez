@@ -410,6 +410,15 @@ header {
   font-weight: 700;
 }
 
+.section-title-accent {
+  display: inline-block;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 900;
+  font-size: 1.55em;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
 .books-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(274px, 1fr));

@@ -375,7 +375,7 @@ function setCommunityShelvesVisible(visible) {
 // Load active listings into the homepage grid.
 async function loadFeaturedBooks() {
   const sectionTitle = document.getElementById("featuredTitle");
-  if (sectionTitle) sectionTitle.innerHTML = "Books Our Members<br />Are Selling";
+  if (sectionTitle) sectionTitle.innerHTML = 'Books Our Members<br /><span class="section-title-accent">Are Selling</span>';
   const sub = document.querySelector(".search-subtitle");
   if (sub) sub.remove();
   showGridMessage("Loading books…");
