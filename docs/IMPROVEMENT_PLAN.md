@@ -401,7 +401,7 @@ from **heavier structural work**.
 
 | Status | Item | Notes |
 |---|---|---|
-| Pending (DB) | **Apply the 2 remaining Supabase SQL scripts** | Highest-impact unblock; no code needed. (`books_isbn_nullable.sql` applied Dec 20; `books_rls_harden.sql`, `reports.sql`, & `notifications.sql` applied Dec 21.) Pending: `listing_photo_cleanup.sql`, `remove_seed_data.sql`. |
+| Pending (DB) | **Apply the 1 remaining Supabase SQL script** | (`books_isbn_nullable.sql` applied Dec 20; `books_rls_harden.sql`, `reports.sql`, `notifications.sql`, & `listing_photo_cleanup.sql` applied Dec 21.) Only `remove_seed_data.sql` remains. |
 | Done (Dec 20) | **Lazy-load scanner libraries** | Removed eager `html5-qrcode@2.3.8` and `@ericblade/quagga2@1.8.4` tags from [../index.html](../index.html); [../js/scanner.js](../js/scanner.js) now warms them in the background on first scanner open and awaits them before fallback use. Browse-only visitors no longer download them. Updated [../verify-production.js](../verify-production.js) and [../verify-vision.js](../verify-vision.js). |
 | Done (Dec 20) | **Hygiene & dev-server path fix** | Updated footer copyright year to 2026 in [../index.html](../index.html). Tightened [../dev-server.js](../dev-server.js) containment check from `file.startsWith(ROOT)` to `path.relative(ROOT, file)` to prevent sibling-directory prefix bypasses. |
 | Pending (CDN) | **Pin CDN versions & add SRI hashes** | [../index.html](../index.html) loads Font Awesome, `@supabase/supabase-js@2` (unpinned minor), and scanner libs without Subresource Integrity (`integrity="..."`). Needs exact hashes computed from the live CDN before enabling. |

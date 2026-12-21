@@ -38,11 +38,9 @@ partial or completed application.
       as user A and confirm the orange-red dot appears on **My Bookshelf** and
       **Notifications** inside the user menu opens the listing.
 
-### 5. Enable listing-photo cleanup
+### 5. Enable listing-photo cleanup *(SQL applied Dec 21)*
 
-- [ ] Run [db/listing_photo_cleanup.sql](db/listing_photo_cleanup.sql). This
-      lets the app remove private Storage objects when a listing is sold or
-      deleted and roll back a photo whose metadata insert fails.
+- [x] Run [db/listing_photo_cleanup.sql](db/listing_photo_cleanup.sql). *(Applied Dec 21, 2026 — `Success`.)*
 - [ ] Create a listing with photos, mark it sold, and confirm its Storage folder
       and `listing_photos` rows are gone. Repeat with a deleted listing.
 
