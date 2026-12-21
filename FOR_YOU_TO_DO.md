@@ -31,9 +31,9 @@ partial or completed application.
 - [ ] Open another user's listing → Report this listing → select a reason →
       submit. Confirm the success message, then run `SELECT * FROM reports;`.
 
-### 4. Enable notifications
+### 4. Enable notifications *(SQL applied Dec 21)*
 
-- [ ] Run [db/notifications.sql](db/notifications.sql).
+- [x] Run [db/notifications.sql](db/notifications.sql). *(Applied Dec 21, 2026 — `Success`.)*
 - [ ] As user A, add a book to Books I Want. As user B, list that book. Return
       as user A and confirm the orange-red dot appears on **My Bookshelf** and
       **Notifications** inside the user menu opens the listing.

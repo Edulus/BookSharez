@@ -2,7 +2,7 @@
 
 ## December 21, 2026
 
-- **Database:** applied [db/books_rls_harden.sql](db/books_rls_harden.sql) (asserted no client UPDATE/DELETE policies on `books` and added CHECK constraints; `node verify-rls-live.js` passed) and [db/reports.sql](db/reports.sql) (`reports` table + INSERT-only RLS for content flagging) in Supabase production. 3 SQL scripts remain pending (`notifications.sql`, `listing_photo_cleanup.sql`, `remove_seed_data.sql`).
+- **Database:** applied [db/books_rls_harden.sql](db/books_rls_harden.sql) (asserted no client UPDATE/DELETE policies on `books` and added CHECK constraints; `node verify-rls-live.js` passed), [db/reports.sql](db/reports.sql) (`reports` table + INSERT-only RLS for content flagging), and [db/notifications.sql](db/notifications.sql) (`notifications` table + `notify_want_match` trigger) in Supabase production. 2 SQL scripts remain pending (`listing_photo_cleanup.sql`, `remove_seed_data.sql`).
 
 ## December 20, 2026
 
