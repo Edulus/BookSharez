@@ -817,7 +817,7 @@ async function fetchBookEnrichment(isbn, title, author) {
       const { data } = await supabaseClient
         .from("books")
         .select(
-          "description, page_count, publisher, publish_date, hc_category, hc_rating, hc_rating_count, hc_users_read, hc_genres, hc_series_name, hc_series_position, hc_slug, hc_enriched_at"
+          "description, page_count, publisher, publish_date, hc_book_category, hc_rating, hc_rating_count, hc_users_read, hc_genres, hc_series_name, hc_series_pos, hc_slug, hc_enriched_at"
         )
         .eq("isbn", clean)
         .maybeSingle();
@@ -827,13 +827,13 @@ async function fetchBookEnrichment(isbn, title, author) {
         pageCount: data.page_count || null,
         publisher: data.publisher || null,
         publishDate: data.publish_date || null,
-        category: data.hc_category || null,
+        category: data.hc_book_category || null,
         rating: data.hc_rating != null ? Number(data.hc_rating) : null,
         ratingCount: data.hc_rating_count != null ? Number(data.hc_rating_count) : null,
         usersRead: data.hc_users_read != null ? Number(data.hc_users_read) : null,
         genres: Array.isArray(data.hc_genres) ? data.hc_genres : [],
         seriesName: data.hc_series_name || null,
-        seriesPosition: data.hc_series_position != null ? Number(data.hc_series_position) : null,
+        seriesPosition: data.hc_series_pos != null ? Number(data.hc_series_pos) : null,
         slug: data.hc_slug || null,
       };
       const hasContent = Boolean(

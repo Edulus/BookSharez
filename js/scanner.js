@@ -414,9 +414,26 @@ async function _fetchBookByISBN(isbn) {
     if (edge && edge.title) {
       return { isbn: clean, title: edge.title, author: edge.author || "", cover_url: edge.cover || "" };
     }
+  } catch (e) { /* fall through */ }
+
+  // 3. Hardcover via book-enrichment Edge Function (searches ISBN-13 + ISBN-10
+  //    and writes title/author/cover_url + ratings directly into books table)
+  try {
+    const { data: hcData, error: hcErr } = await Promise.race([
+      supabaseClient.functions.invoke("book-enrichment", { body: { isbn: clean } }),
+      timeout(7000),
+    ]);
+    if (!hcErr && hcData?.enriched) {
+      const { data: savedBook } = await Promise.race([
+        supabaseClient.from("books").select("id, isbn, title, author, cover_url")
+          .eq("isbn", clean).maybeSingle(),
+        timeout(4000),
+      ]);
+      if (savedBook && savedBook.title) return savedBook;
+    }
   } catch (e) { /* fall through to free browser sources */ }
 
-  // 3. Direct keyless Open Library ISBN endpoint (fast & reliable)
+  // 4. Direct keyless Open Library ISBN endpoint (fast & reliable)
   try {
     const ol = await lookupOpenLibrary(clean);
     if (ol && ol.title) {
