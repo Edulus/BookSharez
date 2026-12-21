@@ -654,27 +654,29 @@ async function scanFromPhoto(input) {
 // Uses canvas resize when the file is oversized; reads directly otherwise.
 async function _compressAndEncode(file) {
   const MAX_BYTES = 4.5 * 1024 * 1024;
+  const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
+  const fileType = (file.type || "").toLowerCase();
 
-  if (file.size <= MAX_BYTES) {
+  // Fast path: already a Gemini-supported format and under the size cap.
+  if (file.size <= MAX_BYTES && ALLOWED.includes(fileType)) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
         const dataUrl = reader.result;
         const [header, base64] = dataUrl.split(",");
-        const mimeType = header.match(/:(.*?);/)?.[1] || "image/jpeg";
-        const allowed = ["image/jpeg", "image/png", "image/webp"];
-        resolve({ base64, mimeType: allowed.includes(mimeType) ? mimeType : "image/jpeg" });
+        const mimeType = header.match(/:(.*?);/)?.[1]?.toLowerCase() || fileType;
+        resolve({ base64, mimeType: ALLOWED.includes(mimeType) ? mimeType : "image/jpeg" });
       };
       reader.onerror = reject;
       reader.readAsDataURL(file);
     });
   }
 
-  // Oversized — scale down via canvas (preserves aspect ratio).
+  // Oversized or unsupported format (e.g. phone HEIC/HEIF) — decode & re-encode as JPEG.
   const bitmap = await createImageBitmap(file);
-  const scale = Math.sqrt(MAX_BYTES / file.size);
-  const w = Math.round(bitmap.width * scale);
-  const h = Math.round(bitmap.height * scale);
+  const scale = file.size > MAX_BYTES ? Math.min(1, Math.sqrt(MAX_BYTES / file.size)) : 1;
+  const w = Math.max(1, Math.round(bitmap.width * scale));
+  const h = Math.max(1, Math.round(bitmap.height * scale));
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
@@ -683,7 +685,7 @@ async function _compressAndEncode(file) {
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
-      if (!blob) { reject(new Error("Canvas compression failed")); return; }
+      if (!blob) { reject(new Error("Couldn't convert this photo. Try JPEG or PNG.")); return; }
       const reader = new FileReader();
       reader.onload = () => {
         resolve({ base64: reader.result.split(",")[1], mimeType: "image/jpeg" });
@@ -738,7 +740,7 @@ async function retryWithVision() {
 // vision-extract (cover mode), searches by the returned title/author,
 // and shows candidates for the user to confirm — never silently auto-fills.
 async function scanCoverPhoto(input) {
-  const file = input.files[0];
+  const file = input.files?.[0];
   if (!file) return;
   _lastCaptureLive = false;
 
@@ -748,6 +750,9 @@ async function scanCoverPhoto(input) {
   statusEl.textContent = "Reading cover…";
   coverResultsDiv.style.display = "none";
   document.getElementById("scannerVisionFallback").style.display = "none";
+  // #scannerStatus sits above the Read Book Cover button; scroll it into view
+  // so phone users immediately see progress/errors instead of thinking nothing happened.
+  statusEl.scrollIntoView({ behavior: "smooth", block: "center" });
 
   try {
     const { base64, mimeType } = await _compressAndEncode(file);
@@ -767,6 +772,7 @@ async function scanCoverPhoto(input) {
     if (!title) {
       statusEl.textContent = "Couldn't read the cover. Try a clearer photo or enter details manually.";
       document.getElementById("scannerManualEntry").style.display = "";
+      statusEl.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
 
@@ -779,11 +785,13 @@ async function scanCoverPhoto(input) {
     if (!results.length) {
       statusEl.textContent = "No matches found. Try entering the ISBN or title manually.";
       document.getElementById("scannerManualEntry").style.display = "";
+      statusEl.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
 
     statusEl.textContent = "Select the correct book:";
     coverResultsDiv.style.display = "";
+    coverResultsDiv.scrollIntoView({ behavior: "smooth", block: "nearest" });
     deps.renderBookSearchResults(results.slice(0, 5), coverResultsDiv, async (book) => {
       coverResultsDiv.style.display = "none";
       statusEl.textContent = "";
@@ -801,8 +809,11 @@ async function scanCoverPhoto(input) {
     });
   } catch (e) {
     console.error("Cover scan failed:", e);
-    statusEl.textContent = e.message || "Couldn't read the cover. Enter details manually.";
+    const msg = e.message || "Couldn't read the cover. Enter details manually.";
+    statusEl.textContent = msg;
     document.getElementById("scannerManualEntry").style.display = "";
+    statusEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    alertErr(msg);
   } finally {
     input.value = "";
   }
