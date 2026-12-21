@@ -14,9 +14,9 @@ and removed from this checklist.
 Apply the database scripts in this order. Each script is safe to rerun after a
 partial or completed application.
 
-### 1. Allow books without ISBNs
+### 1. Allow books without ISBNs *(SQL applied Dec 20)*
 
-- [ ] In Supabase → SQL Editor, run [db/books_isbn_nullable.sql](db/books_isbn_nullable.sql).
+- [x] In Supabase → SQL Editor, run [db/books_isbn_nullable.sql](db/books_isbn_nullable.sql). *(Applied Dec 20, 2026 — `Success. No rows returned`.)*
 - [ ] Verify with an old barcode-less book: Read Book Cover → confirm candidate
       → Add & List for Sale → submit with the ISBN empty.
 

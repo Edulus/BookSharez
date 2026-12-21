@@ -31,6 +31,7 @@
   - Removed condition pill overlays from book covers (keeping `"Not listed locally"` for non-local search cards) and moved condition into card text (`Condition: ...`); moved `#detailCondition` off the cover into `.detail-info`, hid empty `#detailCondition` pills, and fixed `Back to browse` button contrast on `#bookDetail`.
   - Fixed two CI regressions in `Verify harnesses`: wrapped header `.main-buttons` inside `@media (max-width: 768px)` so the logged-in header no longer overflows `360px` (`verify-mobile.js`), and updated `verify-routing.js` to expect `"zenfan's Bookshelf"`. All 4 static checks and 9 mocked Playwright harnesses pass on `main`.
   - Recorded the Goodreads alternatives traffic context and above-board collaborative integration strategy (Hardcover, Open Library, StoryGraph/Goodreads CSV, BookWyrm) in [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md) §12.
+  - **Database:** applied [db/books_isbn_nullable.sql](db/books_isbn_nullable.sql) in Supabase production (`ALTER TABLE books ALTER COLUMN isbn DROP NOT NULL;`), unblocking pre-ISBN books in cover and multi-book shelf-photo capture. 5 SQL scripts remain pending.
 
 ## July 26, 2026
 
