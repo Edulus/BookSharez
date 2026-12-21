@@ -749,7 +749,7 @@ function _renderBookPage(book, offers) {
   // One-tap Want/Have (§3.3) + affiliate buy links (secondary).
   document.getElementById("detailExternalActions").style.display = "block";
   _wireShelfButtons(book, token);
-  renderAffiliateLinks(book);
+  renderAffiliateLinks(book, Boolean(offers && offers.length > 0));
 
   // Community want-count + discussion. Use the known catalog id directly, or
   // look it up by ISBN for external books not yet matched to the catalog.
@@ -987,26 +987,60 @@ function _loadBookSocial(bookId, token) {
   loadDiscussion(bookId, token);
 }
 
-// Build "Buy on …" affiliate links for an external book — search URLs keyed on
-// ISBN (title fallback). No API keys; affiliate tags can be appended later.
-function renderAffiliateLinks(book) {
+// Build "Buy on …" affiliate links for a book page — search URLs keyed on
+// ISBN (title fallback). When no BookSharez member is offering the book, show
+// the two prominent Amazon & AbeBooks store cards inline on the page instead
+// of a floating modal. No API keys; affiliate tags can be appended later.
+function renderAffiliateLinks(book, hasOffers = false) {
   const container = document.getElementById("detailAffiliates");
   container.innerHTML = "";
   const isbn = book.isbn || "";
   const titleQuery = encodeURIComponent(book.title || "");
-  const links = [
+  const stores = [
     {
+      name: "Amazon",
       label: "Buy on Amazon",
+      note: isbn ? "Search by ISBN" : "Search by title",
+      icon: "fab fa-amazon",
       url: `https://www.amazon.com/s?k=${isbn ? encodeURIComponent(isbn) : titleQuery}`,
     },
     {
+      name: "AbeBooks",
       label: "Buy on AbeBooks",
+      note: isbn ? "Search by ISBN" : "Search by title",
+      icon: "fas fa-book-open",
       url: isbn
         ? `https://www.abebooks.com/servlet/SearchResults?isbn=${encodeURIComponent(isbn)}`
         : `https://www.abebooks.com/servlet/SearchResults?kn=${titleQuery}`,
     },
   ];
-  links.forEach(({ label, url }) => {
+
+  if (!hasOffers) {
+    const note = document.createElement("p");
+    note.className = "want-store-note";
+    note.textContent = "No BookSharez member is offering this book right now. You can check these bookstores:";
+    container.appendChild(note);
+
+    const grid = document.createElement("div");
+    grid.className = "want-store-cards";
+    stores.forEach((store) => {
+      const a = document.createElement("a");
+      a.className = "want-store-card";
+      a.href = store.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.innerHTML = `
+        <i class="${store.icon}" aria-hidden="true"></i>
+        <span>${escapeHTML(store.name)}</span>
+        <small>${escapeHTML(store.note)} <i class="fas fa-external-link-alt" style="font-size:0.7rem;"></i></small>
+      `;
+      grid.appendChild(a);
+    });
+    container.appendChild(grid);
+    return;
+  }
+
+  stores.forEach(({ label, url }) => {
     const a = document.createElement("a");
     a.className = "affiliate-link";
     a.href = url;
@@ -2474,58 +2508,12 @@ async function haveBookFromCard(book) {
   }
 }
 
-// Display Amazon & AbeBooks store cards when a wanted book has no active member listing.
-function _showWantBuyOptionsModal(book) {
-  const modal = document.getElementById("wantBuyOptionsModal");
-  const subtitle = document.getElementById("wantBuyOptionsSubtitle");
-  const grid = document.getElementById("wantBuyOptionsGrid");
-  if (!modal || !subtitle || !grid) return;
-
-  subtitle.textContent =
-    `No BookSharez member is offering "${book.title || "this book"}" right now. You can check these bookstores:`;
-  grid.innerHTML = "";
-
-  const isbn = book.isbn || "";
-  const titleQuery = encodeURIComponent(book.title || "");
-  const stores = [
-    {
-      name: "Amazon",
-      note: isbn ? "Search by ISBN" : "Search by title",
-      icon: "fab fa-amazon",
-      url: `https://www.amazon.com/s?k=${isbn ? encodeURIComponent(isbn) : titleQuery}`,
-    },
-    {
-      name: "AbeBooks",
-      note: isbn ? "Search by ISBN" : "Search by title",
-      icon: "fas fa-book-open",
-      url: isbn
-        ? `https://www.abebooks.com/servlet/SearchResults?isbn=${encodeURIComponent(isbn)}`
-        : `https://www.abebooks.com/servlet/SearchResults?kn=${titleQuery}`,
-    },
-  ];
-
-  stores.forEach((store) => {
-    const a = document.createElement("a");
-    a.className = "want-store-card";
-    a.href = store.url;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    a.innerHTML = `
-      <i class="${store.icon}" aria-hidden="true"></i>
-      <span>${escapeHTML(store.name)}</span>
-      <small>${escapeHTML(store.note)} <i class="fas fa-external-link-alt" style="font-size:0.7rem;"></i></small>
-    `;
-    grid.appendChild(a);
-  });
-
-  modal.style.display = "block";
-}
-
 // Universal card WANT IT flow:
 // 1) Add book to user's "Books I Want" shelf.
-// 2) If a BookSharez member is offering it, prompt to buy it.
-// 3) Otherwise, show Amazon / AbeBooks cards.
-async function wantBookFromCard(book, context = {}) {
+// 2) Toast "Added to the Want section of your Bookshelf."
+// 3) Navigate to the book's page, which shows member offers (if any) or the
+//    inline Amazon & AbeBooks store cards (no floating modal).
+async function wantBookFromCard(book) {
   if (!book) return;
   if (!isLoggedIn) {
     showToast("Please log in or continue with Google to add books to your want list.", "info");
@@ -2538,37 +2526,8 @@ async function wantBookFromCard(book, context = {}) {
     if (!saved) return;
 
     loadShelfWant();
-    showToast(`Added "${book.title || "this book"}" to your Books I Want shelf.`, "success");
-
-    let listingId = context.myListingId || null;
-    let listingPrice = context.price != null ? Number(context.price) : null;
-
-    if (!listingId || !(listingPrice > 0)) {
-      const { data: rows } = await supabaseClient
-        .from("listings")
-        .select("id, price")
-        .eq("book_id", saved.bookId)
-        .eq("status", "active")
-        .order("price", { ascending: true })
-        .limit(1);
-      if (rows && rows.length > 0) {
-        listingId = rows[0].id;
-        listingPrice = Number(rows[0].price);
-      }
-    }
-
-    if (listingId && listingPrice > 0) {
-      const priceLabel = `$${listingPrice.toFixed(2)}`;
-      const wantsToBuy = await confirmAction(
-        `A BookSharez member is offering "${book.title || "this book"}" for ${priceLabel}. Would you like to buy it now?`,
-        { title: "Available from a member!", confirmText: "Buy Now", cancelText: "Keep on Want List" }
-      );
-      if (wantsToBuy) {
-        await buyBook(listingId, listingPrice, book.title);
-      }
-    } else {
-      _showWantBuyOptionsModal(book);
-    }
+    showToast("Added to the Want section of your Bookshelf.", "success");
+    await browseBookById(saved.bookId, book.title);
   } catch (err) {
     console.error("Failed to add book to Want shelf:", err);
     showToast("Sorry, couldn't add this book to your want list. Please try again.", "error");
