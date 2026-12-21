@@ -25,9 +25,9 @@ partial or completed application.
 - [x] Run [db/books_rls_harden.sql](db/books_rls_harden.sql). *(Applied Dec 21, 2026 — `Success. No rows returned`.)*
 - [x] Tell Codex after it succeeds; Codex can run `node verify-rls-live.js`. *(Verified Dec 21 — `ALL LIVE RLS CHECKS PASSED`.)*
 
-### 3. Enable content reporting
+### 3. Enable content reporting *(SQL applied Dec 21)*
 
-- [ ] Run [db/reports.sql](db/reports.sql).
+- [x] Run [db/reports.sql](db/reports.sql). *(Applied Dec 21, 2026 — `Success`.)*
 - [ ] Open another user's listing → Report this listing → select a reason →
       submit. Confirm the success message, then run `SELECT * FROM reports;`.
 
