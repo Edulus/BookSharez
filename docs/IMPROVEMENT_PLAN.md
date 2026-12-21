@@ -411,7 +411,7 @@ from **heavier structural work**.
 ### Heavier Work (Backlog)
 
 1. **Done (Dec 20):** **Replace native `alert()` / `confirm()` / `prompt()` dialogs (36 call sites)** — replaced all 34 sites in [../js/main.js](../js/main.js) and both sites in [../js/scanner.js](../js/scanner.js) with the new reusable [../js/ui-feedback.js](../js/ui-feedback.js) module (`showToast`, `confirmAction`, `promptValue`). Updated [../verify-security.js](../verify-security.js) and [../verify-batchscan.js](../verify-batchscan.js) to assert against `#toastContainer`.
-2. **Finish splitting [../js/main.js](../js/main.js)** (~3,340 lines after adding dedicated pages, `sellFromSearch`, and `handleGoogleOAuth`) — continue one-module-per-session ES module extraction (e.g., `sell.js`, `shelf.js`, `profile.js`, `notifications.js`).
+2. **Finish splitting [../js/main.js](../js/main.js)** (~3,612 lines after adding dedicated pages, `haveBookFromCard` / `wantBookFromCard`, `sellFromSearch`, user menu, and `handleGoogleOAuth`) — continue one-module-per-session ES module extraction (e.g., `sell.js`, `shelf.js`, `profile.js`, `notifications.js`).
 3. **Extract shared Edge Function boilerplate & tighten CORS/rate limits** — all 4 functions in [../supabase/functions/](../supabase/functions/) duplicate `Access-Control-Allow-Origin: *`, preflight handling, and the `supabase.auth.getUser()` JWT gate. Add a `_shared/` helper, restrict CORS to deployed origin + localhost, and consider per-user rate limiting on `vision-extract`, `pricing`, and `book-enrichment` (currently only `isbn-lookup` has an in-memory gate for ISBNdb).
 4. **Shelf-photo capture follow-ups** — add per-row *swap match* and *manual search* in the batch review checklist in [../js/scanner.js](../js/scanner.js).
 5. **Pre-launch infrastructure hardening** — daily automated backups (requires Supabase Pro; `keep-alive.yml` does not cover data loss). Note `buyBook()` remains a visual placeholder for Phase 1. Optional: custom Supabase auth domain (`auth.booksharez.com`, Pro plan) to replace `kkmxdemnbuyuxnrezxmn.supabase.co` on Google's consent screen.
@@ -420,8 +420,11 @@ from **heavier structural work**.
 
 - **Homepage & dedicated browse pages:** compact hero with 2+2 flanking stats, ~15% smaller standardized `.book-card` tiles, side-by-side Want/Have columns (8 deduplicated books each), and matching rounded tinted `#/want` (`#fff5f5`), `#/have` (`#dff5e5`), and `#/selling` (`#dcebff`) pages with pill cross-links and visible Back button.
 - **Offer-tile navigation bug fix:** restored `viewListing` on `#detailOffersGrid` tiles via `isOfferTile: true` (caught by `verify-bookflow.js` in the new CI workflow).
-- **Search card actions:** **Buy** and **Sell** pill buttons on search cards; `Sell` invites users to add to "Books I Have" and opens the pre-filled listing wizard.
+- **Universal card pills (HAVE IT / WANT IT):** replaced card `Buy Now` and the interim search `Buy`/`Sell` buttons with universal **HAVE IT** (adds to Have shelf, prompts to sell via pre-filled wizard) and **WANT IT** (adds to Want shelf, prompts to buy if a member is listing it, otherwise opens `#wantBuyOptionsModal` with Amazon & AbeBooks cards).
+- **Cover & detail cleanup:** removed condition pill overlays from covers (moved condition into card info text), moved `#detailCondition` into `.detail-info` and hid it when empty, and fixed `Back to browse` contrast on `#bookDetail`.
+- **My Bookshelf & header user menu:** unified dashboard tabs as **I Have**, **I Want**, **I'm Selling**, **Profile** (removed `+ Add Book`, right-aligned **Browse Other Bookshelves** on the tab row); expanded public member bookshelves (`#profilePage`) to show all three tinted panels; replaced header bell + Login/Logout pills with an orange-red unread dot (`#notifDot`) on **My Bookshelf** and a circular headshot/user dropdown menu (`#userMenuBtn` / `#userMenuDropdown`).
 - **Google OAuth + policy pages:** **Continue with Google** live **In production** with Supabase URL config updated, [../privacy.html](../privacy.html) and [../terms.html](../terms.html) published and linked in the footer.
+- **CI green on `main`:** fixed `360px` mobile header wrapping in `css/style.css` (`verify-mobile.js`) and updated `verify-routing.js` profile heading assertion to `"zenfan's Bookshelf"`.
 
 ---
 
@@ -448,13 +451,13 @@ BookSharez does not need to reinvent Goodreads' social features from scratch. Th
 
 | Partner | Integration approach | Why it's above-board / collaborative |
 |---|---|---|
-| **Hardcover** *(already integrated)* | Cached ratings (`hc_rating`, `hc_rating_count`), genres, series, read counts, descriptions, plus outbound `"More on Hardcover →"` links. **Card ratings shipped Dec 20.** | Uses their official GraphQL API server-side with caching and attribution backlinks. Per [HARDCOVER_INTEGRATION.md](HARDCOVER_INTEGRATION.md), per-user account sync waits until Hardcover ships OAuth. |
+| **Hardcover** *(already integrated)* | Cached ratings (`hc_rating`, `hc_rating_count`, `hc_slug`), genres, series, read counts, descriptions, plus outbound `"More on Hardcover →"` links. **Clickable card ratings (tooltip: `Hardcover Rating`) shipped Dec 20.** | Uses their official GraphQL API server-side with caching and attribution backlinks. Per [HARDCOVER_INTEGRATION.md](HARDCOVER_INTEGRATION.md), per-user account sync waits until Hardcover ships OAuth. |
 | **Open Library** *(already integrated)* | Durable open-source catalog fallback (`api-lookup.js`); optional future fallback ratings (`/works/.../ratings.json`) and outbound links when Hardcover has no match. | 100% open-source, open public API (Internet Archive), zero scraping or keys required. |
-| **The StoryGraph / Goodreads** | **CSV import** (not API scraping) into **My Bookshelf** (`Books I Have` / `Books I Want`) + paired CSV export for portability. | Both are closed platforms; user-initiated CSV export/import respects ToS and removes migration friction. |
+| **The StoryGraph / Goodreads** | **CSV import** (not API scraping) into **My Bookshelf** (`I Have` / `I Want`) + paired CSV export for portability. | Both are closed platforms; user-initiated CSV export/import respects ToS and removes migration friction. |
 | **BookWyrm** *(future option)* | Optional CSV compatibility or ActivityPub federation. | Decentralized and explicitly designed for collaborative cross-server social reading. |
 
 - **Next steps:**
-  1. *(Done Dec 20)* Surface already-cached `hc_rating` and `hc_rating_count` on `.book-card` tiles with Hardcover tooltip attribution (zero extra API calls).
+  1. *(Done Dec 20)* Surface already-cached `hc_rating`, `hc_rating_count`, and `hc_slug` on `.book-card` tiles as clickable links opening Hardcover in a new tab (`Hardcover Rating` tooltip; zero extra API calls).
   2. Reach out to the **Hardcover** team regarding indie collaboration / early OAuth access if desired.
   3. Consider adding **Open Library** ratings as a fallback for books where `hc_rating` is null.
   4. Build **CSV import + export** inside **My Bookshelf** to bridge Goodreads/StoryGraph/LibraryThing/BookWyrm libraries.

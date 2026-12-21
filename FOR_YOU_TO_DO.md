@@ -35,7 +35,8 @@ partial or completed application.
 
 - [ ] Run [db/notifications.sql](db/notifications.sql).
 - [ ] As user A, add a book to Books I Want. As user B, list that book. Return
-      as user A and confirm the bell badge appears and opens the listing.
+      as user A and confirm the orange-red dot appears on **My Bookshelf** and
+      **Notifications** inside the user menu opens the listing.
 
 ### 5. Enable listing-photo cleanup
 
