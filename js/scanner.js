@@ -692,15 +692,16 @@ async function scanFromPhoto(input) {
 // Vision OCR helpers (vision-extract Edge Function)
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Compress a File to under 4.5 MB and return { base64, mimeType }.
-// Uses canvas resize when the file is oversized; reads directly otherwise.
+// Compress a phone photo to a fast, OCR-friendly JPEG (~150-300 KB) and return
+// { base64, mimeType }. Keeps small JPEG/PNG/WebP files (<= 800 KB) as-is.
 async function _compressAndEncode(file) {
-  const MAX_BYTES = 4.5 * 1024 * 1024;
+  const FAST_MAX_BYTES = 800 * 1024;
+  const MAX_DIM = 1400;
   const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
   const fileType = (file.type || "").toLowerCase();
 
-  // Fast path: already a Gemini-supported format and under the size cap.
-  if (file.size <= MAX_BYTES && ALLOWED.includes(fileType)) {
+  // Fast path: already small and a Gemini-supported format.
+  if (file.size <= FAST_MAX_BYTES && ALLOWED.includes(fileType)) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
@@ -714,9 +715,10 @@ async function _compressAndEncode(file) {
     });
   }
 
-  // Oversized or unsupported format (e.g. phone HEIC/HEIF) — decode & re-encode as JPEG.
+  // Phone photo (> 800 KB or HEIC/HEIF) — downscale to max 1400px & encode JPEG.
   const bitmap = await createImageBitmap(file);
-  const scale = file.size > MAX_BYTES ? Math.min(1, Math.sqrt(MAX_BYTES / file.size)) : 1;
+  const longest = Math.max(bitmap.width, bitmap.height) || 1;
+  const scale = longest > MAX_DIM ? MAX_DIM / longest : 1;
   const w = Math.max(1, Math.round(bitmap.width * scale));
   const h = Math.max(1, Math.round(bitmap.height * scale));
   const canvas = document.createElement("canvas");
@@ -734,18 +736,35 @@ async function _compressAndEncode(file) {
       };
       reader.onerror = reject;
       reader.readAsDataURL(blob);
-    }, "image/jpeg", 0.85);
+    }, "image/jpeg", 0.82);
   });
 }
 
 // Call the vision-extract Edge Function. Returns the parsed `data` object,
-// or throws with a user-safe message on failure.
+// or throws with the actual server error message on failure.
 async function _callVisionExtract(base64, mimeType, mode) {
   const { data, error } = await supabaseClient.functions.invoke("vision-extract", {
     body: { imageBase64: base64, mimeType, mode },
   });
-  if (error) throw new Error(error.message || "Vision read failed");
-  if (!data.ok) throw new Error(data.error || "Couldn't read the image.");
+  if (error) {
+    let detail = error.message || "Vision read failed";
+    try {
+      const resp = error.context;
+      if (resp && typeof resp.status === "number") {
+        let serverMsg = "";
+        try {
+          const j = await resp.clone().json();
+          serverMsg = j?.error || j?.message || "";
+        } catch {
+          serverMsg = (await resp.clone().text().catch(() => "")).slice(0, 140);
+        }
+        if (serverMsg) detail = `${serverMsg} (HTTP ${resp.status})`;
+        else detail = `${detail} (HTTP ${resp.status})`;
+      }
+    } catch { /* fall back to error.message */ }
+    throw new Error(detail);
+  }
+  if (!data || !data.ok) throw new Error((data && data.error) || "Couldn't read the image.");
   return data.data;
 }
 
