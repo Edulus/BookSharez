@@ -59,6 +59,24 @@ initRouter({
   dashboard: (tab) => showDashboard(tab),
 });
 
+const PAGE_IDS = [
+  "homepage",
+  "dashboard",
+  "bookDetail",
+  "profilePage",
+  "membersPage",
+  "communityShelfPage",
+];
+
+// Single source of truth for top-level page visibility so no stale page
+// (e.g. #membersPage or #communityShelfPage) can remain stacked beneath another.
+function _showOnlyPage(pageId) {
+  PAGE_IDS.forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = id === pageId ? "block" : "none";
+  });
+}
+
 // book-render.js renders tiles/thumbs/the detail page but has no page-nav
 // logic of its own; wire its click handlers back into this file's functions.
 initBookRender({
@@ -69,7 +87,6 @@ initBookRender({
   buyBook: (id, price, title) => buyBook(id, price, title),
   haveBook: (book, context) => haveBookFromCard(book, context),
   wantBook: (book, context) => wantBookFromCard(book, context),
-  sellFromSearch: (book) => sellFromSearch(book),
   openCoverLightbox: (src, title) => openCoverLightbox(src, title),
 });
 
@@ -689,10 +706,7 @@ function viewExternalBook(book) {
 // `book` is a normalized Book; `offers` is an array of active listing rows
 // (with their books join) already fetched for this book.
 function _renderBookPage(book, offers) {
-  document.getElementById("homepage").style.display = "none";
-  document.getElementById("dashboard").style.display = "none";
-  document.getElementById("profilePage").style.display = "none";
-  document.getElementById("bookDetail").style.display = "block";
+  _showOnlyPage("bookDetail");
   window.scrollTo({ top: 0, behavior: "smooth" });
 
   // Synthetic page token so async enrichment can tell if the user navigated
@@ -783,6 +797,44 @@ function renderBookOffers(offers) {
 
 async function fetchBookEnrichment(isbn, title, author) {
   if (!isbn) return null;
+  if (!isLoggedIn) {
+    // book-enrichment Edge Function is JWT-gated. For logged-out visitors, read
+    // already-cached Hardcover columns directly from the public books table
+    // (zero 401 console errors, instant metadata, falls back to Open Library).
+    const clean = String(isbn).replace(/[-\s]/g, "");
+    if (!clean) return null;
+    try {
+      const { data } = await supabaseClient
+        .from("books")
+        .select(
+          "description, page_count, publisher, publish_date, hc_category, hc_rating, hc_rating_count, hc_users_read, hc_genres, hc_series_name, hc_series_position, hc_slug, hc_enriched_at"
+        )
+        .eq("isbn", clean)
+        .maybeSingle();
+      if (!data || !data.hc_enriched_at) return null;
+      const cached = {
+        description: data.description || null,
+        pageCount: data.page_count || null,
+        publisher: data.publisher || null,
+        publishDate: data.publish_date || null,
+        category: data.hc_category || null,
+        rating: data.hc_rating != null ? Number(data.hc_rating) : null,
+        ratingCount: data.hc_rating_count != null ? Number(data.hc_rating_count) : null,
+        usersRead: data.hc_users_read != null ? Number(data.hc_users_read) : null,
+        genres: Array.isArray(data.hc_genres) ? data.hc_genres : [],
+        seriesName: data.hc_series_name || null,
+        seriesPosition: data.hc_series_position != null ? Number(data.hc_series_position) : null,
+        slug: data.hc_slug || null,
+      };
+      const hasContent = Boolean(
+        cached.description || cached.rating != null || cached.genres.length ||
+        cached.seriesName || cached.pageCount || cached.publisher || cached.slug
+      );
+      return hasContent ? cached : null;
+    } catch {
+      return null;
+    }
+  }
   try {
     const resp = await supabaseClient.functions.invoke("book-enrichment", {
       body: { isbn, title, author },
@@ -891,10 +943,7 @@ function formatSeriesPos(pos) {
 
 // Set the search box to a genre and run a browse search (mirrors searchByAuthor).
 function searchByGenre(genre) {
-  document.getElementById("homepage").style.display = "block";
-  document.getElementById("dashboard").style.display = "none";
-  document.getElementById("bookDetail").style.display = "none";
-  document.getElementById("profilePage").style.display = "none";
+  _showOnlyPage("homepage");
   document.getElementById("searchInput").value = genre;
   searchBooks();
 }
@@ -1150,7 +1199,7 @@ function renderHardcoverBuyLink(slug) {
   const a = document.createElement("a");
   a.className = "affiliate-link";
   a.setAttribute("data-hc-link", "");
-  a.href = `https://hardcover.app/books/${slug}`;
+  a.href = `https://hardcover.app/books/${encodeURIComponent(slug)}`;
   a.target = "_blank";
   a.rel = "noopener noreferrer";
   a.innerHTML = `<i class="fas fa-external-link-alt"></i> ${escapeHTML("View on Hardcover")}`;
@@ -1160,11 +1209,7 @@ function renderHardcoverBuyLink(slug) {
 // Show buy books page
 function showBuyBooks() {
   setRoute("#/");
-  document.getElementById("homepage").style.display = "block";
-  document.getElementById("dashboard").style.display = "none";
-  document.getElementById("bookDetail").style.display = "none";
-  document.getElementById("profilePage").style.display = "none";
-  _hideCommunityShelfPage();
+  _showOnlyPage("homepage");
   document.querySelector(".hero").scrollIntoView({ behavior: "smooth" });
 }
 
@@ -1272,9 +1317,7 @@ function applyAuthState(session) {
     if (notifDot) notifDot.style.display = "none";
     if (notifPanel) notifPanel.style.display = "none";
     // If the user was viewing the dashboard or profile, send them back to homepage.
-    document.getElementById("homepage").style.display = "block";
-    document.getElementById("dashboard").style.display = "none";
-    document.getElementById("profilePage").style.display = "none";
+    _showOnlyPage("homepage");
   }
 }
 
@@ -1658,19 +1701,14 @@ function reportDiscussionPost(postId, authorId) {
 
 const DASHBOARD_TABS = ["shelf-have", "shelf-want", "listings", "profile"];
 
-// `tab` is optional; non-string values (e.g. the MouseEvent from
-// `loginBtn.onclick = showDashboard`) and unknown names fall back to the
+// `tab` is optional; non-string values and unknown names fall back to the
 // default tab.
 function showDashboard(tab) {
   if (!isLoggedIn) {
     showLogin();
     return;
   }
-  document.getElementById("homepage").style.display = "none";
-  document.getElementById("bookDetail").style.display = "none";
-  document.getElementById("profilePage").style.display = "none";
-  _hideCommunityShelfPage();
-  document.getElementById("dashboard").style.display = "block";
+  _showOnlyPage("dashboard");
   showDashboardTab(DASHBOARD_TABS.includes(tab) ? tab : "shelf-have");
 }
 
@@ -2160,10 +2198,7 @@ async function viewListing(listingId) {
   const detail = document.getElementById("bookDetail");
 
   // Show the detail page immediately with a loading state.
-  document.getElementById("homepage").style.display = "none";
-  document.getElementById("dashboard").style.display = "none";
-  _hideCommunityShelfPage();
-  detail.style.display = "block";
+  _showOnlyPage("bookDetail");
   document.getElementById("detailEnrichment").innerHTML = "";
   window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -2453,10 +2488,7 @@ function _relativeTime(iso) {
 // Return from the detail page to the browse grid.
 function backToBrowse() {
   setRoute("#/");
-  document.getElementById("bookDetail").style.display = "none";
-  document.getElementById("dashboard").style.display = "none";
-  document.getElementById("profilePage").style.display = "none";
-  document.getElementById("homepage").style.display = "block";
+  _showOnlyPage("homepage");
   document.getElementById("detailEnrichment").innerHTML = "";
   currentDetailId = null;
 }
@@ -2466,63 +2498,6 @@ async function buyBook(listingId, price, title) {
   const priceLabel = Number.isFinite(+price) ? ` for $${Number(price).toFixed(2)}` : "";
   if (await confirmAction(`Are you sure you want to buy "${title || "this book"}"${priceLabel}?`, { title: "Confirm purchase", confirmText: "Buy Now" })) {
     showToast("Purchase successful! You will receive shipping information via email.", "success", 5000);
-  }
-}
-
-// Search-card SELL flow: invite user to add the book to their "Books I Have"
-// shelf as personal inventory, then launch the pre-filled listing wizard.
-async function sellFromSearch(book) {
-  if (!book) return;
-  if (!isLoggedIn) {
-    showToast("Please log in or continue with Google to sell books.", "info");
-    showLogin();
-    return;
-  }
-
-  const confirmed = await confirmAction(
-    `Add "${book.title || "this book"}" to your "Books I Have" shelf as your personal inventory and start listing it for sale?`,
-    { title: "Add to Shelf & Sell", confirmText: "Add to Shelf & Sell" }
-  );
-  if (!confirmed) return;
-
-  try {
-    let bookId = book.bookId || null;
-    if (!bookId) {
-      if (!book.isbn) {
-        showToast("This edition has no ISBN — add it with the scanner's cover capture first.", "info", 5000);
-        return;
-      }
-      bookId = await ensureBook({
-        isbn: book.isbn,
-        title: book.title,
-        author: book.author,
-        coverUrl: book.coverUrl || null,
-      });
-    }
-
-    const { data: { user } } = await supabaseClient.auth.getUser();
-    if (!user) { showLogin(); return; }
-
-    const { data: entry, error } = await supabaseClient
-      .from("shelf_entries")
-      .upsert(
-        { user_id: user.id, book_id: bookId, shelf_type: "have" },
-        { onConflict: "user_id,book_id,shelf_type" }
-      )
-      .select("id")
-      .single();
-    if (error || !entry) throw error || new Error("Missing shelf entry id");
-
-    loadShelfHave(); // background refresh
-    _openSellModalPrefilled(
-      { isbn: book.isbn, title: book.title, author: book.author, cover_url: book.coverUrl || null },
-      entry.id,
-      "Added to your shelf — confirm condition and price to list for sale.",
-      bookId
-    );
-  } catch (err) {
-    console.error("Failed to start sell flow from search:", err);
-    showToast("Sorry, couldn't add this book to your shelf. Please try again.", "error");
   }
 }
 
@@ -2737,10 +2712,7 @@ handleResize(); // Call on load
 // title (fallback). ISBN gives the cleanest single-book result.
 function searchByAuthor(author) {
   setRoute("#/");
-  document.getElementById("homepage").style.display = "block";
-  document.getElementById("dashboard").style.display = "none";
-  document.getElementById("bookDetail").style.display = "none";
-  document.getElementById("profilePage").style.display = "none";
+  _showOnlyPage("homepage");
   document.getElementById("searchInput").value = author;
   searchBooks();
 }
@@ -2748,9 +2720,7 @@ function searchByAuthor(author) {
 function browseBook(isbn, title) {
   setRoute("#/");
   const term = isbn || title;
-  document.getElementById("homepage").style.display = "block";
-  document.getElementById("dashboard").style.display = "none";
-  document.getElementById("profilePage").style.display = "none";
+  _showOnlyPage("homepage");
   document.getElementById("searchInput").value = term;
   searchBooks();
 }
@@ -2760,11 +2730,7 @@ function browseBook(isbn, title) {
 // count + discussion. Uses book_id, so no external API calls are needed.
 async function browseBookById(bookId, title) {
   setRoute("#/book/" + encodeURIComponent(bookId));
-  document.getElementById("homepage").style.display = "none";
-  document.getElementById("dashboard").style.display = "none";
-  document.getElementById("profilePage").style.display = "none";
-  _hideCommunityShelfPage();
-  document.getElementById("bookDetail").style.display = "block";
+  _showOnlyPage("bookDetail");
   window.scrollTo({ top: 0, behavior: "smooth" });
 
   // Show the title immediately so the page isn't blank while we fetch.
@@ -3009,9 +2975,7 @@ async function handleAddToShelf(e) {
 
     closeModal("addToShelfModal");
     activateDashboardTab(shelfType === "have" ? "shelf-have" : "shelf-want");
-    document.getElementById("homepage").style.display = "none";
-    document.getElementById("bookDetail").style.display = "none";
-    document.getElementById("dashboard").style.display = "block";
+    _showOnlyPage("dashboard");
     if (shelfType === "have") loadShelfHave();
     else loadShelfWant();
   } catch (err) {
@@ -3228,11 +3192,7 @@ function _openSellModalPrefilled(book, shelfEntryId, statusMsg, bookId = null) {
 async function viewProfile(userId) {
   setRoute("#/profile/" + encodeURIComponent(userId));
   currentProfileUserId = userId;
-  document.getElementById("homepage").style.display = "none";
-  document.getElementById("dashboard").style.display = "none";
-  document.getElementById("bookDetail").style.display = "none";
-  _hideCommunityShelfPage();
-  document.getElementById("profilePage").style.display = "block";
+  _showOnlyPage("profilePage");
   window.scrollTo({ top: 0, behavior: "smooth" });
 
   // Reset UI before async loads
@@ -3338,8 +3298,7 @@ function renderProfileShelf(containerId, entries, listedIsbns = new Set()) {
 
 function backFromProfile() {
   setRoute("#/");
-  document.getElementById("profilePage").style.display = "none";
-  document.getElementById("homepage").style.display = "block";
+  _showOnlyPage("homepage");
   currentProfileUserId = null;
 }
 
@@ -3349,12 +3308,7 @@ function backFromProfile() {
 // blank just-signed-up rows don't clutter the list.
 async function showMembers() {
   setRoute("#/members");
-  document.getElementById("homepage").style.display = "none";
-  document.getElementById("dashboard").style.display = "none";
-  document.getElementById("bookDetail").style.display = "none";
-  document.getElementById("profilePage").style.display = "none";
-  _hideCommunityShelfPage();
-  document.getElementById("membersPage").style.display = "block";
+  _showOnlyPage("membersPage");
   window.scrollTo({ top: 0, behavior: "smooth" });
 
   const grid = document.getElementById("membersGrid");
@@ -3397,23 +3351,12 @@ async function showMembers() {
 
 function backFromMembers() {
   setRoute("#/");
-  document.getElementById("membersPage").style.display = "none";
-  document.getElementById("homepage").style.display = "block";
-}
-
-function _hideCommunityShelfPage() {
-  const el = document.getElementById("communityShelfPage");
-  if (el) el.style.display = "none";
+  _showOnlyPage("homepage");
 }
 
 async function showCommunityShelfPage(shelfType) {
   const type = shelfType === "have" ? "have" : "want";
   setRoute(type === "have" ? "#/have" : "#/want");
-  document.getElementById("homepage").style.display = "none";
-  document.getElementById("dashboard").style.display = "none";
-  document.getElementById("bookDetail").style.display = "none";
-  document.getElementById("profilePage").style.display = "none";
-  document.getElementById("membersPage").style.display = "none";
 
   const page = document.getElementById("communityShelfPage");
   const titleEl = document.getElementById("communityShelfPageTitle");
@@ -3424,7 +3367,7 @@ async function showCommunityShelfPage(shelfType) {
   titleEl.innerHTML = type === "have"
     ? 'Books Our Members<br /><span class="section-title-accent">Have</span>'
     : 'Books Our Members<br /><span class="section-title-accent">Want</span>';
-  page.style.display = "block";
+  _showOnlyPage("communityShelfPage");
   window.scrollTo({ top: 0, behavior: "smooth" });
 
   grid.innerHTML = '<p style="text-align:center;grid-column:1/-1;color:#888;">Loading…</p>';
@@ -3481,11 +3424,6 @@ async function showCommunityShelfPage(shelfType) {
 
 async function showSellingPage() {
   setRoute("#/selling");
-  document.getElementById("homepage").style.display = "none";
-  document.getElementById("dashboard").style.display = "none";
-  document.getElementById("bookDetail").style.display = "none";
-  document.getElementById("profilePage").style.display = "none";
-  document.getElementById("membersPage").style.display = "none";
 
   const page = document.getElementById("communityShelfPage");
   const titleEl = document.getElementById("communityShelfPageTitle");
@@ -3493,7 +3431,7 @@ async function showSellingPage() {
   page.classList.remove("want-page", "have-page");
   page.classList.add("selling-page");
   titleEl.innerHTML = 'Books Our Members<br /><span class="section-title-accent">Are Selling</span>';
-  page.style.display = "block";
+  _showOnlyPage("communityShelfPage");
   window.scrollTo({ top: 0, behavior: "smooth" });
 
   grid.innerHTML = '<p style="text-align:center;grid-column:1/-1;color:#888;">Loading…</p>';
@@ -3538,8 +3476,7 @@ async function showSellingPage() {
 
 function backFromCommunityShelf() {
   setRoute("#/");
-  _hideCommunityShelfPage();
-  document.getElementById("homepage").style.display = "block";
+  _showOnlyPage("homepage");
 }
 
 async function toggleFollow() {
