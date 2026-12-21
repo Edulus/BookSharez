@@ -34,6 +34,8 @@ let _actions = {
   viewExternalBook: () => {},
   searchByAuthor: () => {},
   buyBook: () => {},
+  haveBook: () => {},
+  wantBook: () => {},
   openCoverLightbox: () => {},
 };
 
@@ -137,30 +139,15 @@ function _renderTile(book, context) {
   }
 
   let footerHtml = "";
-  if (context.showSearchActions) {
-    const statusLine = context.price != null
-      ? `<span class="book-price">$${Number(context.price).toFixed(2)}</span>`
-      : `<span class="book-price" style="font-size:0.95rem;color:#667eea;">Not listed by members</span>`;
+  if (context.price != null) {
     footerHtml = `
       <div class="book-footer">
-        ${statusLine}
-      </div>
-      <div class="book-card-actions">
-        <button type="button" class="btn btn-search-buy" data-action="search-buy">
-          <i class="fas fa-shopping-cart"></i> Buy
-        </button>
-        <button type="button" class="btn btn-search-sell" data-action="search-sell">
-          <i class="fas fa-tags"></i> Sell
-        </button>
+        <span class="book-price">$${Number(context.price).toFixed(2)}</span>
       </div>`;
-  } else if (context.price != null) {
-    const priceLabel = `$${Number(context.price).toFixed(2)}`;
+  } else if (context.showSearchActions) {
     footerHtml = `
       <div class="book-footer">
-        <span class="book-price">${priceLabel}</span>
-        <button class="btn btn-primary btn-small" data-action="buy">
-          <i class="fas fa-cart-plus"></i> Buy Now
-        </button>
+        <span class="book-price" style="font-size:0.95rem;color:#667eea;">Not listed by members</span>
       </div>`;
   } else if (context.isListedLocally === false) {
     footerHtml = `
@@ -168,6 +155,16 @@ function _renderTile(book, context) {
         <span class="book-price" style="font-size:1rem;color:#667eea;">Be the first to list this!</span>
       </div>`;
   }
+
+  footerHtml += `
+    <div class="book-card-actions">
+      <button type="button" class="btn btn-pill-have" data-action="have-it">
+        <i class="fas fa-book"></i> HAVE IT
+      </button>
+      <button type="button" class="btn btn-pill-want" data-action="want-it">
+        <i class="fas fa-heart"></i> WANT IT
+      </button>
+    </div>`;
 
   let sellerHtml = "";
   if (context.myListingId) {
@@ -200,28 +197,16 @@ function _renderTile(book, context) {
   }
   const ratingLink = card.querySelector(".book-rating-link");
   if (ratingLink) ratingLink.addEventListener("click", (e) => { e.stopPropagation(); });
-  if (context.showSearchActions) {
-    const buyBtn = card.querySelector("[data-action='search-buy']");
-    if (buyBtn) buyBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (context.myListingId && context.price != null) {
-        _actions.buyBook(context.myListingId, context.price, book.title);
-      } else {
-        _actions.viewExternalBook(book);
-      }
-    });
-    const sellBtn = card.querySelector("[data-action='search-sell']");
-    if (sellBtn) sellBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (_actions.sellFromSearch) _actions.sellFromSearch(book);
-    });
-  } else if (context.myListingId && context.price != null) {
-    const btn = card.querySelector("[data-action='buy']");
-    if (btn) btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      _actions.buyBook(context.myListingId, context.price, book.title);
-    });
-  }
+  const haveBtn = card.querySelector("[data-action='have-it']");
+  if (haveBtn) haveBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    _actions.haveBook(book, context);
+  });
+  const wantBtn = card.querySelector("[data-action='want-it']");
+  if (wantBtn) wantBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    _actions.wantBook(book, context);
+  });
 
   return card;
 }

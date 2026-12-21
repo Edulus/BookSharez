@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261220r" />
+    <link rel="stylesheet" href="css/style.css?v=20261220s" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -1005,6 +1005,16 @@
       </div>
     </div>
 
+    <!-- External bookstore options when a WANTED book has no member listing -->
+    <div id="wantBuyOptionsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="wantBuyOptionsTitle">
+      <div class="modal-content" style="max-width:460px;">
+        <span class="close" onclick="closeModal('wantBuyOptionsModal')">&times;</span>
+        <h2 id="wantBuyOptionsTitle" style="margin-bottom:0.4rem;">Added to Your Want List</h2>
+        <p id="wantBuyOptionsSubtitle" style="color:#555;font-size:0.95rem;margin-bottom:0.25rem;"></p>
+        <div id="wantBuyOptionsGrid" class="want-store-cards"></div>
+      </div>
+    </div>
+
     <!-- Footer -->
     <footer>
       <div class="container">
@@ -1022,6 +1032,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261220r"></script>
+    <script type="module" src="js/main.js?v=20261220s"></script>
   </body>
 </html>

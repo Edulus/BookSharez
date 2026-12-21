@@ -67,6 +67,8 @@ initBookRender({
   viewExternalBook: (book) => viewExternalBook(book),
   searchByAuthor: (author) => searchByAuthor(author),
   buyBook: (id, price, title) => buyBook(id, price, title),
+  haveBook: (book, context) => haveBookFromCard(book, context),
+  wantBook: (book, context) => wantBookFromCard(book, context),
   sellFromSearch: (book) => sellFromSearch(book),
   openCoverLightbox: (src, title) => openCoverLightbox(src, title),
 });
@@ -2404,6 +2406,175 @@ async function sellFromSearch(book) {
   }
 }
 
+// Shared helper: resolve book_id (via ensureBook if external) and upsert into shelf_entries.
+async function _ensureShelfEntry(book, shelfType) {
+  let bookId = book.bookId || null;
+  if (!bookId) {
+    if (!book.isbn) {
+      showToast("This edition has no ISBN — add it with the scanner's cover capture first.", "info", 5000);
+      return null;
+    }
+    bookId = await ensureBook({
+      isbn: book.isbn,
+      title: book.title,
+      author: book.author,
+      coverUrl: book.coverUrl || null,
+    });
+  }
+
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (!user) { showLogin(); return null; }
+
+  const { data: entry, error } = await supabaseClient
+    .from("shelf_entries")
+    .upsert(
+      { user_id: user.id, book_id: bookId, shelf_type: shelfType },
+      { onConflict: "user_id,book_id,shelf_type" }
+    )
+    .select("id")
+    .single();
+  if (error || !entry) throw error || new Error("Missing shelf entry id");
+
+  return { bookId, entryId: entry.id };
+}
+
+// Universal card HAVE IT flow:
+// 1) Add book to user's "Books I Have" shelf.
+// 2) Ask if they want to sell it -> yes opens the pre-filled sell card.
+async function haveBookFromCard(book) {
+  if (!book) return;
+  if (!isLoggedIn) {
+    showToast("Please log in or continue with Google to add books to your bookshelf.", "info");
+    showLogin();
+    return;
+  }
+
+  try {
+    const saved = await _ensureShelfEntry(book, "have");
+    if (!saved) return;
+
+    loadShelfHave();
+    showToast(`Added "${book.title || "this book"}" to your Books I Have shelf.`, "success");
+
+    const wantsToSell = await confirmAction(
+      `"${book.title || "this book"}" is now in your Books I Have shelf. Do you want to sell it?`,
+      { title: "Want to sell it?", confirmText: "Yes, Sell It", cancelText: "Not Now" }
+    );
+    if (wantsToSell) {
+      _openSellModalPrefilled(
+        { isbn: book.isbn, title: book.title, author: book.author, cover_url: book.coverUrl || null },
+        saved.entryId,
+        "Confirm condition and price to list for sale.",
+        saved.bookId
+      );
+    }
+  } catch (err) {
+    console.error("Failed to add book to Have shelf:", err);
+    showToast("Sorry, couldn't add this book to your shelf. Please try again.", "error");
+  }
+}
+
+// Display Amazon & AbeBooks store cards when a wanted book has no active member listing.
+function _showWantBuyOptionsModal(book) {
+  const modal = document.getElementById("wantBuyOptionsModal");
+  const subtitle = document.getElementById("wantBuyOptionsSubtitle");
+  const grid = document.getElementById("wantBuyOptionsGrid");
+  if (!modal || !subtitle || !grid) return;
+
+  subtitle.textContent =
+    `No BookSharez member is offering "${book.title || "this book"}" right now. You can check these bookstores:`;
+  grid.innerHTML = "";
+
+  const isbn = book.isbn || "";
+  const titleQuery = encodeURIComponent(book.title || "");
+  const stores = [
+    {
+      name: "Amazon",
+      note: isbn ? "Search by ISBN" : "Search by title",
+      icon: "fab fa-amazon",
+      url: `https://www.amazon.com/s?k=${isbn ? encodeURIComponent(isbn) : titleQuery}`,
+    },
+    {
+      name: "AbeBooks",
+      note: isbn ? "Search by ISBN" : "Search by title",
+      icon: "fas fa-book-open",
+      url: isbn
+        ? `https://www.abebooks.com/servlet/SearchResults?isbn=${encodeURIComponent(isbn)}`
+        : `https://www.abebooks.com/servlet/SearchResults?kn=${titleQuery}`,
+    },
+  ];
+
+  stores.forEach((store) => {
+    const a = document.createElement("a");
+    a.className = "want-store-card";
+    a.href = store.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.innerHTML = `
+      <i class="${store.icon}" aria-hidden="true"></i>
+      <span>${escapeHTML(store.name)}</span>
+      <small>${escapeHTML(store.note)} <i class="fas fa-external-link-alt" style="font-size:0.7rem;"></i></small>
+    `;
+    grid.appendChild(a);
+  });
+
+  modal.style.display = "block";
+}
+
+// Universal card WANT IT flow:
+// 1) Add book to user's "Books I Want" shelf.
+// 2) If a BookSharez member is offering it, prompt to buy it.
+// 3) Otherwise, show Amazon / AbeBooks cards.
+async function wantBookFromCard(book, context = {}) {
+  if (!book) return;
+  if (!isLoggedIn) {
+    showToast("Please log in or continue with Google to add books to your want list.", "info");
+    showLogin();
+    return;
+  }
+
+  try {
+    const saved = await _ensureShelfEntry(book, "want");
+    if (!saved) return;
+
+    loadShelfWant();
+    showToast(`Added "${book.title || "this book"}" to your Books I Want shelf.`, "success");
+
+    let listingId = context.myListingId || null;
+    let listingPrice = context.price != null ? Number(context.price) : null;
+
+    if (!listingId || !(listingPrice > 0)) {
+      const { data: rows } = await supabaseClient
+        .from("listings")
+        .select("id, price")
+        .eq("book_id", saved.bookId)
+        .eq("status", "active")
+        .order("price", { ascending: true })
+        .limit(1);
+      if (rows && rows.length > 0) {
+        listingId = rows[0].id;
+        listingPrice = Number(rows[0].price);
+      }
+    }
+
+    if (listingId && listingPrice > 0) {
+      const priceLabel = `$${listingPrice.toFixed(2)}`;
+      const wantsToBuy = await confirmAction(
+        `A BookSharez member is offering "${book.title || "this book"}" for ${priceLabel}. Would you like to buy it now?`,
+        { title: "Available from a member!", confirmText: "Buy Now", cancelText: "Keep on Want List" }
+      );
+      if (wantsToBuy) {
+        await buyBook(listingId, listingPrice, book.title);
+      }
+    } else {
+      _showWantBuyOptionsModal(book);
+    }
+  } catch (err) {
+    console.error("Failed to add book to Want shelf:", err);
+    showToast("Sorry, couldn't add this book to your want list. Please try again.", "error");
+  }
+}
+
 // Edit a listing's price (basic; condition/description editing can follow).
 async function editListing(listingId) {
   const current = myListings.find((l) => l.id === listingId);
@@ -3423,7 +3594,7 @@ Object.assign(window, {
   viewListing, browseBookById, browseBook, viewProfile, backFromProfile,
   showMembers, backFromMembers, showCommunityShelfPage, showSellingPage, backFromCommunityShelf,
   searchByAuthor, searchByGenre, viewExternalBook,
-  buyBook, submitDiscussionPost, deleteDiscussionPost, toggleFollow,
+  buyBook, haveBookFromCard, wantBookFromCard, submitDiscussionPost, deleteDiscussionPost, toggleFollow,
   reportDiscussionPost,
   // sell / shelf
   lookupISBN, suggestPrice, showAddToShelfModal, searchShelfBooks,
