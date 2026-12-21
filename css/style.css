@@ -897,6 +897,18 @@ header {
   width: 100%;
 }
 
+.scanner-manual-btn {
+  background: #fff;
+  color: #333;
+  border: 1.5px solid #cbd5e1;
+}
+
+.scanner-manual-btn:hover {
+  background: #f4f6fb;
+  border-color: #94a3b8;
+  color: #111;
+}
+
 .scanner-rescan-btn {
   width: 100%;
   margin-top: 1rem;

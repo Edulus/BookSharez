@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261221g" />
+    <link rel="stylesheet" href="css/style.css?v=20261221h" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -947,7 +947,7 @@
             </div>
           </div>
 
-          <!-- State 2: book found -->
+          <!-- State 2: book found — confirm before adding to Books I Have -->
           <div id="scannerStateFound" class="scanner-state-found">
             <div class="scanner-book-card">
               <img id="scannerBookCover" src="" alt="Book cover" class="scanner-book-cover">
@@ -956,22 +956,17 @@
                 <p id="scannerBookAuthor"></p>
               </div>
             </div>
-            <p class="scanner-shelf-prompt">Add this book to your shelf:</p>
+            <p class="scanner-shelf-prompt">Did we find the right book?</p>
             <div class="scanner-actions">
               <button type="button" class="btn btn-primary" onclick="addScannedBook('have')">
-                <i class="fas fa-book"></i> Books I Have
+                <i class="fas fa-check"></i> Yes, Add to Books I Have
               </button>
-              <button type="button" class="btn btn-secondary" onclick="addScannedBook('want')">
-                <i class="fas fa-heart"></i> Books I Want
+              <button type="button" class="btn btn-secondary scanner-manual-btn" onclick="scannerManualFromFound()">
+                <i class="fas fa-edit"></i> No, Enter Manually
               </button>
             </div>
-            <!-- Add & List (one-confirm path): shelf + pre-filled sell form.
-                 The listing still requires confirming condition/price. -->
-            <button type="button" class="btn scanner-add-list-btn" onclick="addScannedBookAndList()">
-              <i class="fas fa-tags"></i> Add &amp; List for Sale
-            </button>
             <button type="button" class="btn-scan scanner-rescan-btn" onclick="scannerReset()">
-              <i class="fas fa-redo"></i> Scan another book
+              <i class="fas fa-times"></i> Cancel
             </button>
           </div>
 
@@ -1025,6 +1020,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261221g"></script>
+    <script type="module" src="js/main.js?v=20261221h"></script>
   </body>
 </html>

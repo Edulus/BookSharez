@@ -5,7 +5,12 @@
 // Everything that crosses the module boundary (catalog ensureBook, shelf
 // loaders, sell-modal pre-fill, search-result picker) is injected by main.js
 // via initScanner(deps) — never imported back (same pattern as book-render).
-import { searchBooksAPI } from "./api-lookup.js";
+import {
+  lookupViaEdgeFunction,
+  lookupOpenLibrary,
+  lookupGoogleBooks,
+  searchBooksAPI,
+} from "./api-lookup.js";
 import { escapeHTML } from "./dom-utils.js";
 import { FALLBACK_COVER } from "./book-render.js";
 import { showToast } from "./ui-feedback.js";
@@ -387,23 +392,52 @@ async function scannerManualLookup() {
 }
 
 async function _fetchBookByISBN(isbn) {
+  const clean = String(isbn || "").replace(/[\s-]/g, "");
+  if (!clean) return null;
+
   const timeout = (ms) => new Promise((_, reject) =>
     setTimeout(() => reject(new Error("timeout")), ms));
 
+  // 1. Local Supabase catalog (instant if already in BookSharez DB)
   try {
     const { data } = await Promise.race([
       supabaseClient.from("books").select("id, isbn, title, author, cover_url")
-        .eq("isbn", isbn).maybeSingle(),
-      timeout(2000),
+        .eq("isbn", clean).maybeSingle(),
+      timeout(4000),
     ]);
     if (data) return data;
-  } catch (e) { /* timeout or error — fall through */ }
+  } catch (e) { /* fall through */ }
 
+  // 2. Server-side isbn-lookup Edge Function (uses server-side API keys + caches in DB)
   try {
-    const results = await Promise.race([searchBooksAPI(isbn), timeout(5000)]);
+    const edge = await lookupViaEdgeFunction(clean);
+    if (edge && edge.title) {
+      return { isbn: clean, title: edge.title, author: edge.author || "", cover_url: edge.cover || "" };
+    }
+  } catch (e) { /* fall through to free browser sources */ }
+
+  // 3. Direct keyless Open Library ISBN endpoint (fast & reliable)
+  try {
+    const ol = await lookupOpenLibrary(clean);
+    if (ol && ol.title) {
+      return { isbn: clean, title: ol.title, author: ol.author || "", cover_url: ol.cover || "" };
+    }
+  } catch (e) { /* fall through */ }
+
+  // 4. Direct Google Books ISBN lookup
+  try {
+    const gb = await lookupGoogleBooks(clean);
+    if (gb && gb.title) {
+      return { isbn: clean, title: gb.title, author: gb.author || "", cover_url: gb.cover || "" };
+    }
+  } catch (e) { /* fall through */ }
+
+  // 5. General search fallback (Google Books -> Open Library search)
+  try {
+    const results = await Promise.race([searchBooksAPI(clean), timeout(8000)]);
     if (results && results.length > 0) {
       const b = results[0];
-      return { isbn, title: b.title, author: b.author, cover_url: b.cover };
+      return { isbn: clean, title: b.title, author: b.author || "", cover_url: b.cover || "" };
     }
   } catch (e) { /* ignore */ }
 
@@ -550,6 +584,14 @@ async function addScannedBookAndList() {
     "Added to your shelf ✓ — confirm condition and price below",
     result.bookId
   );
+}
+
+// "No, Enter Manually" on the confirmation screen: close the scanner and open
+// the manual Add to Shelf ("Books I Have") form pre-filled with any scanned info.
+async function scannerManualFromFound() {
+  const prefill = _scannedBookData ? { ..._scannedBookData } : null;
+  await closeBarcodeScanner();
+  if (deps.openManualShelfEntry) deps.openManualShelfEntry(prefill);
 }
 
 async function scannerReset() {
@@ -779,11 +821,36 @@ async function scanCoverPhoto(input) {
     const query = [title, author].filter(Boolean).join(" ");
     statusEl.textContent = "Searching: " + [title, author].filter(Boolean).join(" · ") + "…";
 
-    // requireIsbn:false — pre-ISBN books are a normal cover-path outcome and
-    // must be selectable candidates, not silently dropped.
-    const results = await searchBooksAPI(query, { requireIsbn: false });
+    // Search local BookSharez DB and external catalogs in parallel (local first).
+    const titleLower = title.toLowerCase();
+    const [localRes, externalResults] = await Promise.all([
+      supabaseClient
+        .from("books")
+        .select("id, isbn, title, author, cover_url")
+        .ilike("title", `%${title}%`)
+        .limit(5)
+        .then((r) => (r.data || []).filter((b) => (b.title || "").toLowerCase().includes(titleLower)))
+        .catch(() => []),
+      searchBooksAPI(query, { requireIsbn: false }).catch(() => []),
+    ]);
+
+    const seenKeys = new Set();
+    const results = [];
+    for (const b of localRes) {
+      const k = (b.isbn || (b.title || "").toLowerCase()).trim();
+      if (seenKeys.has(k)) continue;
+      seenKeys.add(k);
+      results.push({ isbn: b.isbn || "", title: b.title, author: b.author || "", cover: b.cover_url || "" });
+    }
+    for (const b of externalResults) {
+      const k = (b.isbn || (b.title || "").toLowerCase()).trim();
+      if (seenKeys.has(k)) continue;
+      seenKeys.add(k);
+      results.push(b);
+    }
+
     if (!results.length) {
-      statusEl.textContent = "No matches found. Try entering the ISBN or title manually.";
+      statusEl.textContent = "No matches found. You can enter the details manually below.";
       document.getElementById("scannerManualEntry").style.display = "";
       statusEl.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
@@ -1039,7 +1106,7 @@ export {
   openBookScanner, openBarcodeScanner, startLiveCamera, scanFromPhoto,
   scanCoverPhoto, retryWithVision, addScannedBook, addScannedBookAndList,
   scanShelfPhoto, addSelectedShelfBooks,
-  scannerReset, closeBarcodeScanner, scannerManualLookup, loopMetricsSummary,
+  scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   // internal, but probed by verify-vision.js (through main.js's window block)
   _compressAndEncode, _callVisionExtract,
 };

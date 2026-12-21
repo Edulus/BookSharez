@@ -177,9 +177,9 @@ async function captureViaManualEntry(page, isbn) {
   // ── capture 2 (different book, straight away — the rhythm) ──
   await captureViaManualEntry(page, "9780222222222");
   check("book B found state", (await txt(page, "scannerBookTitle")).includes("Siddhartha"));
-  await page.click('button[onclick="addScannedBook(\'want\')"]');
+  await page.click('button[onclick="addScannedBook(\'have\')"]');
   await page.waitForTimeout(500);
-  check("chip counts across shelves: 2 books", (await txt(page, "scannerSessionCount")).trim() === "2 books added today", await txt(page, "scannerSessionCount"));
+  check("chip counts books: 2 books", (await txt(page, "scannerSessionCount")).trim() === "2 books added today", await txt(page, "scannerSessionCount"));
   check("flash names book B", (await txt(page, "scannerAddedMsg")).includes("Siddhartha"));
 
   // ── duplicate: same book again → no count bump, honest message ──
@@ -201,54 +201,26 @@ async function captureViaManualEntry(page, isbn) {
 
   // loop metrics survive scanner close/reopen (session-scoped)
   const midMetrics = await page.evaluate(() => window.loopMetricsSummary());
-  check("metrics survive close/reopen (captures 3, have 2, want 1, dup 1)",
-    midMetrics.captures === 3 && midMetrics.addsHave === 2 && midMetrics.addsWant === 1 &&
+  check("metrics survive close/reopen (captures 3, have 3, dup 1)",
+    midMetrics.captures === 3 && midMetrics.addsHave === 3 &&
     midMetrics.duplicates === 1 && midMetrics.listingsCreated === 0,
     JSON.stringify(midMetrics));
 
   check("no dialogs during batch adds", dialogs.length === 0, dialogs.join(" | "));
 
-  // ── Add & List: capture → one clean transition → confirm → listing ──
+  // ── "No, Enter Manually": closes scanner and opens manual Books I Have form ──
   await captureViaManualEntry(page, "9780111111111");
-  await page.click(".scanner-add-list-btn");
-  await page.waitForTimeout(500);
+  await page.click(".scanner-manual-btn");
+  await page.waitForTimeout(400);
 
-  check("Add&List: scanner closed", !(await modalVis(page, "barcodeScannerModal")));
-  check("Add&List: sell modal open", await modalVis(page, "sellModal"));
-  check("Add&List: ISBN prefilled", (await page.evaluate(() => document.getElementById("bookISBN").value)) === "9780111111111");
-  check("Add&List: title prefilled", (await page.evaluate(() => document.getElementById("bookTitle").value)).includes("Way of Zen"));
-  check("Add&List: status explains next step", (await txt(page, "sellSearchStatus")).includes("confirm condition and price"), await txt(page, "sellSearchStatus"));
-  check("Add&List: counted as a capture (chip 3)", (await txt(page, "scannerSessionCount")).trim() === "3 books added today", await txt(page, "scannerSessionCount"));
-  check("Add&List: condition + price start EMPTY (no silent listing)",
-    await page.evaluate(() => document.getElementById("bookCondition").value === "" && document.getElementById("bookPrice").value === ""));
-  check("Add&List: no listing POST before user confirms", listingPosts.length === 0);
-  check("metrics: Add&List tap = intent only, not a created listing",
-    await page.evaluate(() => {
-      const m = window.loopMetricsSummary();
-      return m.addAndList === 1 && m.listingsCreated === 0;
-    }));
+  check("Enter Manually: scanner closed", !(await modalVis(page, "barcodeScannerModal")));
+  check("Enter Manually: Add to Shelf modal open", await modalVis(page, "addToShelfModal"));
+  check("Enter Manually: shelfType defaulted to have", (await page.evaluate(() => document.getElementById("shelfType").value)) === "have");
+  check("Enter Manually: ISBN prefilled", (await page.evaluate(() => document.getElementById("shelfISBN").value)) === "9780111111111");
+  check("Enter Manually: title prefilled", (await page.evaluate(() => document.getElementById("shelfTitle").value)).includes("Way of Zen"));
+  await page.evaluate(() => window.closeModal("addToShelfModal"));
 
-  // picking a condition auto-suggests a price (pricing fn mocked away → local fallback)
-  await page.selectOption("#bookCondition", "good");
-  await page.waitForTimeout(700);
-  const suggested = await page.evaluate(() => document.getElementById("bookPrice").value);
-  check("condition pick auto-suggests a price", parseFloat(suggested) > 0, suggested);
-
-  // the user stays in control: adjust the price, then confirm
-  await page.fill("#bookPrice", "12.50");
-  await page.click('#sellForm button[type="submit"]');
-  await page.waitForTimeout(900);
-
-  check("confirm creates exactly one listing", listingPosts.length === 1, String(listingPosts.length));
-  const posted = listingPosts[0] || "";
-  check("listing linked to the new shelf entry", posted.includes('"shelf_entry_id":"entry-3"'), posted);
-  check("listing carries confirmed condition", posted.includes('"condition":"good"'), posted);
-  check("listing carries adjusted price", posted.includes('"price":12.5'), posted);
-  const listToast = await page.evaluate(() => (document.getElementById("toastContainer") || {}).textContent || "");
-  check("success toast after listing", listToast.includes("listed successfully"), listToast);
-  check("sell modal closed after confirm", !(await modalVis(page, "sellModal")));
-
-  // ── Cover-path parity (§3.0): cover photo → candidates → SAME found screen ──
+  // ── Cover-path parity (§3.0): cover photo → candidates → SAME confirm screen ──
   // The no-ISBN candidate is the real test: pre-ISBN books must be first-class.
   await page.evaluate(() => window.openBookScanner());
   await page.waitForTimeout(200);
@@ -262,65 +234,40 @@ async function captureViaManualEntry(page, isbn) {
   await page.click("#scannerCoverResults > div:nth-child(2)");
   await page.waitForTimeout(500);
 
-  check("cover no-ISBN: lands on the SAME found screen", await vis(page, "scannerStateFound"));
+  check("cover no-ISBN: lands on the SAME confirm screen", await vis(page, "scannerStateFound"));
   check("cover no-ISBN: scanner modal still open (no reopen)", await modalVis(page, "barcodeScannerModal"));
   check("cover no-ISBN: no dead-end manual form", !(await vis(page, "scannerManualEntry")));
   check("cover no-ISBN: title shown", (await txt(page, "scannerBookTitle")).includes("Compleat Angler"));
-  check("cover no-ISBN: all three choices exposed", await page.evaluate(() => {
+  check("cover no-ISBN: Books I Have + Enter Manually + Cancel exposed", await page.evaluate(() => {
     const v = (sel) => { const el = document.querySelector(sel); return !!el && el.offsetParent !== null; };
-    return v('button[onclick="addScannedBook(\'have\')"]') && v('button[onclick="addScannedBook(\'want\')"]') && v(".scanner-add-list-btn");
+    return v('button[onclick="addScannedBook(\'have\')"]') && v(".scanner-manual-btn") && v(".scanner-rescan-btn");
   }));
 
-  // Add & List from the no-ISBN candidate
+  // Confirm Yes → adds no-ISBN book to Books I Have
   const shelfPostsBefore = shelfPosts.length;
-  await page.click(".scanner-add-list-btn");
+  await page.click('button[onclick="addScannedBook(\'have\')"]');
   await page.waitForTimeout(600);
 
   check("cover no-ISBN: canonical book row created (isbn:null insert)", shelfPosts.length === shelfPostsBefore + 1 && shelfPosts[shelfPosts.length - 1].includes('"book_id":"book-noisbn"'), shelfPosts[shelfPosts.length - 1]);
-  check("cover no-ISBN: sell modal opens pre-filled", await modalVis(page, "sellModal"));
-  check("cover no-ISBN: title pre-filled, ISBN field EMPTY", await page.evaluate(() =>
-    document.getElementById("bookTitle").value.includes("Compleat Angler") && document.getElementById("bookISBN").value === ""));
-  check("cover no-ISBN: condition + price start empty", await page.evaluate(() =>
-    document.getElementById("bookCondition").value === "" && document.getElementById("bookPrice").value === ""));
-  check("cover no-ISBN: no listing before confirmation", listingPosts.length === 1);
+  check("cover no-ISBN: scanner stays open for next book", await modalVis(page, "barcodeScannerModal"));
 
-  await page.selectOption("#bookCondition", "very_good");
-  await page.waitForTimeout(700);
-  await page.fill("#bookPrice", "15.00");
-  await page.click('#sellForm button[type="submit"]');
-  await page.waitForTimeout(900);
-
-  check("cover no-ISBN: listing created on confirm", listingPosts.length === 2, String(listingPosts.length));
-  const noIsbnListing = listingPosts[1] || "";
-  check("cover no-ISBN: listing uses canonical book id (no ISBN dependency)", noIsbnListing.includes('"book_id":"book-noisbn"'), noIsbnListing);
-  check("cover no-ISBN: shelf_entry_id preserved", noIsbnListing.includes('"shelf_entry_id":"entry-4"'), noIsbnListing);
-  check("cover no-ISBN: confirmed condition + price", noIsbnListing.includes('"condition":"very_good"') && noIsbnListing.includes('"price":15'), noIsbnListing);
-
-  // ── Cover-path parity: the WITH-ISBN candidate also lands on found ──
-  await page.evaluate(() => window.openBookScanner());
-  await page.waitForTimeout(200);
+  // ── Cover-path parity: the WITH-ISBN candidate also lands on confirm screen ──
   await page.setInputFiles("#scannerCoverInput", { name: "cover2.jpg", mimeType: "image/jpeg", buffer: TINY_JPEG });
   await page.waitForSelector("#scannerCoverResults > div", { timeout: 8000 });
   await page.click("#scannerCoverResults > div:nth-child(1)"); // the 1955 edition (ISBN)
   await page.waitForTimeout(500);
-  check("cover with-ISBN: lands on found screen (not re-routed away)", await vis(page, "scannerStateFound"));
+  check("cover with-ISBN: lands on confirm screen (not re-routed away)", await vis(page, "scannerStateFound"));
   check("cover with-ISBN: candidate metadata kept", (await txt(page, "scannerBookTitle")).includes("Compleat Angler"));
-  check("cover with-ISBN: Add & List available", await page.evaluate(() => {
-    const el = document.querySelector(".scanner-add-list-btn");
-    return !!el && el.offsetParent !== null;
-  }));
+  await page.click(".scanner-rescan-btn"); // Cancel returns to scanning state
+  await page.waitForTimeout(300);
+  check("Cancel returns to scanning state", await vis(page, "scannerStateScanning"));
   await page.evaluate(() => window.closeBarcodeScanner());
 
   // ── Loop metrics after the whole mixed session ──
-  // 6 captures (3 manual + 1 manual re-scan + 2 cover incl. no-ISBN),
-  // intents: have 2 / want 1 / add&list 2, 1 duplicate outcome, 2 listings.
   const m = await page.evaluate(() => window.loopMetricsSummary());
   check("metrics: captures = 6 (re-scans and no-ISBN cover count)", m.captures === 6, JSON.stringify(m));
-  check("metrics: intent split kept (have 2 / want 1 / addAndList 2)",
-    m.addsHave === 2 && m.addsWant === 1 && m.addAndList === 2, JSON.stringify(m));
+  check("metrics: addsHave = 4", m.addsHave === 4, JSON.stringify(m));
   check("metrics: exactly one duplicate outcome", m.duplicates === 1, String(m.duplicates));
-  check("metrics: listings created = 2 (only after seller submits)", m.listingsCreated === 2, String(m.listingsCreated));
-  check("metrics: listing rate = 2/6", Math.abs(m.listingRate - 0.333) < 0.005, String(m.listingRate));
   check("metrics: captures/minute computed from open time", m.capturesPerMinute > 0 && m.activeMs > 0,
     `rate=${m.capturesPerMinute} activeMs=${m.activeMs}`);
 

@@ -29,7 +29,7 @@ import {
   openBookScanner, openBarcodeScanner, startLiveCamera, scanFromPhoto,
   scanCoverPhoto, retryWithVision, addScannedBook, addScannedBookAndList,
   scanShelfPhoto, addSelectedShelfBooks,
-  scannerReset, closeBarcodeScanner, scannerManualLookup, loopMetricsSummary,
+  scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
 } from "./scanner.js";
 
@@ -186,6 +186,16 @@ initScanner({
   selectShelfBook: (isbn, title, author, cover) => selectShelfBook(isbn, title, author, cover),
   openSellModalPrefilled: (book, entryId, msg, bookId) =>
     _openSellModalPrefilled(book, entryId, msg, bookId),
+  openManualShelfEntry: (book) => {
+    showAddToShelfModal("have");
+    if (book) {
+      if (book.isbn) document.getElementById("shelfISBN").value = book.isbn;
+      if (book.title && !String(book.title).startsWith("ISBN:")) {
+        document.getElementById("shelfTitle").value = book.title;
+      }
+      if (book.author) document.getElementById("shelfAuthor").value = book.author;
+    }
+  },
 });
 
 // Initialize the app
@@ -3602,7 +3612,7 @@ Object.assign(window, {
   openBookScanner, openBarcodeScanner, startLiveCamera, scanFromPhoto,
   scanCoverPhoto, retryWithVision, addScannedBook, addScannedBookAndList,
   scanShelfPhoto, addSelectedShelfBooks,
-  scannerReset, closeBarcodeScanner, scannerManualLookup,
+  scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound,
   // loop metrics (debug: run loopMetricsSummary() in the console)
   loopMetricsSummary,
   // internal, but probed by verify-vision.js
