@@ -13,9 +13,9 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261222q";
+} from "./api-lookup.js?v=20261222r";
 import { escapeHTML } from "./dom-utils.js";
-import { downloadShelfCsv } from "./shelf-export.js?v=20261222q";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261222r";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
@@ -33,7 +33,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261222q";
+} from "./scanner.js?v=20261222r";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -3456,7 +3456,7 @@ function backFromProfile() {
   currentProfileUserId = null;
 }
 
-// Member directory ("How BookSharez Works" step 5, Explore Profiles). Public
+// Member directory (linked under "How BookSharez Works"). Public
 // profiles only (visibility='public', RLS: "Anyone can view profiles" already
 // allows this select — no schema change needed) with a username set, so
 // blank just-signed-up rows don't clutter the list.

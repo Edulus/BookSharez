@@ -12,7 +12,7 @@ import {
   lookupGoogleBooks,
   searchBooksAPI,
   fetchOpenLibraryEditions,
-} from "./api-lookup.js?v=20261222q";
+} from "./api-lookup.js?v=20261222r";
 import { escapeHTML } from "./dom-utils.js";
 import { FALLBACK_COVER } from "./book-render.js";
 import { showToast } from "./ui-feedback.js";

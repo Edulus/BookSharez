@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261222q" />
+    <link rel="stylesheet" href="css/style.css?v=20261222r" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -274,6 +274,11 @@
       <section class="how-it-works">
         <div class="container">
           <h2 class="section-title">How BookSharez Works</h2>
+          <p class="steps-intro">
+            <strong>Turn your books into a digital inventory.</strong>
+            Scan a cover or a barcode, and the book goes on your digital shelf. It's handy for your
+            home library or the books you sell on eBay. Download your list as a spreadsheet anytime.
+          </p>
           <div class="steps-grid">
             <div class="step-card" role="button" tabindex="0" style="cursor:pointer;"
               onclick="goRegisterOrDashboard()"
@@ -283,27 +288,27 @@
                 <div class="step-number">1</div>
               </div>
               <h3>Register</h3>
-              <p>Create a free account and join a community of readers buying, selling, and sharing books.</p>
+              <p>Create a free account to build your bookshelf and buy or sell used books.</p>
             </div>
             <div class="step-card" role="button" tabindex="0" style="cursor:pointer;"
               onclick="goStartShelf()"
               onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
               <div class="step-icon">
-                <i class="fas fa-bookmark"></i>
+                <i class="fas fa-camera"></i>
                 <div class="step-number">2</div>
               </div>
-              <h3>Build Your Bookshelf</h3>
-              <p>Add books you own, books you want, and books you may be willing to sell.</p>
+              <h3>Scan Your Books</h3>
+              <p>Point your phone at a cover or barcode to add a book to your shelf. Keep a list of books you want, too.</p>
             </div>
             <div class="step-card" role="button" tabindex="0" style="cursor:pointer;"
-              onclick="showSellModal()"
+              onclick="showDashboard('shelf-have')"
               onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
               <div class="step-icon">
                 <i class="fas fa-tag"></i>
                 <div class="step-number">3</div>
               </div>
-              <h3>List What You Want to Sell</h3>
-              <p>Choose the condition, set a price, upload photos, and make your book available to buyers.</p>
+              <h3>List Books to Sell</h3>
+              <p>In Books I Have, tap List for Sale. Choose the condition and set your price. Photos are optional, but they help.</p>
             </div>
             <div class="step-card" role="button" tabindex="0" style="cursor:pointer;"
               onclick="showBuyBooks(); setTimeout(function(){document.getElementById('memberListingsSection').scrollIntoView({behavior:'smooth',block:'start'});}, 50);"
@@ -312,30 +317,31 @@
                 <i class="fas fa-search"></i>
                 <div class="step-number">4</div>
               </div>
-              <h3>Browse for What You Want to Buy</h3>
-              <p>Search by title, author, or ISBN and discover books available from other readers.</p>
+              <h3>Find a Book to Buy</h3>
+              <p>Browse books for sale, or search by title, author, or ISBN.</p>
             </div>
-            <div class="step-card" role="button" tabindex="0" style="cursor:pointer;"
-              onclick="showMembers()"
-              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-              <div class="step-icon">
-                <i class="fas fa-users"></i>
-                <div class="step-number">5</div>
-              </div>
-              <h3>Explore Profiles</h3>
-              <p>Browse member shelves, see what fellow readers have and want, and follow them.</p>
-            </div>
-            <!-- Card 6 is a payoff/value statement, not a step with an action
-                 (deliberately non-clickable — describes the outcome of a sale). -->
+            <!-- Steps 5 and 6 explain what happens on a listing, so they don't open anything. -->
             <div class="step-card">
               <div class="step-icon">
-                <i class="fas fa-heart"></i>
+                <i class="fas fa-hand-paper"></i>
+                <div class="step-number">5</div>
+              </div>
+              <h3>Tap "I'm interested"</h3>
+              <p>On a book's page, leave a note saying how to reach you. Only the seller sees it.</p>
+            </div>
+            <div class="step-card">
+              <div class="step-icon">
+                <i class="fas fa-handshake"></i>
                 <div class="step-number">6</div>
               </div>
-              <h3>Books Find New Homes</h3>
-              <p>Every book sold is a book loved again — keeping stories alive and readers connected.</p>
+              <h3>Arrange the Sale</h3>
+              <p>The seller contacts you, and you agree on payment and delivery together. BookSharez doesn't handle payments.</p>
             </div>
           </div>
+          <p class="steps-more">
+            Curious what other readers have?
+            <button type="button" class="steps-link" onclick="showMembers()">Explore member profiles</button>
+          </p>
           <div style="text-align:center;margin-top:2.5rem;">
             <button class="btn btn-primary"
               onclick="goStartShelf()">
@@ -1059,6 +1065,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261222q"></script>
+    <script type="module" src="js/main.js?v=20261222r"></script>
   </body>
 </html>
