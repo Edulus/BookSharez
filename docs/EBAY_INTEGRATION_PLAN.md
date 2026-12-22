@@ -1,0 +1,128 @@
+# eBay Integration Plan
+
+**Date:** December 22, 2026
+**Status:** Plan. Nothing is built.
+**Decision (Edward, Dec 22):** connect BookSharez to eBay directly instead of
+exporting files. A file export cannot prevent double selling, because the two
+sites never talk to each other.
+
+## Goal
+
+1. A seller connects their eBay account once.
+2. They tick active BookSharez listings and send them to eBay.
+3. A book sold, removed or deleted on BookSharez comes down from eBay.
+4. A book sold on eBay is marked sold on BookSharez.
+
+**Limit:** two people can still buy within the same short gap before the sites
+sync. We make the gap small and tell the seller when it happens.
+
+## What the file tests taught us (Dec 22)
+
+- Category `261186` (Books) works.
+- `LIKE_NEW` is accepted as a condition. `5000` and `USED_VERY_GOOD` came up
+  blank in the draft file. The API has its own condition list (below).
+- eBay requires **Author**, **Book Title** and **Language** for books. We have
+  title and author. Language comes from `books.language`; ask if it is missing.
+
+## How it works
+
+All eBay calls run in Supabase Edge Functions. The browser never sees an eBay
+secret or token.
+
+| Function | Called by | Job |
+|---|---|---|
+| `ebay-connect` | Seller | Start sign-in, disconnect, report connection status |
+| `ebay-callback` | eBay redirect (no JWT) | Check `state`, swap the code for tokens, store them |
+| `ebay-publish` | Seller | Create item + offer, publish, save the eBay ids |
+| `ebay-sync` | Schedule, and right after a change | End eBay listings that are no longer active here; pull recent eBay orders and mark books sold |
+| `ebay-account-deletion` | eBay (no JWT) | Answer eBay's challenge and delete that person's eBay data |
+
+### Tables (new SQL file, run by hand in Supabase)
+
+- `ebay_connections`: one row per seller, with encrypted tokens, eBay user id,
+  marketplace and policy ids. RLS on with **no client policies**, so only Edge
+  Functions can read it.
+- `ebay_oauth_states`: random, single-use sign-in codes tied to a user, valid
+  for 10 minutes. Stops someone linking the wrong account.
+- `ebay_listings`: SKU, offer id, eBay listing id, state (`publishing`, `live`,
+  `ending`, `ended`, `sold`, `error`), last error, last sync. Owners can read
+  their own rows; only Edge Functions write.
+  **Do not cascade-delete with `listings`:** if a listing is deleted here, this
+  row is the only record of what must come down on eBay.
+
+### Preventing double selling
+
+- **SKU = BookSharez listing id, quantity always 1.** Every eBay order can be
+  matched to exactly one listing.
+- **Sold here:** a database trigger on `listings` (sold, removed or deleted)
+  sets the row to `ending`. `ebay-sync` then withdraws the offer. A trigger
+  catches every path, including ones we add later.
+- **Sold on eBay:** `ebay-sync` reads recent orders, sets the listing to `sold`
+  and notifies the seller (a new type on the existing `notifications` table).
+- **If eBay can't be reached,** the row stays `ending`, is retried, and the
+  seller sees "Still live on eBay" with a link. Never fail silently.
+- **Repeat calls are safe:** publishing twice must not create two listings.
+
+### Conditions
+
+| BookSharez | eBay API | Id |
+|---|---|---|
+| Like New | `LIKE_NEW` | 2750 |
+| Very Good | `USED_VERY_GOOD` | 4000 |
+| Good | `USED_GOOD` | 5000 |
+| Fair | `USED_ACCEPTABLE` | 6000 |
+| Poor | Not sent; seller lists it on eBay by hand | |
+
+## Stages
+
+1. **Setup:** eBay developer account, sandbox keys, secrets, tables, deletion
+   endpoint.
+2. **Connect:** sign in, disconnect, show the connected eBay name.
+3. **Publish one book in the sandbox** (eBay's test site).
+4. **Sync both ways in the sandbox.** Test: sold here, sold there, deleted here,
+   eBay down, and a sale on both sides at once.
+5. **One real book** on Edward's account, then a small trial.
+6. **Bulk:** tick many books, with progress and per-book errors.
+
+**Do not publish to the real eBay before stage 4 passes.** Publishing without
+sync is what causes double selling.
+
+## Secrets (Supabase Edge Function secrets only)
+
+`EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, `EBAY_RUNAME`, `EBAY_ENV`
+(`sandbox` or `production`), `EBAY_TOKEN_KEY` (encrypts stored tokens),
+`EBAY_DELETION_TOKEN`, `EBAY_SYNC_SECRET` (protects the scheduled call).
+
+## Seller requirements
+
+- An eBay seller account opted in to **business policies** (payment, shipping,
+  returns), and an item location. eBay will not publish without them.
+
+## Open questions
+
+- **Marketplace and currency.** BookSharez prices show `$` with no currency.
+  Edward's eBay account bills in CAD but opened ebay.com. Each connection needs
+  a marketplace, and the seller must confirm the price in its currency.
+- **Photos.** Ours are private, with links that expire after an hour, and are
+  deleted when a book is marked sold. Check whether eBay keeps its own copy, or
+  upload them to eBay first. eBay needs at least one photo; ours are optional.
+- **Schedule.** Choose the timing (aim for 5 to 15 minutes) after checking
+  eBay's call limits. Later, look at eBay's sale notifications for speed.
+- **Order data.** Read only what is needed (SKU, order id, status). Do not store
+  buyers' names or addresses.
+
+## Checked against eBay's documentation (via search, Dec 22)
+
+- [Business policies and a location are needed to publish](https://developer.ebay.com/api-docs/sell/static/inventory/publishing-offers.html)
+- [`withdrawOffer` ends the listing and keeps the offer](https://developer.ebay.com/api-docs/sell/inventory/resources/offer/methods/withdrawOffer)
+- [Condition values](https://developer.ebay.com/api-docs/sell/static/metadata/condition-id-values.html).
+  Sources disagree on whether `LIKE_NEW` is allowed for books; our upload test
+  accepted it. Confirm in the sandbox.
+- [Sign-in uses a one-time code, then tokens](https://developer.ebay.com/api-docs/static/oauth-authorization-code-grant.html).
+  Access tokens last 2 hours. Refresh tokens reportedly last about 18 months,
+  after which the seller must sign in again.
+- [Account deletion notices](https://developer.ebay.com/develop/guides/sell/marketplace-user-account-deletion)
+  are required before production keys work. We store eBay user data, so we need
+  the endpoint and cannot opt out.
+
+**Not yet checked:** order lookup details, call limits, photo rules.
