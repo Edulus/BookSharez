@@ -13,9 +13,9 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261222m";
+} from "./api-lookup.js?v=20261222n";
 import { escapeHTML } from "./dom-utils.js";
-import { downloadShelfCsv } from "./shelf-export.js?v=20261222m";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261222n";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
@@ -33,7 +33,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261222m";
+} from "./scanner.js?v=20261222n";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -1115,6 +1115,30 @@ function _loadBookSocial(bookId, token) {
 // Left empty until approved so outbound links stay clean and untracked.
 const AMAZON_AFFILIATE_TAG = "";
 
+// Search pages for one book at each store, by ISBN when there is one.
+function storeSearchUrls({ isbn = "", title = "", author = "" }) {
+  const words = encodeURIComponent(isbn || `${title} ${author}`.trim());
+  const amazonTag = AMAZON_AFFILIATE_TAG ? `&tag=${encodeURIComponent(AMAZON_AFFILIATE_TAG)}` : "";
+  return {
+    ebaySold: `https://www.ebay.com/sch/i.html?_nkw=${words}&LH_Sold=1&LH_Complete=1`,
+    abebooks: `https://www.abebooks.com/servlet/SearchResults?${isbn ? "isbn" : "kn"}=${words}`,
+    amazon: `https://www.amazon.com/s?k=${words}${amazonTag}`,
+  };
+}
+
+// Sell form: open real prices for the book being listed, so the seller can
+// judge the price. Links only; BookSharez does not read or store the results.
+function checkStorePrices(store) {
+  const isbn = document.getElementById("bookISBN").value.replace(/[\s-]/g, "");
+  const title = document.getElementById("bookTitle").value.trim();
+  const author = document.getElementById("bookAuthor").value.trim();
+  if (!isbn && !title) {
+    showToast("Enter the ISBN or title first.", "info");
+    return;
+  }
+  window.open(storeSearchUrls({ isbn, title, author })[store], "_blank", "noopener,noreferrer");
+}
+
 // Build "Buy on …" affiliate links for a book page — search URLs keyed on
 // ISBN (title fallback). When no BookSharez member is offering the book, show
 // the two prominent Amazon & AbeBooks store cards inline on the page instead
@@ -1124,24 +1148,21 @@ function renderAffiliateLinks(book, hasOffers = false) {
   const container = document.getElementById("detailAffiliates");
   container.innerHTML = "";
   const isbn = book.isbn || "";
-  const titleQuery = encodeURIComponent(book.title || "");
-  const amazonTag = AMAZON_AFFILIATE_TAG ? `&tag=${encodeURIComponent(AMAZON_AFFILIATE_TAG)}` : "";
+  const urls = storeSearchUrls({ isbn, title: book.title || "" });
   const stores = [
     {
       name: "Amazon",
       label: "Buy on Amazon",
       note: isbn ? "Search by ISBN" : "Search by title",
       icon: "fab fa-amazon",
-      url: `https://www.amazon.com/s?k=${isbn ? encodeURIComponent(isbn) : titleQuery}${amazonTag}`,
+      url: urls.amazon,
     },
     {
       name: "AbeBooks",
       label: "Buy on AbeBooks",
       note: isbn ? "Search by ISBN" : "Search by title",
       icon: "fas fa-book-open",
-      url: isbn
-        ? `https://www.abebooks.com/servlet/SearchResults?isbn=${encodeURIComponent(isbn)}`
-        : `https://www.abebooks.com/servlet/SearchResults?kn=${titleQuery}`,
+      url: urls.abebooks,
     },
   ];
 
@@ -1823,7 +1844,7 @@ async function suggestPrice() {
   document.getElementById("bookPrice").value = price.toFixed(2);
   setPriceSuggestStatus(
     source === "ai"
-      ? `Suggested price: $${price.toFixed(2)} (based on condition and market data) — feel free to adjust.`
+      ? `Suggested price: $${price.toFixed(2)} (an AI estimate). Check real prices below, then adjust.`
       : `Estimated price: $${price.toFixed(2)} (you can adjust this).`
   );
 }
@@ -3635,7 +3656,7 @@ Object.assign(window, {
   buyBook, haveBookFromCard, wantBookFromCard, submitDiscussionPost, deleteDiscussionPost, toggleFollow,
   reportDiscussionPost,
   // sell / shelf
-  lookupISBN, suggestPrice, showAddToShelfModal, searchShelfBooks,
+  lookupISBN, suggestPrice, checkStorePrices, showAddToShelfModal, searchShelfBooks,
   searchSellBooks, lookupShelfISBN, editListing, markAsSold, deleteListing,
   removeFromShelf, listShelfItemForSale,
   // scanner (imported from js/scanner.js)
