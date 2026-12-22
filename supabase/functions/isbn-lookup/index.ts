@@ -311,7 +311,7 @@ Deno.serve(async (req) => {
         publish_date: cached?.publish_date ?? null,
         cover_url: body.coverUrl ? String(body.coverUrl).trim().slice(0, 500) || null : cached?.cover_url ?? null,
         page_count: cached?.page_count ?? null,
-        language: cached?.language ?? "en",
+        language: cached?.language ?? null,
       };
     }
   }
@@ -330,7 +330,7 @@ Deno.serve(async (req) => {
     publish_date: fields.publish_date,
     cover_url: fields.cover_url,
     page_count: fields.page_count,
-    language: fields.language ?? "en",
+    language: fields.language ?? null,
   };
 
   const { error: upsertErr } = await serviceClient

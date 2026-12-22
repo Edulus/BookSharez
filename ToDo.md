@@ -15,12 +15,11 @@
 
 ---
 
-## ✅ PENDING SUPABASE STEPS (all applied as of December 21, 2026)
+## 🟡 PENDING SUPABASE STEPS
 
-All six previously pending SQL scripts (`books_isbn_nullable.sql`,
-`books_rls_harden.sql`, `reports.sql`, `notifications.sql`,
-`listing_photo_cleanup.sql`, `remove_seed_data.sql`) are now applied in
-Supabase production.
+- [ ] **19. Apply [db/books_language_drop_default.sql](db/books_language_drop_default.sql) and redeploy `isbn-lookup`** — drops `DEFAULT 'en'` on `books.language` so unknown languages store `NULL` instead of guessing English (does not alter existing rows). Redeploy [supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts) in **Supabase Dashboard → Edge Functions → `isbn-lookup`**.
+
+*(All six previously pending SQL scripts — `books_isbn_nullable.sql`, `books_rls_harden.sql`, `reports.sql`, `notifications.sql`, `listing_photo_cleanup.sql`, `remove_seed_data.sql` — were applied in Supabase production on Dec 20–21, 2026.)*
 
 - [x] **1. [db/condition_5grade.sql](db/condition_5grade.sql)** — switch the DB to the 5 grades. *(Applied June 15.)*
 - [x] **2. [db/books_insert_policy.sql](db/books_insert_policy.sql)** — let logged-in users add catalog books, so the **sell flow can save**. *(Applied June 15.)*
