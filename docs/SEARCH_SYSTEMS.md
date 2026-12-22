@@ -29,8 +29,8 @@ BookSharez has two separate things called "search." They share almost nothing.
 Fully designed in **[ISBN_LOOKUP_DESIGN.md](ISBN_LOOKUP_DESIGN.md)**. Summary:
 
 - **Purpose:** auto-fill book data when a seller enters/scans an ISBN.
-- **Flow:** cache-check `books` table → optional ISBNdb when configured → Google Books; browser fallback → Open Library → Google Books
-  fallback on 404/429/timeout → normalize → upsert into `books` → return.
+- **Flow:** cache-check `books` table → optional ISBNdb when configured → Google Books (keyed) → Open Library,
+  moving on at each 404/429/timeout → normalize → upsert into `books` → return.
 - **Keys (Edge Function secrets, never client-side):** `ISBNDB_API_KEY`
   ($10/mo Basic, 1 req/sec), `GOOGLE_BOOKS_API_KEY` (free, 1000/day).
 - Google Books list price also feeds AI pricing.
@@ -117,7 +117,7 @@ it in Phase 1.
 
 | Briefing (Next.js) | This project (vanilla JS + Edge Functions) | Role |
 |---|---|---|
-| `src/lib/isbn-lookup.ts` | `supabase/functions/isbn-lookup/` (planned) | ISBNdb + Google Books fallback |
+| `src/lib/isbn-lookup.ts` | `supabase/functions/isbn-lookup/` | optional ISBNdb → Google Books → Open Library |
 | `src/app/api/isbn/route.ts` | same Edge Function (the function *is* the endpoint) | server-side ISBN endpoint |
 | `src/lib/ai-pricing.ts` | `supabase/functions/pricing/` (planned) | price estimation |
 | `src/app/(main)/browse/page.tsx` | `index.html` + `searchBooks()` in `js/main.js` | buyer-facing search/browse |

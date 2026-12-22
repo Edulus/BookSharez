@@ -1,17 +1,19 @@
 # ISBN Lookup & Caching — Edge Function Design
 
 **Date:** June 15, 2026
-**Status:** Design for the *full* server-side version — covers ToDo items
-**9 (ISBN caching)** and **10 (Edge Function rate limiting)**; deferred until the
-ISBNdb subscription starts (ToDo item 8).
+**Updated:** December 22, 2026
+**Status:** Built and deployed. Covers ToDo items **9 (ISBN caching)** and
+**10 (Edge Function rate limiting)**.
 
-> **Interim version shipped (June 15):** the sell form already auto-fills
-> title/author/cover **client-side**, trying sources in order: our `books`
-> catalog → **Open Library** → **Google Books** (both free + keyless, so
-> browser-safe; multi-source so a rate-limited or down source doesn't block the
-> lookup — Google's keyless quota is low and 429s easily). No ISBNdb, no Edge
-> Function yet. This doc remains the target for moving the lookup server-side
-> (add ISBNdb as primary, hide keys, server-side rate limiting).
+> **Current state (Dec 22):** `isbn-lookup` and `book-enrichment` were redeployed
+> from `main` (`618d182`). Barcode lookup was confirmed on a real phone with
+> `9780008275990`, which had been failing, and a few other books.
+> `GOOGLE_BOOKS_API_KEY` is set. `ISBNDB_API_KEY` is not, so ISBNdb is skipped;
+> it is an optional paid extra that needs only the secret, no code change.
+>
+> **Deploying:** pushing to GitHub does not update the function. Paste
+> `supabase/functions/isbn-lookup/index.ts` into Supabase Dashboard → Edge
+> Functions → isbn-lookup → Code → Deploy after every change.
 **Related:** [PHASE_1_MVP_SPEC.md](PHASE_1_MVP_SPEC.md) ·
 [ERROR_HANDLING_PATTERNS.md](ERROR_HANDLING_PATTERNS.md) ·
 [ISBNdb_API.md](ISBNdb_API.md) · [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md)
@@ -48,11 +50,14 @@ Edge Function: isbn-lookup  (Deno)
   1. verify JWT  → 401 if not logged in
   2. normalize + validate ISBN (10/13 digits → canonical isbn13)
   3. CACHE CHECK:  SELECT * FROM books WHERE isbn = <isbn13>
-        └─ hit  → return book (no external call)                    ← fast path
-  4. miss → rate-gate, then ISBNdb GET /book/{isbn}
-        ├─ 200 → normalize
-        ├─ 404/429/timeout/error → Google Books fallback
-        └─ Google Books miss → return { found:false } (manual entry)
+        ├─ hit with a real title → return book (no external call)   ← fast path
+        └─ hit with an "ISBN: ..." placeholder → treat as a miss (§3.5)
+  4. miss → try each source until one has a title
+        ├─ ISBNdb (rate-gated; skipped without ISBNDB_API_KEY)
+        ├─ Google Books (skipped without GOOGLE_BOOKS_API_KEY)
+        ├─ Open Library (no key)
+        ├─ placeholder row + title sent by the caller → use the caller's title
+        └─ nothing → return { found:false } (manual entry)
   5. UPSERT normalized row into books (service-role; bypasses RLS)
   6. return book
 ```
@@ -86,7 +91,7 @@ misses on the same physical book:
   (never trust the client).
 
 ### 3.3 What gets cached, and staleness
-- Cache **successful** lookups (ISBNdb *or* Google Books) by upserting into
+- Cache **successful** lookups (from any source) by upserting into
   `books`. Mark the source for debugging (optional `source` column — a future
   migration, not required for Phase 1).
 - **Do not** cache "not found" as a row — a book may be added to ISBNdb later;
@@ -99,6 +104,19 @@ misses on the same physical book:
 Two users can race on the same new ISBN. Use
 `INSERT ... ON CONFLICT (isbn) DO UPDATE` (or `DO NOTHING`) so concurrent
 first-lookups don't error on the `UNIQUE(isbn)` constraint.
+
+### 3.5 Placeholder titles are never a cache hit
+Until Dec 22, 2026 a failed scan could be saved with the title
+`"ISBN: <number>"`. The cache then returned that row as a real book, so the ISBN
+could never be looked up again. Now:
+- The client never saves a placeholder. A failed lookup opens the Add to Shelf
+  form with the ISBN filled in.
+- The client, `isbn-lookup` and `book-enrichment` treat an existing placeholder
+  as a miss, and a real result overwrites it in place.
+- If every source misses, `ensureBook()` sends the title the user typed to
+  `isbn-lookup`, which may replace **only** a placeholder, never a real title.
+- [db/clean_placeholder_isbns.sql](../db/clean_placeholder_isbns.sql) lists any
+  leftovers. It has not been run, and is only needed if some remain.
 
 ---
 
@@ -165,7 +183,7 @@ function's interface.
 ```jsonc
 // success (cache hit or fresh lookup)
 { "found": true,
-  "source": "cache" | "isbndb" | "google_books",
+  "source": "cache" | "isbndb" | "google_books" | "open_library" | "manual_repair",
   "book": {
     "isbn": "9780134093413", "isbn10": "0134093410",
     "title": "...", "author": "...", "publisher": "...",
@@ -183,16 +201,18 @@ collapse into the shape above.
 
 ---
 
-## 7. Build checklist (when ISBNdb subscription starts — items 7/8 unblock this)
+## 7. Build checklist
 
-- [ ] Confirm ISBNdb Basic plan / start trial (item 8)
-- [ ] Set `ISBNDB_API_KEY`, `GOOGLE_BOOKS_API_KEY` as Edge Function secrets
-- [ ] Scaffold `supabase/functions/isbn-lookup/`
-- [ ] ISBN normalize/validate helper (10/13, hyphen strip, isbn13 canonical)
-- [x] Cache check → optional ISBNdb when configured → Google Books → upsert pipeline
-- [ ] In-memory rate gate (option B)
-- [ ] Wire `functions.invoke('isbn-lookup')` into the sell form in js/main.js
-- [ ] Test: cache hit, ISBNdb hit, 404 fallback, 429 fallback, total miss
+- [ ] Optional: ISBNdb plan + `ISBNDB_API_KEY` secret. Only worth it if many
+      barcodes still come up empty.
+- [x] Set `GOOGLE_BOOKS_API_KEY` as an Edge Function secret
+- [x] Scaffold `supabase/functions/isbn-lookup/`
+- [x] ISBN normalize/validate helper (10/13, hyphen strip, isbn13 canonical)
+- [x] Cache check → optional ISBNdb → Google Books → Open Library → upsert pipeline
+- [x] In-memory rate gate (option B)
+- [x] Wire `functions.invoke('isbn-lookup')` into the sell form, shelf form and scanner
+- [x] Placeholder rows treated as a miss and repaired (§3.5)
+- [ ] Automated tests of the function itself (the `verify-*.js` suites mock it)
 
 ---
 

@@ -1,6 +1,6 @@
 # For You To Do
 
-**Updated:** December 20, 2026
+**Updated:** December 22, 2026
 **Derived from:** [ToDo.md](ToDo.md), the master backlog and status record
 
 This file contains only active tasks that require the user's service-dashboard
@@ -17,8 +17,9 @@ partial or completed application.
 ### 1. Allow books without ISBNs *(SQL applied Dec 20)*
 
 - [x] In Supabase → SQL Editor, run [db/books_isbn_nullable.sql](db/books_isbn_nullable.sql). *(Applied Dec 20, 2026 — `Success. No rows returned`.)*
-- [ ] Verify with an old barcode-less book: Read Book Cover → confirm candidate
-      → Add & List for Sale → submit with the ISBN empty.
+- [ ] Verify with an old barcode-less book: Scan Book Cover → confirm candidate
+      → Yes, Add to Books I Have → List for Sale from the shelf → submit with
+      the ISBN empty.
 
 ### 2. Harden catalog writes *(Applied & verified Dec 21)*
 
@@ -61,25 +62,34 @@ partial or completed application.
 - [ ] Log in and confirm the dashboard shelves load.
 - [ ] Scan or enter an ISBN → Books I Have; confirm the scanner stays open and
       its session count increases.
-- [ ] Add & List for Sale; select condition, confirm the suggested price, add
+- [ ] On the shelf, choose List for Sale; select condition, confirm the suggested price, add
       required photos, and publish the listing.
 - [ ] Submit a report on someone else's listing (requires item 3).
 - [ ] Complete the password-reset test (requires item 7).
 
+### 9. Redeploy the lookup functions *(Done Dec 22)*
+
+- [x] Redeploy `isbn-lookup` and `book-enrichment` in Supabase. *(Done Dec 22;
+      barcode lookup confirmed on a phone, including `9780008275990`.)*
+
+> Pushing to GitHub updates the website only. Whenever a file in
+> `supabase/functions/` changes, paste it into Supabase → Edge Functions →
+> (function) → Code → Deploy.
+
 ## Optional
 
-### 9. Cloudflare Web Analytics
+### 10. Cloudflare Web Analytics
 
 - [ ] Cloudflare → Web Analytics → Add a site for `edulus.github.io`; copy the
       token and give it to Codex. Codex will update `index.html`, verify the
       change, and publish it when asked.
 - [ ] Visit the live site and confirm the dashboard begins receiving traffic.
 
-### 10. Remove old RLS test users
+### 11. Remove old RLS test users
 
 - [ ] Run the CLEANUP block at the bottom of [db/rls_test.sql](db/rls_test.sql).
 
-### 11. Rotate Google OAuth Client Secret
+### 12. Rotate Google OAuth Client Secret
 
 - [ ] In Google Cloud Console → **Google Auth Platform → Clients**, rotate the
       OAuth Client Secret (it appeared in a setup screenshot) and paste the new
