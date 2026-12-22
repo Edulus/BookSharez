@@ -2,7 +2,7 @@
 //
 // Extracts book metadata from a user-uploaded image using Google Gemini vision.
 // Three modes:
-//   "cover"   — reads title/author/isbn hint from a book cover photo
+//   "cover"   — reads title/author/credits/isbn hint from a book cover photo
 //   "barcode" — recovers ISBN digits from a photo where the barcode scanner failed
 //   "shelf"   — identifies MANY books from one shelf/stack photo, returning an
 //               array of {title, author, confidence} hints (see
@@ -51,7 +51,7 @@ function jsonResponse(body: unknown, status = 200) {
 
 const PROMPTS: Record<string, string> = {
   cover:
-    'Read this book cover. Return ONLY JSON: {"title":string|null,"author":string|null,"isbn":string|null,"confidence":"high"|"medium"|"low"}. No prose, no markdown.',
+    'Read this book cover. Return ONLY JSON: {"title":string|null,"author":string|null,"credits":string|null,"isbn":string|null,"confidence":"high"|"medium"|"low"}. "credits" is names printed on the cover other than the author (such as illustrator, translator, or editor), or null if none. Return "isbn" ONLY if an ISBN is printed and readable in the photo; never guess or recall an ISBN from memory. No prose, no markdown.',
   barcode:
     'Read the numeric ISBN/EAN-13 printed under the barcode in this image. Return ONLY JSON: {"isbn":string|null,"confidence":"high"|"medium"|"low"}. Digits only in isbn. No prose, no markdown.',
   shelf:
@@ -69,6 +69,7 @@ interface GeminiPart {
 interface CoverResult {
   title: string | null;
   author: string | null;
+  credits: string | null;
   isbn: string | null;
   confidence: "high" | "medium" | "low" | null;
 }
@@ -135,7 +136,7 @@ function stripMarkdownFences(rawText: string): string {
 }
 
 function emptyCoverResult(): CoverResult {
-  return { title: null, author: null, isbn: null, confidence: null };
+  return { title: null, author: null, credits: null, isbn: null, confidence: null };
 }
 
 function emptyBarcodeResult(): BarcodeResult {
@@ -161,6 +162,7 @@ function normalizeCoverData(parsed: unknown): CoverResult {
   return {
     title: cleanString(obj.title),
     author: cleanString(obj.author),
+    credits: cleanString(obj.credits),
     isbn: cleanIsbn(obj.isbn),
     confidence: cleanConfidence(obj.confidence),
   };
@@ -199,6 +201,7 @@ function normalizeShelfData(parsed: unknown, maxBooks = 30): { books: ShelfBook[
 function isEmptyCoverOrBarcode(mode: "cover" | "barcode", data: CoverResult | BarcodeResult): boolean {
   if (mode === "cover") {
     const c = data as CoverResult;
+    // Credits (or author) alone do not count as a successful cover read.
     return !c.title && !c.isbn;
   }
   return !(data as BarcodeResult).isbn;

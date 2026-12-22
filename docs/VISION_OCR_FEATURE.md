@@ -52,11 +52,11 @@ POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-li
 `contents` array with an `inlineData` part (image) + a `text` part (prompt). Force JSON output. The two jobs use **different prompts** and **different downstream routing**.
 
 ### Job A — Cover read
-Prompt asks for title + author (+ ISBN only if visible). Output:
+Prompt asks for title + author + non-author cover credits (illustrator, translator, editor) + ISBN only if printed and readable in the photo (never recalled from memory). Output:
 ```json
-{ "title": "string|null", "author": "string|null", "isbn": "string|null", "confidence": "high|medium|low" }
+{ "title": "string|null", "author": "string|null", "credits": "string|null", "isbn": "string|null", "confidence": "high|medium|low" }
 ```
-Downstream: build ISBNdb/Google Books query from title + author → return ranked candidates → user confirms before auto-fill.
+Credits alone (without title or ISBN) do not count as a successful read. Downstream: search catalog by title + author; when `credits` are present, prefetch Open Library editions (up to 6 seconds) and put editions whose `detail` matches a credited surname first (ignoring case, accents, and role words like "illustrated"/"by"), falling back to the normal list on error or timeout. User always picks from the list before adding.
 
 ### Job B — Barcode recovery
 Prompt asks ONLY for the numeric ISBN/EAN-13 under the barcode. Output:

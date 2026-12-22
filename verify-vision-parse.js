@@ -86,6 +86,7 @@ const silentLogger = { log: () => {}, error: () => {} };
             text: JSON.stringify({
               title: "  Dune  ",
               author: "Frank Herbert",
+              credits: "  Illustrated by John Schoenherr  ",
               isbn: "",
               confidence: "high",
               extraField: "should-be-dropped",
@@ -94,9 +95,41 @@ const silentLogger = { log: () => {}, error: () => {} };
         },
       }],
     });
-    const expected = { title: "Dune", author: "Frank Herbert", isbn: null, confidence: "high" };
-    check("normal cover: parses expected fields only", res.ok && !res.empty && sameJson(res.data, expected), JSON.stringify(res.data));
+    const expected = { title: "Dune", author: "Frank Herbert", credits: "Illustrated by John Schoenherr", isbn: null, confidence: "high" };
+    check("normal cover: parses expected fields incl. trimmed credits", res.ok && !res.empty && sameJson(res.data, expected), JSON.stringify(res.data));
     check("normal cover: captures finishReason & partsCount", res.finishReason === "STOP" && res.partsCount === 1);
+
+    // Non-string or blank credits become null
+    const blankCredits = parseGeminiResponse("cover", {
+      candidates: [{
+        finishReason: "STOP",
+        content: {
+          parts: [{ text: '{"title":"Dune","author":"Frank Herbert","credits":"   ","isbn":null,"confidence":"high"}' }],
+        },
+      }],
+    });
+    check("cover blank credits: normalized to null", blankCredits.ok && !blankCredits.empty && blankCredits.data.credits === null, JSON.stringify(blankCredits.data));
+
+    const nonStringCredits = parseGeminiResponse("cover", {
+      candidates: [{
+        finishReason: "STOP",
+        content: {
+          parts: [{ text: '{"title":"Dune","author":"Frank Herbert","credits":123,"isbn":null,"confidence":"high"}' }],
+        },
+      }],
+    });
+    check("cover non-string credits: normalized to null", nonStringCredits.ok && !nonStringCredits.empty && nonStringCredits.data.credits === null, JSON.stringify(nonStringCredits.data));
+
+    // Credits alone (no title, no isbn) must NOT count as a successful read
+    const creditsOnly = parseGeminiResponse("cover", {
+      candidates: [{
+        finishReason: "STOP",
+        content: {
+          parts: [{ text: '{"title":null,"author":null,"credits":"Tove Jansson","isbn":null,"confidence":"low"}' }],
+        },
+      }],
+    });
+    check("cover credits alone: treated as empty read", creditsOnly.ok && creditsOnly.empty && creditsOnly.data.credits === "Tove Jansson", JSON.stringify(creditsOnly));
   }
 
   // 2. Normal barcode response
@@ -126,6 +159,7 @@ const silentLogger = { log: () => {}, error: () => {} };
     const expectedCover = {
       title: "In a Cottage in a Wood",
       author: "Cass Green",
+      credits: null,
       isbn: "9780008275990",
       confidence: "high",
     };
@@ -149,11 +183,11 @@ const silentLogger = { log: () => {}, error: () => {} };
       candidates: [{
         finishReason: "STOP",
         content: {
-          parts: [{ text: '[{"title":"The Hobbit","author":"J.R.R. Tolkien","isbn":null,"confidence":"high"}]' }],
+          parts: [{ text: '[{"title":"The Hobbit","author":"J.R.R. Tolkien","credits":"Tove Jansson","isbn":null,"confidence":"high"}]' }],
         },
       }],
     });
-    const expected = { title: "The Hobbit", author: "J.R.R. Tolkien", isbn: null, confidence: "high" };
+    const expected = { title: "The Hobbit", author: "J.R.R. Tolkien", credits: "Tove Jansson", isbn: null, confidence: "high" };
     check("array cover: unwraps one-item array", coverArr.ok && !coverArr.empty && sameJson(coverArr.data, expected), JSON.stringify(coverArr.data));
 
     const barcodeArr = parseGeminiResponse("barcode", {
@@ -174,7 +208,7 @@ const silentLogger = { log: () => {}, error: () => {} };
         },
       }],
     });
-    const nullCover = { title: null, author: null, isbn: null, confidence: null };
+    const nullCover = { title: null, author: null, credits: null, isbn: null, confidence: null };
     check("multi-item array cover: treated as empty with null fields", multiArr.ok && multiArr.empty && sameJson(multiArr.data, nullCover));
   }
 
@@ -236,7 +270,7 @@ const silentLogger = { log: () => {}, error: () => {} };
 
   // 7. Empty responses (must be ok:true, empty:true, null fields — never 502)
   {
-    const nullCover = { title: null, author: null, isbn: null, confidence: null };
+    const nullCover = { title: null, author: null, credits: null, isbn: null, confidence: null };
     const nullBarcode = { isbn: null, confidence: null };
 
     const cases = [
@@ -296,13 +330,19 @@ const silentLogger = { log: () => {}, error: () => {} };
 
   // 10. Retry behavior (executeVisionRequest)
   const emptyGemini = { candidates: [{ finishReason: "STOP", content: { parts: [{ text: "{}" }] } }] };
+  const creditsOnlyGemini = {
+    candidates: [{
+      finishReason: "STOP",
+      content: { parts: [{ text: '{"title":null,"author":null,"credits":"Tove Jansson","isbn":null,"confidence":"low"}' }] },
+    }],
+  };
   const goodCoverGemini = {
     candidates: [{
       finishReason: "STOP",
-      content: { parts: [{ text: '{"title":"The Hobbit","author":"J.R.R. Tolkien","isbn":null,"confidence":"high"}' }] },
+      content: { parts: [{ text: '{"title":"The Hobbit","author":"J.R.R. Tolkien","credits":"Tove Jansson","isbn":null,"confidence":"high"}' }] },
     }],
   };
-  const nullCover = { title: null, author: null, isbn: null, confidence: null };
+  const nullCover = { title: null, author: null, credits: null, isbn: null, confidence: null };
 
   // 10a. Empty then good -> 2 calls, HTTP 200 with book data
   {
@@ -313,6 +353,20 @@ const silentLogger = { log: () => {}, error: () => {} };
     }, { logger: silentLogger });
     check(
       "retry (empty then good): 2 calls, returns 200 with recovered book",
+      calls === 2 && res.status === 200 && res.body.ok === true && res.body.data.title === "The Hobbit" && res.body.data.credits === "Tove Jansson",
+      `calls=${calls} status=${res.status} body=${JSON.stringify(res.body)}`
+    );
+  }
+
+  // 10a2. Credits-only first attempt triggers retry
+  {
+    let calls = 0;
+    const res = await executeVisionRequest("cover", async () => {
+      calls++;
+      return makeOkRes(calls === 1 ? creditsOnlyGemini : goodCoverGemini);
+    }, { logger: silentLogger });
+    check(
+      "retry (credits-only then good): credits alone triggers retry and recovers book",
       calls === 2 && res.status === 200 && res.body.ok === true && res.body.data.title === "The Hobbit",
       `calls=${calls} status=${res.status} body=${JSON.stringify(res.body)}`
     );

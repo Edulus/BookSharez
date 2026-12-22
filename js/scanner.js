@@ -12,7 +12,7 @@ import {
   lookupGoogleBooks,
   searchBooksAPI,
   fetchOpenLibraryEditions,
-} from "./api-lookup.js?v=20261222p";
+} from "./api-lookup.js?v=20261222q";
 import { escapeHTML } from "./dom-utils.js";
 import { FALLBACK_COVER } from "./book-render.js";
 import { showToast } from "./ui-feedback.js";
@@ -922,20 +922,110 @@ async function _pickCoverChoice(book) {
   }
 }
 
-// Five choices, then "Show more covers": first every edition of the matching
-// book, then the remaining search results.
-function _renderCoverChoices(container, results, title) {
-  const FIRST = 5, MORE = 10;
-  let choices = results.slice(0, FIRST);
-  let shown = choices.length;
-  const works = results.filter((b) => b.workKey && _sameTitle(b.title, title)).slice(0, 3);
-  let offset = 0, restAdded = false;
+const _CREDIT_STOP_WORDS = new Set([
+  "by", "with", "and", "of", "the", "from", "in", "for", "on", "to", "a", "an",
+  "illustrated", "illustrations", "illustration", "illustrator", "illus",
+  "pictures", "drawings", "art", "artwork", "paintings", "cover",
+  "translated", "translation", "translator", "trans",
+  "edited", "edition", "editor", "ed",
+  "foreword", "introduction", "intro", "afterword", "preface", "notes", "commentary", "epilogue", "prologue",
+  "adapted", "adaptation", "retold", "abridged", "compiled", "selected", "designed",
+  "photographs", "photography", "photographer",
+  "jr", "sr", "ii", "iii", "iv", "phd", "md", "dr", "mr", "mrs", "ms", "prof", "sir", "dame",
+]);
 
-  const hasMore = () => shown < choices.length || works.length > 0 || (!restAdded && results.length > FIRST);
+function _foldText(s) {
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+// Extract credited surnames (e.g. "Illustrated by Tove Jansson" -> ["jansson"]).
+// Ignores case, accents, role words ("illustrated", "by", etc.) and initials.
+function _creditSurnames(credits) {
+  if (!credits) return [];
+  const surnames = [];
+  for (const part of _foldText(credits).split(/[,;/&\n]|\b(?:and|with)\b/)) {
+    const words = (part.match(/[\p{L}\p{N}]+/gu) || [])
+      .filter((w) => w.length >= 2 && /^\p{L}+$/u.test(w) && !_CREDIT_STOP_WORDS.has(w));
+    if (words.length) surnames.push(words[words.length - 1]);
+  }
+  return [...new Set(surnames)];
+}
+
+function _detailMatchesCredits(detail, surnames) {
+  if (!detail || !surnames.length) return false;
+  const tokens = new Set(_foldText(detail).match(/\p{L}+/gu) || []);
+  return surnames.some((s) => tokens.has(s));
+}
+
+// Load editions within a 6-second budget when cover credits are present, so
+// matching editions (e.g. a specific illustrator) appear first. Fails soft:
+// on timeout or error, the caller falls back to the normal cover choices list.
+async function _prefetchEditionsForCredits(works, surnames, maxMs = 6000) {
+  const matched = [];
+  const other = [];
+  let offset = 0;
+  const deadline = Date.now() + maxMs;
+
+  while (works.length) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    let timer;
+    let page;
+    try {
+      page = await Promise.race([
+        fetchOpenLibraryEditions(works[0], offset),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Editions prefetch timed out")), remaining);
+        }),
+      ]);
+    } catch (e) {
+      console.warn("Credits edition prefetch unavailable:", e.message);
+      break;
+    } finally {
+      clearTimeout(timer);
+    }
+    for (const ed of page.editions) {
+      if (_detailMatchesCredits(ed.detail, surnames)) matched.push(ed);
+      else other.push(ed);
+    }
+    offset += 100;
+    if (page.done) {
+      works.shift();
+      offset = 0;
+    }
+    if (matched.length) break; // found it: "Show more covers" loads the rest
+  }
+
+  matched.sort((a, b) => Boolean(b.cover) - Boolean(a.cover));
+  return { matched, other, offset };
+}
+
+// Five choices, then "Show more covers": first every edition of the matching
+// book, then the remaining search results. When cover credits matched any
+// prefetched editions, those appear at the very top of the list.
+function _renderCoverChoices(container, results, title, prefetched = null) {
+  const FIRST = 5, MORE = 10;
+  const matched = prefetched ? prefetched.matched : [];
+  let choices = matched.length
+    ? _uniqueBooks([...matched, ...results.slice(0, FIRST)])
+    : results.slice(0, FIRST);
+  let shown = Math.min(choices.length, FIRST);
+  const works = prefetched
+    ? prefetched.works
+    : results.filter((b) => b.workKey && _sameTitle(b.title, title)).slice(0, 3);
+  let bufferedEditions = prefetched ? prefetched.other : [];
+  let offset = prefetched ? prefetched.offset : 0;
+  let restAdded = false;
+
+  const hasMore = () =>
+    shown < choices.length || bufferedEditions.length > 0 || works.length > 0 || (!restAdded && results.length > FIRST);
 
   async function loadMore() {
     while (choices.length < shown + MORE && hasMore()) {
-      if (works.length) {
+      if (bufferedEditions.length) {
+        choices = _uniqueBooks([...choices, ...bufferedEditions]);
+        bufferedEditions = [];
+      } else if (works.length) {
         const { editions, done } = await fetchOpenLibraryEditions(works[0], offset);
         choices = _uniqueBooks([...choices, ...editions]);
         offset += 100;
@@ -995,6 +1085,7 @@ async function scanCoverPhoto(input) {
 
     const title = (result.title || "").trim();
     const author = (result.author || "").trim();
+    const credits = (result.credits || "").trim();
     const isbnRaw = (result.isbn || "").replace(/[\s-]/g, "");
 
     const isbnHint = /^(\d{13}|\d{9}[\dXx])$/.test(isbnRaw) && result.confidence === "high" ? isbnRaw : "";
@@ -1044,9 +1135,20 @@ async function scanCoverPhoto(input) {
       return;
     }
 
+    let prefetched = null;
+    const creditSurnames = _creditSurnames(credits);
+    if (creditSurnames.length) {
+      const works = results.filter((b) => b.workKey && _sameTitle(b.title, title)).slice(0, 3);
+      if (works.length) {
+        _setStatus("Checking editions…", "busy");
+        const { matched, other, offset } = await _prefetchEditionsForCredits(works, creditSurnames, 6000);
+        prefetched = { matched, other, works, offset };
+      }
+    }
+
     _setStatus("Select the correct book:");
     coverResultsDiv.style.display = "";
-    _renderCoverChoices(coverResultsDiv, results, title);
+    _renderCoverChoices(coverResultsDiv, results, title, prefetched);
     coverResultsDiv.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (e) {
     console.error("Cover scan failed:", e);
