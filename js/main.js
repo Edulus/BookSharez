@@ -31,7 +31,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js";
+} from "./scanner.js?v=20261222i";
 
 let isLoggedIn = false;
 let currentUser = null;
