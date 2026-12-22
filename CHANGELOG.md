@@ -2,6 +2,9 @@
 
 ## December 22, 2026
 
+- **Verification harness fixes** ([verify-vision.js](verify-vision.js), [verify-mobile.js](verify-mobile.js)):
+  - Made [verify-vision.js](verify-vision.js) exit with code `1` whenever any check prints `❌` (previously always exited `0`).
+  - Added `412×924` (Pixel 9) and an explicit homepage `scrollWidth` horizontal-overflow check to [verify-mobile.js](verify-mobile.js).
 - **Hardened `vision-extract` response parsing & retry** ([supabase/functions/vision-extract/index.ts](supabase/functions/vision-extract/index.ts), [docs/VISION_OCR_FEATURE.md](docs/VISION_OCR_FEATURE.md), [verify-vision-parse.js](verify-vision-parse.js)):
   - Added per-attempt diagnostic logging (`finishReason`, `parts` count, first 200 chars of raw text; never logs image or keys).
   - Joined all non-thought text parts (`part.thought !== true`), unwrapped one-item JSON arrays (`[{...}]`), and normalized `cover`/`barcode` outputs to only their expected fields as strings or `null` (leaving `shelf` mode unchanged).

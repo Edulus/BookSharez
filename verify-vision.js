@@ -28,7 +28,12 @@ function ss(name) {
 async function run() {
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
   const log = [];
-  const step = (icon, msg) => { console.log(icon, msg); log.push(icon + ' ' + msg); };
+  let failures = 0;
+  const step = (icon, msg) => {
+    if (icon === '❌') failures++;
+    console.log(icon, msg);
+    log.push(icon + ' ' + msg);
+  };
 
   const browser = await chromium.launch({ headless: true });
   const ctx = await browser.newContext({
@@ -374,6 +379,10 @@ async function run() {
   console.log('\n=== STEP SUMMARY ===');
   log.forEach(l => console.log(l));
   console.log('\nScreenshots: ' + SCREENSHOT_DIR);
+  if (failures > 0) {
+    console.error(`\n${failures} CHECK(S) FAILED`);
+    process.exit(1);
+  }
 }
 
 run().catch(e => { console.error('FATAL:', e.stack || e); process.exit(1); });

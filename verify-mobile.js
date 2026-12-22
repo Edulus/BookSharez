@@ -81,7 +81,7 @@ function check(name, cond, extra = "") {
 
 (async () => {
   const browser = await chromium.launch();
-  for (const vp of [{ w: 360, h: 640 }, { w: 390, h: 844 }, { w: 414, h: 896 }]) {
+  for (const vp of [{ w: 360, h: 640 }, { w: 390, h: 844 }, { w: 412, h: 924 }, { w: 414, h: 896 }]) {
     const page = await (await browser.newContext({ viewport: { width: vp.w, height: vp.h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -92,9 +92,13 @@ function check(name, cond, extra = "") {
 
     const tag = `${vp.w}x${vp.h}`;
 
-    // 1. THE regression guard: logged-in layout viewport === device width.
-    const iw = await page.evaluate(() => window.innerWidth);
-    check(`${tag} layout viewport is device width (no zoom-out)`, Math.abs(iw - vp.w) <= 1, "innerWidth=" + iw);
+    // 1. THE regression guard: logged-in layout viewport === device width and no horizontal clipping.
+    const vpMetrics = await page.evaluate(() => ({
+      iw: window.innerWidth,
+      sw: document.documentElement.scrollWidth,
+    }));
+    check(`${tag} layout viewport is device width (no zoom-out)`, Math.abs(vpMetrics.iw - vp.w) <= 1, "innerWidth=" + vpMetrics.iw);
+    check(`${tag} homepage has no horizontal overflow/clipping`, vpMetrics.sw <= vp.w + 1, "scrollWidth=" + vpMetrics.sw);
 
     // Secondary buttons: white text belongs only on the purple header.
     const secondary = await page.evaluate(() => {
