@@ -197,25 +197,31 @@ function _openScannerModal() {
   _loadExternalScript("quagga", "Quagga").catch(() => {});
 }
 
+// The status banner is pinned to the top of the scanner, so progress and errors
+// stay visible wherever the user has scrolled. kind: "busy" | "error" | "info".
+function _setStatus(message, kind = "info") {
+  const el = document.getElementById("scannerStatus");
+  el.style.display = message ? "" : "none";
+  el.className = `scanner-status scanner-status-${kind}`;
+  // The live camera repeats a hint every frame; don't re-announce it.
+  if (el.textContent !== message) el.textContent = message;
+}
+
 function _resetCameraView() {
   const view = document.getElementById("barcodeScannerView");
-  const statusEl = document.getElementById("scannerStatus");
   const btn = document.getElementById("btnLiveCamera");
   view.style.display = "none";
   view.innerHTML = "";
-  statusEl.style.display = "none";
-  statusEl.textContent = "";
+  _setStatus("");
   if (btn) btn.style.display = "";
 }
 
 function startLiveCamera() {
   _lastCaptureLive = true;
   const view = document.getElementById("barcodeScannerView");
-  const statusEl = document.getElementById("scannerStatus");
   const btn = document.getElementById("btnLiveCamera");
   view.style.display = "";
-  statusEl.style.display = "";
-  statusEl.textContent = "Starting camera…";
+  _setStatus("Starting camera…", "busy");
   if (btn) btn.style.display = "none";
   _startLiveScanner();
 }
@@ -228,7 +234,6 @@ function _showScannerState(state) {
 
 async function _startLiveScanner() {
   const view = document.getElementById("barcodeScannerView");
-  const statusEl = document.getElementById("scannerStatus");
   view.innerHTML = "";
 
   try {
@@ -243,13 +248,14 @@ async function _startLiveScanner() {
     video.style.cssText = "width:100%;border-radius:8px;display:block;";
     view.appendChild(video);
     await video.play();
+    view.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
     if ("BarcodeDetector" in window) {
       // Native BarcodeDetector — hardware-accelerated, works great on Android Chrome
       const detector = new BarcodeDetector({
         formats: BARCODE_FORMATS,
       });
-      statusEl.textContent = "Point the barcode at the camera";
+      _setStatus("Point the barcode at the camera");
       const stream = _scanStream;
       const scan = async () => {
         try {
@@ -266,9 +272,9 @@ async function _startLiveScanner() {
       _scanAnimFrame = requestAnimationFrame(scan);
     } else {
       // BarcodeDetector not available — lazy-load html5-qrcode over the stream
-      statusEl.textContent = "Loading scanner…";
+      _setStatus("Loading scanner…", "busy");
       await _loadExternalScript("html5qrcode", "Html5Qrcode");
-      statusEl.textContent = "Point the barcode at the camera";
+      _setStatus("Point the barcode at the camera");
       _scannerFallback = new Html5Qrcode("barcodeScannerView");
       // html5-qrcode will create its own video; remove ours first
       view.innerHTML = "";
@@ -282,7 +288,7 @@ async function _startLiveScanner() {
       );
     }
   } catch (err) {
-    statusEl.textContent = "Camera access denied — please allow camera access, then reopen.";
+    _setStatus("Camera access denied — please allow camera access, then reopen.", "error");
     console.warn("Camera error:", err);
   }
 }
@@ -351,16 +357,14 @@ async function _onBarcodeDetected(isbn) {
   isbn = String(isbn || "").replace(/[\s-]/g, "");
   // Reject non-ISBN barcodes (UPC-A, store price codes, etc.)
   if (!_isIsbnCode(isbn)) {
-    const statusEl = document.getElementById("scannerStatus");
-    statusEl.style.display = "";
     document.getElementById("scannerManualEntry").style.display = "";
     if (_lastCaptureLive) {
       // The camera keeps scanning, so this can run every frame: don't grab
       // focus (it would pop the phone keyboard over the viewfinder).
-      statusEl.textContent = "That’s a price barcode — point at the ISBN barcode, or enter it below:";
+      _setStatus("That’s a price barcode — point at the ISBN barcode, or enter it below:", "error");
       return;
     }
-    statusEl.textContent = "That’s a price barcode, not an ISBN — enter the ISBN below:";
+    _setStatus("That’s a price barcode, not an ISBN — enter the ISBN below:", "error");
     document.getElementById("scannerManualISBN").focus();
     document.getElementById("scannerPhotoInput").value = "";
     document.getElementById("scannerGalleryInput").value = "";
@@ -383,14 +387,13 @@ async function _onBarcodeDetected(isbn) {
     return;
   }
 
-  const statusEl = document.getElementById("scannerStatus");
-  statusEl.textContent = "ISBN " + isbn + " — looking up…";
+  _setStatus("ISBN " + isbn + " — looking up…", "busy");
 
   const book = await _fetchBookByISBN(isbn);
 
   if (!book) {
     // Lookup failed — let the user add it manually with the ISBN pre-filled
-    statusEl.textContent = "Couldn't load book info. You can still add it manually.";
+    _setStatus("Couldn't load book info. You can still add it manually.", "error");
     _showBookFound({ isbn, title: "ISBN: " + isbn, author: "", cover_url: "" });
     document.getElementById("scannerBookAuthor").textContent =
       "Title unknown — tap below to add anyway";
@@ -409,9 +412,7 @@ async function scannerManualLookup() {
   const input = document.getElementById("scannerManualISBN");
   const isbn = (input.value || "").replace(/[\s-]/g, "");
   if (!/^(\d{13}|\d{9}[\dXx])$/.test(isbn)) {
-    const statusEl = document.getElementById("scannerStatus");
-    statusEl.style.display = "";
-    statusEl.textContent = "Enter a valid ISBN (10 or 13 digits).";
+    _setStatus("Enter a valid ISBN (10 or 13 digits).", "error");
     input.focus();
     return;
   }
@@ -679,9 +680,7 @@ async function scanFromPhoto(input) {
   if (!file) return;
   _lastCaptureLive = false;
   _lastScanFile = file; // saved for AI barcode retry
-  const statusEl = document.getElementById("scannerStatus");
-  statusEl.style.display = "";
-  statusEl.textContent = "Scanning photo…";
+  _setStatus("Scanning photo…", "busy");
   await _stopLiveScanner();
 
   const code = await _readPhotoBarcode(file);
@@ -689,7 +688,7 @@ async function scanFromPhoto(input) {
     await _onBarcodeDetected(code);
     return;
   }
-  statusEl.textContent = "Couldn't read barcode — try AI reader, scan the cover, or enter manually.";
+  _setStatus("Couldn't read barcode — try AI reader, scan the cover, or enter manually.", "error");
   document.getElementById("scannerVisionFallback").style.display = "";
   input.value = "";
   document.getElementById("scannerPhotoInput").value = "";
@@ -851,6 +850,8 @@ async function _callVisionExtract(base64, mimeType, mode) {
         } catch {
           serverMsg = (await resp.clone().text().catch(() => "")).slice(0, 140);
         }
+        // 5xx = the AI service failed, not the photo; don't tell people to retake it.
+        if (resp.status >= 500) serverMsg = "The AI reader isn't working right now. Scan the barcode or enter the ISBN instead.";
         if (serverMsg) detail = `${serverMsg} (HTTP ${resp.status})`;
         else detail = `${detail} (HTTP ${resp.status})`;
       }
@@ -866,10 +867,8 @@ async function _callVisionExtract(base64, mimeType, mode) {
 async function retryWithVision() {
   if (!_lastScanFile) return;
   _lastCaptureLive = false;
-  const statusEl = document.getElementById("scannerStatus");
   document.getElementById("scannerVisionFallback").style.display = "none";
-  statusEl.style.display = "";
-  statusEl.textContent = "Reading barcode with AI…";
+  _setStatus("Reading barcode with AI…", "busy");
 
   try {
     const { base64, mimeType } = await _compressAndEncode(_lastScanFile);
@@ -877,15 +876,15 @@ async function retryWithVision() {
     const isbn = (result.isbn || "").replace(/[\s-]/g, "");
 
     if (/^(\d{13}|\d{9}[\dXx])$/.test(isbn)) {
-      statusEl.textContent = "Barcode read: " + isbn + " — looking up…";
+      _setStatus("Barcode read: " + isbn + " — looking up…", "busy");
       await _onBarcodeDetected(isbn);
     } else {
-      statusEl.textContent = "Couldn't read the ISBN. Try scanning the cover or enter manually.";
+      _setStatus("Couldn't read the ISBN. Try scanning the cover or enter manually.", "error");
       document.getElementById("scannerManualEntry").style.display = "";
     }
   } catch (e) {
     console.error("Vision barcode retry failed:", e);
-    statusEl.textContent = e.message || "Couldn't read the image. Enter details manually.";
+    _setStatus(e.message || "Couldn't read the image. Enter details manually.", "error");
     document.getElementById("scannerManualEntry").style.display = "";
   }
 }
@@ -898,15 +897,10 @@ async function scanCoverPhoto(input) {
   if (!file) return;
   _lastCaptureLive = false;
 
-  const statusEl = document.getElementById("scannerStatus");
   const coverResultsDiv = document.getElementById("scannerCoverResults");
-  statusEl.style.display = "";
-  statusEl.textContent = "Reading cover…";
+  _setStatus("Reading cover…", "busy");
   coverResultsDiv.style.display = "none";
   document.getElementById("scannerVisionFallback").style.display = "none";
-  // #scannerStatus sits above the Scan Book Cover button; scroll it into view
-  // so phone users immediately see progress/errors instead of thinking nothing happened.
-  statusEl.scrollIntoView({ behavior: "smooth", block: "center" });
 
   try {
     const { base64, mimeType } = await _compressAndEncode(file);
@@ -918,20 +912,19 @@ async function scanCoverPhoto(input) {
 
     // High-confidence ISBN on the cover — route straight to barcode flow.
     if (isbnRaw && /^(\d{13}|\d{9}[\dXx])$/.test(isbnRaw) && result.confidence === "high") {
-      statusEl.textContent = "ISBN found on cover: " + isbnRaw + " — looking up…";
+      _setStatus("ISBN found on cover: " + isbnRaw + " — looking up…", "busy");
       await _onBarcodeDetected(isbnRaw);
       return;
     }
 
     if (!title) {
-      statusEl.textContent = "Couldn't read the cover. Try a clearer photo or enter details manually.";
+      _setStatus("Couldn't read the cover. Try a clearer photo or enter details manually.", "error");
       document.getElementById("scannerManualEntry").style.display = "";
-      statusEl.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
 
     const query = [title, author].filter(Boolean).join(" ");
-    statusEl.textContent = "Searching: " + [title, author].filter(Boolean).join(" · ") + "…";
+    _setStatus("Searching: " + [title, author].filter(Boolean).join(" · ") + "…", "busy");
 
     // Search local BookSharez DB and external catalogs in parallel (local first).
     const titleLower = title.toLowerCase();
@@ -962,18 +955,17 @@ async function scanCoverPhoto(input) {
     }
 
     if (!results.length) {
-      statusEl.textContent = "No matches found. You can enter the details manually below.";
+      _setStatus("No matches found. You can enter the details manually below.", "error");
       document.getElementById("scannerManualEntry").style.display = "";
-      statusEl.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
 
-    statusEl.textContent = "Select the correct book:";
+    _setStatus("Select the correct book:");
     coverResultsDiv.style.display = "";
     coverResultsDiv.scrollIntoView({ behavior: "smooth", block: "nearest" });
     deps.renderBookSearchResults(results.slice(0, 5), coverResultsDiv, async (book) => {
       coverResultsDiv.style.display = "none";
-      statusEl.textContent = "";
+      _setStatus("");
       if (_scannerTarget === "sell") {
         await closeBarcodeScanner();
         deps.selectSellBook(book.isbn || "", book.title, book.author, book.cover);
@@ -989,10 +981,8 @@ async function scanCoverPhoto(input) {
   } catch (e) {
     console.error("Cover scan failed:", e);
     const msg = e.message || "Couldn't read the cover. Enter details manually.";
-    statusEl.textContent = msg;
+    _setStatus(msg, "error");
     document.getElementById("scannerManualEntry").style.display = "";
-    statusEl.scrollIntoView({ behavior: "smooth", block: "center" });
-    showToast(msg, "error");
   } finally {
     input.value = "";
   }
@@ -1013,9 +1003,7 @@ async function scanShelfPhoto(input) {
   if (!file) return;
   _lastCaptureLive = false;
 
-  const statusEl = document.getElementById("scannerStatus");
-  statusEl.style.display = "";
-  statusEl.textContent = "Reading shelf…";
+  _setStatus("Reading shelf…", "busy");
   document.getElementById("scannerVisionFallback").style.display = "none";
   document.getElementById("scannerCoverResults").style.display = "none";
   await _stopLiveScanner();
@@ -1026,20 +1014,18 @@ async function scanShelfPhoto(input) {
     const books = (result && Array.isArray(result.books)) ? result.books : [];
 
     if (!books.length) {
-      statusEl.textContent =
-        "Couldn't identify books in this photo — try better lighting or fewer books per shot, or scan them individually.";
+      _setStatus("Couldn't identify books in this photo — try better lighting or fewer books per shot, or scan them individually.", "error");
       return;
     }
 
-    statusEl.textContent = "Matching " + books.length + " book" + (books.length === 1 ? "" : "s") + "…";
+    _setStatus("Matching " + books.length + " book" + (books.length === 1 ? "" : "s") + "…", "busy");
     const rows = await _resolveShelfCandidates(books);
     _bumpLoopMetric("shelfPhotos"); // metric: one shelf shot (books count on add)
-    statusEl.style.display = "none";
-    statusEl.textContent = "";
+    _setStatus("");
     _renderShelfReview(rows);
   } catch (e) {
     console.error("Shelf scan failed:", e);
-    statusEl.textContent = e.message || "Couldn't read the shelf. Try again or scan books individually.";
+    _setStatus(e.message || "Couldn't read the shelf. Try again or scan books individually.", "error");
   } finally {
     input.value = "";
   }

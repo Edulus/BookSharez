@@ -307,6 +307,32 @@ async function captureViaManualEntry(page, isbn) {
   check("photo reader: price barcode alone asks for the ISBN", status.includes("price barcode"), status);
   await page.evaluate(() => { document.activeElement.blur(); return window.closeBarcodeScanner(); });
 
+  // ── Sections + status banner: the AI service fails while reading a cover ──
+  await page.route("**/functions/v1/vision-extract*", (route) => route.fulfill({
+    status: 502, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+    body: JSON.stringify({ ok: false, error: "Couldn't read the image. Try a clearer photo or enter details manually." }),
+  }));
+  await page.evaluate(() => window.openBookScanner());
+  check("scanner has separate Cover and Barcode sections", await page.evaluate(() =>
+    !!document.querySelector("#scannerCoverSection #scannerCoverInput") &&
+    ["scannerPhotoInput", "scannerGalleryInput", "btnLiveCamera"].every((id) => document.querySelector(`#scannerBarcodeSection #${id}`))));
+  check("status banner hidden until there is something to say", !(await vis(page, "scannerStatus")));
+  await page.setInputFiles("#scannerCoverInput", { name: "cover3.jpg", mimeType: "image/jpeg", buffer: TINY_JPEG });
+  await page.waitForSelector(".scanner-status-error", { timeout: 8000 }).catch(() => {});
+  const banner = await page.evaluate(() => {
+    document.querySelector("#barcodeScannerModal .modal-body").scrollTop = 9999;
+    const el = document.getElementById("scannerStatus"), r = el.getBoundingClientRect();
+    const onTop = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { text: el.textContent, error: el.classList.contains("scanner-status-error"), onScreen: r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && el.contains(onTop) };
+  });
+  check("cover failure: error banner stays on screen, even scrolled down", banner.error && banner.onScreen, JSON.stringify(banner));
+  check("cover failure: service error doesn't blame the photo", /AI reader isn't working/.test(banner.text) && !/clearer photo/.test(banner.text), banner.text);
+  check("cover failure: ISBN box is shown and not covered", await page.evaluate(() => {
+    const el = document.getElementById("scannerManualISBN"), r = el.getBoundingClientRect();
+    return r.height > 0 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el;
+  }));
+  await page.evaluate(() => window.closeBarcodeScanner());
+
   // ── Price barcode beside the ISBN (native BarcodeDetector, stubbed) ──
   // Runs after the metrics checks: these captures would change the counts.
   await page.evaluate(() => {
