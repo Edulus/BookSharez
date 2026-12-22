@@ -452,6 +452,22 @@ async function captureViaManualEntry(page, isbn) {
   check("cover credits: finds a special edition filed as a separate book, and lists it first",
     /2026/.test(list[0]) && list[0].includes("Illustrated by Tove Jansson") && list.filter((t) => t.includes("Tove Jansson")).length === 1 && list.length === 2,
     JSON.stringify({ list, searches }));
+  // An earlier ISBN lookup saved this book without a cover; the main book also
+  // has a foreign edition by the same illustrator.
+  const savedCopy = (route) => json(route, [{ id: "b1", isbn: "9780008843076", title: "The Hobbit", author: hobbit.author, cover_url: null }]);
+  await page.route("**/rest/v1/books*", savedCopy);
+  await page.route("https://openlibrary.org/works/OL1W/editions.json*", (route) => json(route, { entries: [{
+    title: "Hobbiten", publishers: ["Tiden Norsk Forlag"], publish_date: "2023", isbn_13: ["9780000000026"], covers: [9], contributors: [{ role: "Illustrator", name: "Tove Jansson" }] }] }));
+  await page.evaluate(() => window.scannerReset());
+  await scanHobbit();
+  const saved = await choices();
+  check("cover credits: a copy saved without a cover doesn't hide the right edition",
+    saved[0].includes("Illustrated by Tove Jansson") && saved[0].includes("2026") && (await page.locator("#scannerCoverResults > div").first().locator("img").count()) === 1, JSON.stringify(saved));
+  await page.unroute("**/rest/v1/books*", savedCopy);
+  await page.unroute("https://openlibrary.org/works/OL1W/editions.json*");
+  await page.evaluate(() => window.scannerReset());
+  await scanHobbit();
+
   check("editions: the same credit is not repeated", !list[0].includes("(Illustrator)"), list[0]);
   await moreButton.click();
   await page.waitForFunction(() => document.querySelectorAll("#scannerCoverResults > div").length > 2, null, { timeout: 5000 }).catch(() => {});
