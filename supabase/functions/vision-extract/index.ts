@@ -138,7 +138,6 @@ Deno.serve(async (req) => {
         ],
         generationConfig: {
           responseMimeType: "application/json",
-          temperature: 0.1,
         },
       }),
       signal: AbortSignal.timeout(20000),
@@ -150,6 +149,7 @@ Deno.serve(async (req) => {
       return jsonResponse(
         {
           ok: false,
+          reason: `gemini_http_${geminiRes.status}`,
           error:
             "Couldn't read the image. Try a clearer photo or enter details manually.",
         },
@@ -176,6 +176,7 @@ Deno.serve(async (req) => {
       return jsonResponse(
         {
           ok: false,
+          reason: "bad_json",
           error:
             "Couldn't read the image. Try a clearer photo or enter details manually.",
         },
@@ -209,10 +210,12 @@ Deno.serve(async (req) => {
     return jsonResponse({ ok: true, mode, data: parsed });
   } catch (err) {
     // AbortError = 20 s timeout; any other network failure lands here too.
+    const isTimeout = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
     console.error("vision-extract error:", err);
     return jsonResponse(
       {
         ok: false,
+        reason: isTimeout ? "timeout" : "network_error",
         error:
           "Couldn't read the image. Try a clearer photo or enter details manually.",
       },

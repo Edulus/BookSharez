@@ -134,8 +134,9 @@ async function callVisionExtract(token, imageBase64, mimeType) {
       const { book, buf, mimeType } = item;
       const r = await callVisionExtract(token, buf.toString("base64"), mimeType);
       if (!r.ok || !r.json || !r.json.ok) {
+        const reason = r.json?.reason ? ` [${r.json.reason}]` : "";
         const serverErr = r.json?.error || r.json?.message || r.rawText || "unknown error";
-        check(`OCR ${book.title}`, false, `HTTP ${r.status}, ${r.elapsedMs}ms: ${serverErr}`);
+        check(`OCR ${book.title}`, false, `HTTP ${r.status}${reason}, ${r.elapsedMs}ms: ${serverErr}`);
         continue;
       }
       const d = r.json.data || {};
