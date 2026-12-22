@@ -145,7 +145,7 @@ export async function searchOpenLibrary(query, { requireIsbn = true } = {}) {
   let res;
   try {
     res = await fetch(
-      `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=20&fields=title,author_name,isbn,cover_i,first_publish_year`,
+      `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=20&fields=key,title,author_name,isbn,cover_i,first_publish_year`,
       { signal: controller.signal }
     );
   } finally {
@@ -170,8 +170,38 @@ export async function searchOpenLibrary(query, { requireIsbn = true } = {}) {
       year: doc.first_publish_year ? String(doc.first_publish_year) : "",
       cover,
       buyLink: isbn ? `https://openlibrary.org/isbn/${isbn}` : null,
+      workKey: /^\/works\/OL\d+W$/.test(doc.key || "") ? doc.key : null,
     };
   }).filter(Boolean);
+}
+
+// One page of a work's editions, each with its own cover and ISBN. (A search
+// result is a whole work: one cover for all its editions.) Editions with a
+// cover come first. `done` is true when there are no further pages.
+const EDITIONS_PAGE = 100;
+export async function fetchOpenLibraryEditions(work, offset = 0) {
+  const res = await fetch(
+    `https://openlibrary.org${work.workKey}/editions.json?limit=${EDITIONS_PAGE}&offset=${offset}`,
+    { signal: AbortSignal.timeout(10000) }
+  );
+  if (!res.ok) throw new Error("Open Library editions failed: " + res.status);
+  const entries = (await res.json()).entries || [];
+  const editions = entries.filter((e) => e.title).map((e) => {
+    const isbn10 = (e.isbn_10 || [])[0];
+    const coverId = (e.covers || []).find((id) => id > 0);
+    // "Illustrated by ..." tells apart editions whose titles are identical.
+    const credits = e.by_statement || (e.contributions || []).join(", ");
+    return {
+      isbn: (e.isbn_13 || [])[0] || (isbn10 ? isbn10to13Client(isbn10) : null) || "",
+      title: e.title,
+      author: work.author,
+      year: (String(e.publish_date || "").match(/\d{4}/) || [""])[0],
+      detail: [(e.publishers || [])[0], credits].filter(Boolean).join(" · "),
+      cover: coverId ? `https://covers.openlibrary.org/b/id/${coverId}-M.jpg` : "",
+    };
+  });
+  editions.sort((a, b) => Boolean(b.cover) - Boolean(a.cover));
+  return { editions, done: entries.length < EDITIONS_PAGE };
 }
 
 // Public entry point used by hero search, shelf modal, sell modal, and scanner.

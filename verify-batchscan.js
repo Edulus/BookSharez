@@ -307,6 +307,86 @@ async function captureViaManualEntry(page, isbn) {
   check("photo reader: price barcode alone asks for the ISBN", status.includes("price barcode"), status);
   await page.evaluate(() => { document.activeElement.blur(); return window.closeBarcodeScanner(); });
 
+  // ── Cover choices: an AI-supplied ISBN never skips the list, and "Show more
+  // covers" brings in every edition of the book ──
+  const hobbit = { title: "The Hobbit", author: "J.R.R. Tolkien", isbn: "9780261102217", confidence: "high" };
+  await page.route("**/functions/v1/vision-extract*", (route) => json(route, { ok: true, data: hobbit }));
+  await page.route("**/functions/v1/isbn-lookup*", (route) =>
+    json(route, { ok: true, found: true, book: { isbn: hobbit.isbn, title: "The Hobbit", author: hobbit.author, coverUrl: null } }));
+  const TOVE_ISBN = "9789129000001";
+  const lookedUp = [];
+  const noCatalogRows = (route) => {
+    lookedUp.push(route.request().url());
+    return json(route, []);
+  };
+  await page.route("**/rest/v1/books*", noCatalogRows);
+  let editionCalls = [], editionsDown = false;
+  await page.route("https://openlibrary.org/**", (route) => {
+    const url = route.request().url();
+    if (url.includes("/search.json")) {
+      return json(route, { docs: [
+        { key: "/works/OL1W", title: "The Hobbit", author_name: [hobbit.author], isbn: ["9780007458424"], cover_i: 1, first_publish_year: 1937 },
+        ...Array.from({ length: 7 }, (_, i) => ({ key: "/works/OL9" + i + "W", title: "Unrelated Guide " + i, author_name: ["Someone"], isbn: ["978000000100" + i] })),
+      ] });
+    }
+    if (url.includes("/editions.json")) {
+      editionCalls.push(url);
+      if (editionsDown) return route.fulfill({ status: 503, body: "" });
+      const offset = Number(new URL(url).searchParams.get("offset"));
+      const all = Array.from({ length: 101 }, (_, i) => ({ title: "The Hobbit", publishers: ["Publisher " + i], publish_date: "May 19" + String(i % 100).padStart(2, "0"), isbn_13: ["97800000" + String(10000 + i)], covers: i % 2 ? [100 + i] : [-1] }));
+      all[100] = { title: "The Hobbit", publishers: ["Rabén & Sjögren"], publish_date: "1962", isbn_13: [TOVE_ISBN], covers: [555], contributions: ["Tove Jansson (Illustrator)"] };
+      return json(route, { entries: all.slice(offset, offset + 100) });
+    }
+    return json(route, {});
+  });
+  const choices = () => page.evaluate(() => [...document.querySelectorAll("#scannerCoverResults > div")].map((d) => d.innerText));
+  const moreButton = page.locator(".scanner-more-covers");
+  const scanHobbit = async () => {
+    await page.evaluate(() => window.openBookScanner());
+    await page.setInputFiles("#scannerCoverInput", { name: "hobbit.jpg", mimeType: "image/jpeg", buffer: TINY_JPEG });
+    await moreButton.waitFor({ timeout: 9000 });
+  };
+
+  await scanHobbit();
+  let list = await choices();
+  check("cover with AI ISBN: shows choices instead of jumping to one book", list.length === 5 && !(await vis(page, "scannerStateFound")), "choices=" + list.length);
+  const box = await moreButton.boundingBox();
+  check("cover choices: Show more button is 44px tall", !!box && box.height >= 44, JSON.stringify(box));
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/choices1.png" });
+  await moreButton.click();
+  await page.waitForFunction(() => document.querySelectorAll("#scannerCoverResults > div").length > 5, null, { timeout: 5000 }).catch(() => {});
+  list = await choices();
+  check("Show more: adds ten editions with publisher and year", list.length === 15 && /Publisher \d+/.test(list[6]) && /19\d\d/.test(list[6]), list[6]);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/choices2.png" });
+  for (let i = 0; i < 20 && (await moreButton.innerText()) === "Show more covers"; i++) {
+    const before = (await choices()).length;
+    await moreButton.click();
+    await page.waitForFunction((n) => document.querySelectorAll("#scannerCoverResults > div").length > n, before, { timeout: 5000 }).catch(() => {});
+  }
+  list = await choices();
+  check("Show more: reaches every edition once, across pages", new Set(list).size === list.length && list.filter((t) => t.includes("The Hobbit")).length === 103 && editionCalls.length === 2, list.length + " choices, calls=" + editionCalls.length);
+  check("Show more: ends with a manual option", (await moreButton.innerText()).includes("enter it myself"), await moreButton.innerText());
+  await moreButton.click();
+  check("Show more: manual option opens the ISBN box", await vis(page, "scannerManualEntry"));
+  const tove = page.locator("#scannerCoverResults > div", { hasText: "Tove Jansson" });
+  const pickedCover = await tove.locator("img").getAttribute("src");
+  await tove.click();
+  await page.waitForTimeout(300);
+  check("illustrated edition can be picked, with its own ISBN and cover", await vis(page, "scannerStateFound") &&
+    pickedCover.includes("/b/id/555-") && lookedUp.some((u) => u.includes("isbn=eq." + TOVE_ISBN)), pickedCover);
+
+  editionsDown = true;
+  await page.evaluate(() => window.scannerReset());
+  await scanHobbit();
+  await moreButton.click();
+  await page.waitForFunction(() => document.querySelectorAll("#scannerCoverResults > div").length > 5, null, { timeout: 5000 }).catch(() => {});
+  list = await choices();
+  check("Show more: still offers the other results when editions fail", list.length === 9 && !(await moreButton.isDisabled()), "choices=" + list.length);
+  await page.unroute("https://openlibrary.org/**");
+  await page.unroute("**/functions/v1/isbn-lookup*");
+  await page.unroute("**/rest/v1/books*", noCatalogRows);
+  await page.evaluate(() => { window.scannerReset(); return window.closeBarcodeScanner(); });
+
   // ── Sections + status banner: the AI service fails while reading a cover ──
   await page.route("**/functions/v1/vision-extract*", (route) => route.fulfill({
     status: 502, contentType: "application/json", headers: { "access-control-allow-origin": "*" },

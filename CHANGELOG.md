@@ -2,6 +2,10 @@
 
 ## December 22, 2026
 
+- **Cover scans always offer choices, with more editions** ([js/scanner.js](js/scanner.js), [js/api-lookup.js](js/api-lookup.js), [js/main.js](js/main.js), [css/style.css](css/style.css)):
+  - When the AI returned an ISBN from a front cover, the scanner jumped straight to that one book. The AI may be guessing the edition, so its ISBN is now only the first suggestion, and only when its title matches the cover. Barcode scans are unchanged.
+  - **Show more covers** lists every Open Library edition of the book, ten at a time, each with its own cover, ISBN, year, publisher and credits (such as the illustrator). If none match, the last button opens manual entry. Covers in this list are bigger.
+  - Checked by [verify-batchscan.js](verify-batchscan.js). Bumped cache-busters to `?v=20261222o`.
 - **Supabase brought up to date:** ran [db/books_language_drop_default.sql](db/books_language_drop_default.sql) and redeployed `isbn-lookup` and `vision-extract` from `main`. A cover scan of *The Hobbit* on a real phone (photographed from a computer screen) then found the right book. The original failing copy was not retested.
 - **Check real prices when selling** ([index.html](index.html), [js/main.js](js/main.js), [css/style.css](css/style.css)): the sell form has **eBay sold**, **AbeBooks** and **Amazon** buttons that open that store's results for the book, by ISBN or by title and author. Links only: nothing is read or stored, so no keys or API approval are needed. Store links on book pages now share the same `storeSearchUrls()`. The suggested price no longer claims to use market data; it is an AI estimate. Checked by [verify-mobile.js](verify-mobile.js). Bumped cache-busters to `?v=20261222n`.
 - **Stop guessing `"en"` for unknown book languages** ([supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts), [db/books_language_drop_default.sql](db/books_language_drop_default.sql), [db/schema.sql](db/schema.sql), [ToDo.md](ToDo.md)):
