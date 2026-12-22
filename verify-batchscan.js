@@ -348,6 +348,12 @@ async function captureViaManualEntry(page, isbn) {
     await moreButton.waitFor({ timeout: 9000 });
   };
 
+  const titles = await page.evaluate(() => {
+    const title = () => document.getElementById("scannerModalTitle").textContent;
+    window.openBarcodeScanner("sell"); const sell = title();
+    window.openBookScanner(); return [sell, title()];
+  });
+  check("scanner title says what it adds to", titles.join() === "Scan a Book to Sell,Add Books to Shelf", titles.join());
   await scanHobbit("#scannerCoverUpload");
   check("upload: a saved cover picture gives the same list of choices", (await choices()).length > 0);
   check("upload: opens saved photos; the scan button opens the camera", await page.evaluate(() =>

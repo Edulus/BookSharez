@@ -181,6 +181,8 @@ function _loadExternalScript(key, globalName) {
 }
 
 function _openScannerModal() {
+  document.getElementById("scannerModalTitle").textContent =
+    _scannerTarget === "sell" ? "Scan a Book to Sell" : "Add Books to Shelf";
   _loopTimerStart();
   _scannedBookData = null;
   _showScannerState("scanning");
