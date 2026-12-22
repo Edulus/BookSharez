@@ -1425,6 +1425,20 @@ footer {
 
 .shelf-card-actions .btn {
   width: 100%;
+  justify-content: center;
+}
+
+/* Remove: the shared .btn-secondary is white-on-transparent (for the dark
+   header) and invisible on the white card. */
+.shelf-card-actions .btn-secondary {
+  background: #fff;
+  color: #555;
+  border: 1px solid #d0d5dd;
+}
+
+.shelf-card-actions .btn-secondary:hover {
+  background: #f5f6fa;
+  border-color: #b4bcc8;
 }
 
 /* ── Book detail enrichment (Hardcover) ─────────────────────────────────────── */

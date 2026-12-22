@@ -120,6 +120,12 @@ function check(name, cond, extra = "") {
       }, id);
       check(`${tag} ${tab}: two books per row, no overflow`,
         s.perRow === 2 && s.spills === 0 && s.pageWidth <= vp.w + 1, JSON.stringify(s));
+      const removeColor = await page.evaluate((i) => {
+        const btn = document.querySelector(`#${i} .shelf-card-actions .btn-secondary`);
+        return btn ? getComputedStyle(btn).color : "missing";
+      }, id);
+      check(`${tag} ${tab}: Remove button is visible (not white on white)`,
+        removeColor !== "missing" && removeColor !== "rgb(255, 255, 255)", removeColor);
     }
 
     check(`${tag} no page errors`, errors.length === 0, errors.join(" | "));
