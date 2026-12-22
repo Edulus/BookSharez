@@ -13,9 +13,9 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261222n";
+} from "./api-lookup.js?v=20261222o";
 import { escapeHTML } from "./dom-utils.js";
-import { downloadShelfCsv } from "./shelf-export.js?v=20261222n";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261222o";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
@@ -33,7 +33,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261222n";
+} from "./scanner.js?v=20261222o";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -2832,6 +2832,12 @@ function renderBookSearchResults(results, container, onSelect) {
     subEl.textContent = book.author + (book.year ? " · " + book.year : "");
     meta.appendChild(titleEl);
     meta.appendChild(subEl);
+    if (book.detail) {
+      const detailEl = document.createElement("div");
+      detailEl.style.cssText = "color:#666;font-size:0.8rem;";
+      detailEl.textContent = book.detail;
+      meta.appendChild(detailEl);
+    }
     item.appendChild(img);
     item.appendChild(meta);
     item.onclick = () => onSelect(book);

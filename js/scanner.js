@@ -11,7 +11,8 @@ import {
   lookupOpenLibrary,
   lookupGoogleBooks,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261222n";
+  fetchOpenLibraryEditions,
+} from "./api-lookup.js?v=20261222o";
 import { escapeHTML } from "./dom-utils.js";
 import { FALLBACK_COVER } from "./book-render.js";
 import { showToast } from "./ui-feedback.js";
@@ -889,6 +890,92 @@ async function retryWithVision() {
   }
 }
 
+const _plainTitle = (t) => String(t || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+function _sameTitle(a, b) {
+  const x = _plainTitle(a), y = _plainTitle(b);
+  return Boolean(x && y) && (x.includes(y) || y.includes(x));
+}
+
+// Books without an ISBN count as the same only if everything shown matches.
+function _uniqueBooks(books) {
+  const seen = new Set();
+  return books.filter((b) => {
+    const key = b.isbn || [b.title, b.author, b.year, b.detail, b.cover].join("|").toLowerCase();
+    return !seen.has(key) && seen.add(key);
+  });
+}
+
+async function _pickCoverChoice(book) {
+  document.getElementById("scannerCoverResults").style.display = "none";
+  _setStatus("");
+  if (_scannerTarget === "sell") {
+    await closeBarcodeScanner();
+    deps.selectSellBook(book.isbn || "", book.title, book.author, book.cover);
+  } else if (_scannerTarget === "shelf") {
+    await closeBarcodeScanner();
+    deps.selectShelfBook(book.isbn || "", book.title, book.author, book.cover);
+  } else {
+    // Dashboard capture: land on the same found screen as a barcode scan
+    // (Have / Want / Add & List) — with or without an ISBN.
+    await _confirmCoverCandidate(book);
+  }
+}
+
+// Five choices, then "Show more covers": first every edition of the matching
+// book, then the remaining search results.
+function _renderCoverChoices(container, results, title) {
+  const FIRST = 5, MORE = 10;
+  let choices = results.slice(0, FIRST);
+  let shown = choices.length;
+  const works = results.filter((b) => b.workKey && _sameTitle(b.title, title)).slice(0, 3);
+  let offset = 0, restAdded = false;
+
+  const hasMore = () => shown < choices.length || works.length > 0 || (!restAdded && results.length > FIRST);
+
+  async function loadMore() {
+    while (choices.length < shown + MORE && hasMore()) {
+      if (works.length) {
+        const { editions, done } = await fetchOpenLibraryEditions(works[0], offset);
+        choices = _uniqueBooks([...choices, ...editions]);
+        offset += 100;
+        if (done) { works.shift(); offset = 0; }
+      } else if (!restAdded) {
+        restAdded = true;
+        choices = _uniqueBooks([...choices, ...results.slice(FIRST)]);
+      } else break;
+    }
+    shown = Math.min(choices.length, shown + MORE);
+  }
+
+  function render() {
+    const scrollTop = container.scrollTop;
+    deps.renderBookSearchResults(choices.slice(0, shown), container, _pickCoverChoice);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-secondary scanner-more-covers";
+    button.textContent = hasMore() ? "Show more covers" : "None of these: enter it myself";
+    button.onclick = hasMore() ? async () => {
+      button.disabled = true;
+      button.textContent = "Loading more covers…";
+      try {
+        await loadMore();
+      } catch (e) {
+        console.warn("More editions unavailable:", e.message);
+        works.length = 0; // fall back to the other search results
+        await loadMore();
+      }
+      if (button.isConnected) render(); // a newer scan may have replaced this list
+    } : () => {
+      document.getElementById("scannerManualEntry").style.display = "";
+      document.getElementById("scannerManualEntry").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+    container.appendChild(button);
+    container.scrollTop = scrollTop;
+  }
+  render();
+}
+
 // Called by the "Scan Book Cover" file input. Sends the cover photo to
 // vision-extract (cover mode), searches by the returned title/author,
 // and shows candidates for the user to confirm — never silently auto-fills.
@@ -910,10 +997,11 @@ async function scanCoverPhoto(input) {
     const author = (result.author || "").trim();
     const isbnRaw = (result.isbn || "").replace(/[\s-]/g, "");
 
-    // High-confidence ISBN on the cover — route straight to barcode flow.
-    if (isbnRaw && /^(\d{13}|\d{9}[\dXx])$/.test(isbnRaw) && result.confidence === "high") {
-      _setStatus("ISBN found on cover: " + isbnRaw + " — looking up…", "busy");
-      await _onBarcodeDetected(isbnRaw);
+    const isbnHint = /^(\d{13}|\d{9}[\dXx])$/.test(isbnRaw) && result.confidence === "high" ? isbnRaw : "";
+
+    if (!title && isbnHint) {
+      _setStatus("ISBN found on cover: " + isbnHint + " — looking up…", "busy");
+      await _onBarcodeDetected(isbnHint);
       return;
     }
 
@@ -927,8 +1015,13 @@ async function scanCoverPhoto(input) {
     _setStatus("Searching: " + [title, author].filter(Boolean).join(" · ") + "…", "busy");
 
     // Search local BookSharez DB and external catalogs in parallel (local first).
+    // An ISBN "read" from a front cover may be the AI's guess at an edition, so
+    // it only adds a first suggestion; the user still picks from the list.
     const titleLower = title.toLowerCase();
-    const [localRes, externalResults] = await Promise.all([
+    const [hinted, localRes, externalResults] = await Promise.all([
+      isbnHint
+        ? Promise.race([_fetchBookByISBN(isbnHint), new Promise((r) => setTimeout(r, 6000, null))]).catch(() => null)
+        : null,
       supabaseClient
         .from("books")
         .select("id, isbn, title, author, cover_url")
@@ -939,20 +1032,11 @@ async function scanCoverPhoto(input) {
       searchBooksAPI(query, { requireIsbn: false }).catch(() => []),
     ]);
 
-    const seenKeys = new Set();
-    const results = [];
-    for (const b of localRes) {
-      const k = (b.isbn || (b.title || "").toLowerCase()).trim();
-      if (seenKeys.has(k)) continue;
-      seenKeys.add(k);
-      results.push({ isbn: b.isbn || "", title: b.title, author: b.author || "", cover: b.cover_url || "" });
-    }
-    for (const b of externalResults) {
-      const k = (b.isbn || (b.title || "").toLowerCase()).trim();
-      if (seenKeys.has(k)) continue;
-      seenKeys.add(k);
-      results.push(b);
-    }
+    const catalogRows = hinted && _sameTitle(hinted.title, title) ? [hinted, ...localRes] : localRes;
+    const results = _uniqueBooks([
+      ...catalogRows.map((b) => ({ isbn: b.isbn || "", title: b.title, author: b.author || "", cover: b.cover_url || "" })),
+      ...externalResults,
+    ]);
 
     if (!results.length) {
       _setStatus("No matches found. You can enter the details manually below.", "error");
@@ -962,22 +1046,8 @@ async function scanCoverPhoto(input) {
 
     _setStatus("Select the correct book:");
     coverResultsDiv.style.display = "";
+    _renderCoverChoices(coverResultsDiv, results, title);
     coverResultsDiv.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    deps.renderBookSearchResults(results.slice(0, 5), coverResultsDiv, async (book) => {
-      coverResultsDiv.style.display = "none";
-      _setStatus("");
-      if (_scannerTarget === "sell") {
-        await closeBarcodeScanner();
-        deps.selectSellBook(book.isbn || "", book.title, book.author, book.cover);
-      } else if (_scannerTarget === "shelf") {
-        await closeBarcodeScanner();
-        deps.selectShelfBook(book.isbn || "", book.title, book.author, book.cover);
-      } else {
-        // Dashboard capture: land on the same found screen as a barcode scan
-        // (Have / Want / Add & List) — with or without an ISBN.
-        await _confirmCoverCandidate(book);
-      }
-    });
   } catch (e) {
     console.error("Cover scan failed:", e);
     const msg = e.message || "Couldn't read the cover. Enter details manually.";
