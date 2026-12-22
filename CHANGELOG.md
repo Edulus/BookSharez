@@ -1,5 +1,12 @@
 # Changelog
 
+## December 22, 2026
+
+- **Scanner: price barcodes no longer block the ISBN** ([js/scanner.js](js/scanner.js)), on browsers with native `BarcodeDetector` (mainly Android Chrome):
+  - Live camera keeps scanning after it sees a price/UPC barcode, instead of stopping until the scanner was reset. The hint no longer grabs focus while the camera is live.
+  - When several barcodes are detected at once (live or photo), the ISBN is chosen regardless of order.
+  - Added regression checks to [verify-batchscan.js](verify-batchscan.js).
+
 ## December 21, 2026
 
 - **Database:** applied [db/books_rls_harden.sql](db/books_rls_harden.sql) (asserted no client UPDATE/DELETE policies on `books` and added CHECK constraints; `node verify-rls-live.js` passed), [db/reports.sql](db/reports.sql) (`reports` table + INSERT-only RLS for content flagging), [db/notifications.sql](db/notifications.sql) (`notifications` table + `notify_want_match` trigger), [db/listing_photo_cleanup.sql](db/listing_photo_cleanup.sql) (owner DELETE policies on `listing_photos` and `storage.objects`), and [db/remove_seed_data.sql](db/remove_seed_data.sql) (removed demo seller and 6 fake seed listings while preserving seed books with real activity) in Supabase production. All pending SQL scripts are now applied.
