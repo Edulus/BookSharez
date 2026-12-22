@@ -15,9 +15,9 @@
 
 ---
 
-## 🟡 PENDING SUPABASE STEPS
+## ✅ PENDING SUPABASE STEPS (all applied as of December 22, 2026)
 
-- [ ] **19. Apply [db/books_language_drop_default.sql](db/books_language_drop_default.sql) and redeploy `isbn-lookup`** — drops `DEFAULT 'en'` on `books.language` so unknown languages store `NULL` instead of guessing English (does not alter existing rows). Redeploy [supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts) in **Supabase Dashboard → Edge Functions → `isbn-lookup`**.
+- [x] **19. Apply [db/books_language_drop_default.sql](db/books_language_drop_default.sql) and redeploy `isbn-lookup`** — drops `DEFAULT 'en'` on `books.language` so unknown languages store `NULL` instead of guessing English (does not alter existing rows). Redeploy [supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts) in **Supabase Dashboard → Edge Functions → `isbn-lookup`**. *(Applied and redeployed Dec 22.)*
 
 *(All six previously pending SQL scripts — `books_isbn_nullable.sql`, `books_rls_harden.sql`, `reports.sql`, `notifications.sql`, `listing_photo_cleanup.sql`, `remove_seed_data.sql` — were applied in Supabase production on Dec 20–21, 2026.)*
 
