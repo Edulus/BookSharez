@@ -389,7 +389,10 @@ Deno.serve(async (req) => {
     .eq("isbn", isbn13)
     .maybeSingle();
 
-  if (existing?.hc_enriched_at) {
+  const isPlaceholderTitle = (t: string | null | undefined) =>
+    /^ISBN:\s*[\dXx\s-]+$/i.test(String(t || "").trim());
+
+  if (existing?.hc_enriched_at && !isPlaceholderTitle(existing.title)) {
     const age = Date.now() - new Date(existing.hc_enriched_at).getTime();
     if (age < CACHE_MAX_AGE_MS) {
       return jsonResponse(payloadFromRow(existing, "cache"));
@@ -436,9 +439,15 @@ Deno.serve(async (req) => {
   };
 
   if (existing?.id) {
-    // Existing catalog row → update enrichment only; never overwrite the
-    // seller-facing title/author/cover. Backfill page_count only when missing.
+    // Existing catalog row → update enrichment only; never overwrite a real
+    // seller-facing title/author/cover. Repair placeholder "ISBN: ..." rows
+    // and backfill page_count only when missing.
     const updateCols: Record<string, unknown> = { ...enrichmentCols };
+    if (isPlaceholderTitle(existing.title) && enrichment.title) {
+      updateCols.title = enrichment.title;
+      if (enrichment.author) updateCols.author = enrichment.author;
+      if (enrichment.coverUrl) updateCols.cover_url = enrichment.coverUrl;
+    }
     if (!existing.page_count && enrichment.pageCount) {
       updateCols.page_count = enrichment.pageCount;
     }

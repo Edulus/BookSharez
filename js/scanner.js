@@ -10,7 +10,7 @@ import {
   lookupOpenLibrary,
   lookupGoogleBooks,
   searchBooksAPI,
-} from "./api-lookup.js";
+} from "./api-lookup.js?v=20261222j";
 import { escapeHTML } from "./dom-utils.js";
 import { FALLBACK_COVER } from "./book-render.js";
 import { showToast } from "./ui-feedback.js";
@@ -390,15 +390,26 @@ async function _onBarcodeDetected(isbn) {
   const book = await _fetchBookByISBN(isbn);
 
   if (!book) {
-    // Lookup failed — let the user add it manually with the ISBN pre-filled
-    _setStatus("Couldn't load book info. You can still add it manually.", "error");
-    _showBookFound({ isbn, title: "ISBN: " + isbn, author: "", cover_url: "" });
-    document.getElementById("scannerBookAuthor").textContent =
-      "Title unknown — tap below to add anyway";
+    // Lookup failed — never save a placeholder "ISBN: ..." row into `books`.
+    // Hand the user straight to the manual Add to Shelf form with the ISBN pre-filled.
+    if (deps.openManualShelfEntry) {
+      await closeBarcodeScanner();
+      showToast(`Couldn't find ISBN ${isbn} online — enter the details manually.`, "info");
+      deps.openManualShelfEntry({ isbn });
+      return;
+    }
+    _setStatus("Couldn't load book info for ISBN " + isbn + ". Enter details manually below.", "error");
+    document.getElementById("scannerManualEntry").style.display = "";
     return;
   }
 
   _showBookFound(book);
+}
+
+// Earlier failed lookups saved placeholder titles like "ISBN: 9780008275990".
+// Treat them as a miss everywhere so they never block a real lookup.
+function _isPlaceholderTitle(title) {
+  return /^ISBN:\s*[\dXx\s-]+$/i.test(String(title || "").trim());
 }
 
 // Manual ISBN entry inside the scanner modal (the fallback shown when a scan
@@ -425,20 +436,20 @@ async function _fetchBookByISBN(isbn) {
   const timeout = (ms) => new Promise((_, reject) =>
     setTimeout(() => reject(new Error("timeout")), ms));
 
-  // 1. Local Supabase catalog (instant if already in BookSharez DB)
+  // 1. Local Supabase catalog (instant if already in BookSharez DB; ignore placeholders)
   try {
     const { data } = await Promise.race([
       supabaseClient.from("books").select("id, isbn, title, author, cover_url")
         .eq("isbn", clean).maybeSingle(),
       timeout(4000),
     ]);
-    if (data) return data;
+    if (data && data.title && !_isPlaceholderTitle(data.title)) return data;
   } catch (e) { /* fall through */ }
 
   // 2. Server-side isbn-lookup Edge Function (uses server-side API keys + caches in DB)
   try {
     const edge = await lookupViaEdgeFunction(clean);
-    if (edge && edge.title) {
+    if (edge && edge.title && !_isPlaceholderTitle(edge.title)) {
       return { isbn: clean, title: edge.title, author: edge.author || "", cover_url: edge.cover || "" };
     }
   } catch (e) { /* fall through */ }
@@ -456,32 +467,26 @@ async function _fetchBookByISBN(isbn) {
           .eq("isbn", clean).maybeSingle(),
         timeout(4000),
       ]);
-      if (savedBook && savedBook.title) return savedBook;
+      if (savedBook && savedBook.title && !_isPlaceholderTitle(savedBook.title)) return savedBook;
     }
   } catch (e) { /* fall through to free browser sources */ }
 
-  // 4. Direct keyless Open Library ISBN endpoint (fast & reliable)
+  // 4. Direct keyless Open Library ISBN endpoint (no API key needed)
   try {
     const ol = await lookupOpenLibrary(clean);
-    if (ol && ol.title) {
+    if (ol && ol.title && !_isPlaceholderTitle(ol.title)) {
       return { isbn: clean, title: ol.title, author: ol.author || "", cover_url: ol.cover || "" };
     }
   } catch (e) { /* fall through */ }
 
-  // 5. Direct Google Books ISBN lookup
-  try {
-    const gb = await lookupGoogleBooks(clean);
-    if (gb && gb.title) {
-      return { isbn: clean, title: gb.title, author: gb.author || "", cover_url: gb.cover || "" };
-    }
-  } catch (e) { /* fall through */ }
-
-  // 6. General search fallback (Google Books -> Open Library search)
+  // 5. General search fallback (Open Library first; Google Books keyed via Edge Function above)
   try {
     const results = await Promise.race([searchBooksAPI(clean), timeout(8000)]);
     if (results && results.length > 0) {
       const b = results[0];
-      return { isbn: clean, title: b.title, author: b.author || "", cover_url: b.cover || "" };
+      if (b.title && !_isPlaceholderTitle(b.title)) {
+        return { isbn: clean, title: b.title, author: b.author || "", cover_url: b.cover || "" };
+      }
     }
   } catch (e) { /* ignore */ }
 
@@ -501,6 +506,11 @@ async function _addBookToShelf(book, shelfType, opts = {}) {
   // dialog per book; it aggregates failures into a single summary toast. The
   // single-capture path passes nothing → alerts exactly as before.
   const alertErr = (m) => { if (!opts.silent) showToast(m, "error"); };
+  if (!bookId && _isPlaceholderTitle(book.title)) {
+    alertErr("Please enter the book's title before adding it to your shelf.");
+    return null;
+  }
+
   const { data: { user } } = await supabaseClient.auth.getUser();
   if (!user) { alertErr("Please log in first."); return null; }
 

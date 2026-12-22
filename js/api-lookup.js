@@ -168,16 +168,21 @@ export async function searchOpenLibrary(query, { requireIsbn = true } = {}) {
   }).filter(Boolean);
 }
 
-// Public entry point used by all three call sites (hero search, shelf modal,
-// sell modal). Tries Google Books first; falls back to Open Library on quota
-// or any network error so there is always a result.
+// Public entry point used by hero search, shelf modal, sell modal, and scanner.
+// Uses Open Library first (free, no key, no daily quota) because keyless
+// browser Google Books returns HTTP 429 (daily quota 0). Keyed Google Books
+// runs server-side inside the `isbn-lookup` Edge Function.
 export async function searchBooksAPI(query, opts = {}) {
   try {
-    const results = await searchGoogleBooks(query, opts);
+    const results = await searchOpenLibrary(query, opts);
     if (results.length > 0) return results;
-    // Google Books returned OK but empty — still try Open Library.
   } catch (e) {
-    console.warn("Google Books unavailable, using Open Library:", e.message);
+    console.warn("Open Library search failed:", e.message);
   }
-  return searchOpenLibrary(query, opts);
+  try {
+    return await searchGoogleBooks(query, opts);
+  } catch (e) {
+    console.warn("Google Books fallback unavailable:", e.message);
+    return [];
+  }
 }

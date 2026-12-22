@@ -12,7 +12,7 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js";
+} from "./api-lookup.js?v=20261222j";
 import { escapeHTML } from "./dom-utils.js";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
@@ -31,7 +31,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261222i";
+} from "./scanner.js?v=20261222j";
 
 let isLoggedIn = false;
 let currentUser = null;

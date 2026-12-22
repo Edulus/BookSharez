@@ -150,9 +150,11 @@ async function lookupISBNdb(
 
 async function lookupGoogleBooks(isbn13: string): Promise<BookFields | null> {
   const apiKey = Deno.env.get("GOOGLE_BOOKS_API_KEY");
-  const url = apiKey
-    ? `https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn13}&key=${apiKey}`
-    : `https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn13}&country=US`;
+  if (!apiKey) {
+    console.warn("GOOGLE_BOOKS_API_KEY secret not set — skipping Google Books (keyless quota is 0)");
+    return null;
+  }
+  const url = `https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn13}&key=${apiKey}`;
 
   let res: Response;
   try {
@@ -226,7 +228,7 @@ Deno.serve(async (req) => {
     .eq("isbn", isbn13)
     .maybeSingle();
 
-  if (cached?.title) {
+  if (cached?.title && !/^ISBN:\s*[\dXx\s-]+$/i.test(cached.title.trim())) {
     return jsonResponse({
       found: true,
       source: "cache",
