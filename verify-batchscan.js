@@ -310,7 +310,8 @@ async function captureViaManualEntry(page, isbn) {
   // ── Cover choices: an AI-supplied ISBN never skips the list, and "Show more
   // covers" brings in every edition of the book ──
   const hobbit = { title: "The Hobbit", author: "J.R.R. Tolkien", isbn: "9780261102217", confidence: "high" };
-  await page.route("**/functions/v1/vision-extract*", (route) => json(route, { ok: true, data: hobbit }));
+  let coverVisionData = hobbit;
+  await page.route("**/functions/v1/vision-extract*", (route) => json(route, { ok: true, data: coverVisionData }));
   await page.route("**/functions/v1/isbn-lookup*", (route) =>
     json(route, { ok: true, found: true, book: { isbn: hobbit.isbn, title: "The Hobbit", author: hobbit.author, coverUrl: null } }));
   const TOVE_ISBN = "9789129000001";
@@ -350,6 +351,7 @@ async function captureViaManualEntry(page, isbn) {
   await scanHobbit();
   let list = await choices();
   check("cover with AI ISBN: shows choices instead of jumping to one book", list.length === 5 && !(await vis(page, "scannerStateFound")), "choices=" + list.length);
+  check("cover with no credits (old vision-extract): does not prefetch editions", editionCalls.length === 0, "editionCalls=" + editionCalls.length);
   const box = await moreButton.boundingBox();
   check("cover choices: Show more button is 44px tall", !!box && box.height >= 44, JSON.stringify(box));
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/choices1.png" });
@@ -382,6 +384,38 @@ async function captureViaManualEntry(page, isbn) {
   await page.waitForFunction(() => document.querySelectorAll("#scannerCoverResults > div").length > 5, null, { timeout: 5000 }).catch(() => {});
   list = await choices();
   check("Show more: still offers the other results when editions fail", list.length === 9 && !(await moreButton.isDisabled()), "choices=" + list.length);
+
+  // ── Cover credits: prefetch editions and put matching credited edition first ──
+  editionsDown = false;
+  editionCalls = [];
+  coverVisionData = { ...hobbit, credits: "ILLUSTRATED BY TOVÉ JÁNSSON" };
+  await page.evaluate(() => window.scannerReset());
+  await scanHobbit();
+  list = await choices();
+  check("cover credits: loads editions before showing list and puts credited edition first (case/accents/stop-words ignored)",
+    list.length === 5 && editionCalls.length === 2 && list[0].includes("Tove Jansson"),
+    `calls=${editionCalls.length} first=${JSON.stringify(list[0])}`);
+  await moreButton.click();
+  await page.waitForFunction(() => document.querySelectorAll("#scannerCoverResults > div").length > 5, null, { timeout: 5000 }).catch(() => {});
+  list = await choices();
+  check("cover credits: Show more reuses prefetched editions without re-fetching",
+    list.length === 15 && editionCalls.length === 2, `choices=${list.length} calls=${editionCalls.length}`);
+
+  editionsDown = true;
+  editionCalls = [];
+  coverVisionData = { ...hobbit, credits: "Illustrated by Tove Jansson" };
+  await page.evaluate(() => window.scannerReset());
+  await scanHobbit();
+  list = await choices();
+  check("cover credits + editions fail: falls back to normal list",
+    list.length === 5 && !list[0].includes("Tove Jansson") && (await txt(page, "scannerStatus")).includes("Select the correct book"),
+    `choices=${list.length} first=${JSON.stringify(list[0])}`);
+  await moreButton.click();
+  await page.waitForFunction(() => document.querySelectorAll("#scannerCoverResults > div").length > 5, null, { timeout: 5000 }).catch(() => {});
+  list = await choices();
+  check("cover credits + editions fail: Show more still offers remaining results",
+    list.length === 9 && !(await moreButton.isDisabled()), "choices=" + list.length);
+
   await page.unroute("https://openlibrary.org/**");
   await page.unroute("**/functions/v1/isbn-lookup*");
   await page.unroute("**/rest/v1/books*", noCatalogRows);

@@ -2,6 +2,11 @@
 
 ## December 22, 2026
 
+- **Cover credits prioritize matching editions** ([supabase/functions/vision-extract/index.ts](supabase/functions/vision-extract/index.ts), [js/scanner.js](js/scanner.js), [verify-vision-parse.js](verify-vision-parse.js), [verify-batchscan.js](verify-batchscan.js), [docs/VISION_OCR_FEATURE.md](docs/VISION_OCR_FEATURE.md)):
+  - Added a `credits` field (`string|null`) to `vision-extract` cover mode for non-author names printed on the cover (illustrator, translator, editor) and instructed the model to return `isbn` only when printed and readable in the photo (never from memory). Credits alone do not count as a successful read; barcode mode, shelf mode, retry, and logging are unchanged.
+  - When `credits` come back from a cover scan, the scanner prefetches Open Library editions (capped at 6 seconds) before showing the choices list and puts editions whose `detail` matches a credited surname first (ignoring case, accents, and role words such as "illustrated" and "by"). Falls back to the normal list on error/timeout, and behaves identically when no `credits` field is returned (including with older deployed copies of `vision-extract`).
+  - Added unit tests in [verify-vision-parse.js](verify-vision-parse.js) and browser tests in [verify-batchscan.js](verify-batchscan.js). Bumped cache-busters to `?v=20261222p`.
+  - **Manual step required after merge:** redeploy `vision-extract` in Supabase Dashboard → Edge Functions.
 - **Cover scans always offer choices, with more editions** ([js/scanner.js](js/scanner.js), [js/api-lookup.js](js/api-lookup.js), [js/main.js](js/main.js), [css/style.css](css/style.css)):
   - When the AI returned an ISBN from a front cover, the scanner jumped straight to that one book. The AI may be guessing the edition, so its ISBN is now only the first suggestion, and only when its title matches the cover. Barcode scans are unchanged.
   - **Show more covers** lists every Open Library edition of the book, ten at a time, each with its own cover, ISBN, year, publisher and credits (such as the illustrator). If none match, the last button opens manual entry. Covers in this list are bigger.
