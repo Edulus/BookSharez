@@ -32,6 +32,13 @@ async function installRoutes(page) {
           id: "entry-" + i, added_at: new Date().toISOString(),
           books: { id: "book-" + i, isbn: null, title, author: "Muriel Barbery", cover_url: "" },
         }))));
+  // Only the shelf's own-listings query; browse queries keep the empty default.
+  await page.route(/\/rest\/v1\/listings\?select=book_id(%2C|,)price&/, (route) =>
+    json(route, [
+      { book_id: "book-0", price: 7.5 },
+      { book_id: "book-3", price: 12 },
+      { book_id: "book-3", price: 9.25 },
+    ]));
   await page.route("**/books/v1/volumes*", (route) => json(route, { items: [] }));
   await page.route("**/openlibrary.org/**", (route) => json(route, { docs: [] }));
   await page.route("**/functions/v1/**", (route) => route.fulfill({ status: 404, body: "{}" }));
@@ -127,6 +134,17 @@ function check(name, cond, extra = "") {
       check(`${tag} ${tab}: Remove button is visible (not white on white)`,
         removeColor !== "missing" && removeColor !== "rgb(255, 255, 255)", removeColor);
     }
+
+    const sale = await page.evaluate(() => ["shelfHaveList", "shelfWantList"].map((id) =>
+      [...document.querySelectorAll(`#${id} .shelf-card`)].map((c) => ({
+        price: (c.querySelector(".shelf-sale-price") || {}).textContent || "",
+        canList: !!c.querySelector(".shelf-card-actions .btn-primary"),
+      }))));
+    check(`${tag} have shelf: listed books show their sale price`,
+      sale[0].map((s) => s.price).join("|") === "On sale for $7.50|||On sale from $9.25", JSON.stringify(sale[0]));
+    check(`${tag} have shelf: List for Sale only on unlisted books`,
+      sale[0].every((s) => s.canList === !s.price), JSON.stringify(sale[0]));
+    check(`${tag} want shelf: no sale price`, sale[1].length > 0 && sale[1].every((s) => !s.price));
 
     check(`${tag} no page errors`, errors.length === 0, errors.join(" | "));
     await page.close();

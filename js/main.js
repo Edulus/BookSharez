@@ -2998,8 +2998,10 @@ async function handleAddToShelf(e) {
 
 // Build one shelf tile (cover, title/author, management actions) for the Have /
 // Want shelves. Laid out in a horizontal .shelf-grid so a shelf reads like a row
-// of books, not a column of full-width cards. `isListed` only applies to "have".
-function _renderShelfTile(book, entryId, shelfType, isListed) {
+// of books, not a column of full-width cards. `salePrices` (the owner's active listing prices for this
+// book) only applies to "have"; empty means not for sale.
+function _renderShelfTile(book, entryId, shelfType, salePrices = []) {
+  const isListed = salePrices.length > 0;
   const card = document.createElement("div");
   card.className = "shelf-card";
 
@@ -3034,7 +3036,13 @@ function _renderShelfTile(book, entryId, shelfType, isListed) {
 
   const actions = document.createElement("div");
   actions.className = "shelf-card-actions";
+  // Several copies can be listed at different prices: show the lowest.
+  const lowest = Math.min(...salePrices);
+  const saleLabel = isListed
+    ? `On sale ${salePrices.some((p) => p !== lowest) ? "from" : "for"} $${lowest.toFixed(2)}`
+    : "";
   actions.innerHTML = `
+    ${isListed ? `<p class="shelf-sale-price">${saleLabel}</p>` : ""}
     ${shelfType === "have" && !isListed
       ? `<button class="btn btn-primary btn-small" onclick="listShelfItemForSale('${entryId}')">
            <i class="fas fa-tags"></i> List for Sale
@@ -3067,7 +3075,7 @@ async function loadShelfHave() {
       .order("added_at", { ascending: false }),
     supabaseClient
       .from("listings")
-      .select("book_id")
+      .select("book_id, price")
       .eq("user_id", user.id)
       .eq("status", "active"),
   ]);
@@ -3079,7 +3087,10 @@ async function loadShelfHave() {
   }
 
   myShelfHave = shelfRes.data || [];
-  const listedBookIds = new Set((listingsRes.data || []).map((l) => l.book_id));
+  const salePricesByBook = new Map();
+  (listingsRes.data || []).forEach((l) => {
+    salePricesByBook.set(l.book_id, [...(salePricesByBook.get(l.book_id) || []), Number(l.price)]);
+  });
 
   if (myShelfHave.length === 0) {
     container.innerHTML =
@@ -3093,8 +3104,7 @@ async function loadShelfHave() {
   grid.className = "shelf-grid";
   myShelfHave.forEach((entry) => {
     const book = entry.books || {};
-    const isListed = listedBookIds.has(book.id);
-    grid.appendChild(_renderShelfTile(book, entry.id, "have", isListed));
+    grid.appendChild(_renderShelfTile(book, entry.id, "have", salePricesByBook.get(book.id)));
   });
   container.appendChild(grid);
 }
@@ -3132,7 +3142,7 @@ async function loadShelfWant() {
   const grid = document.createElement("div");
   grid.className = "shelf-grid";
   myShelfWant.forEach((entry) => {
-    grid.appendChild(_renderShelfTile(entry.books || {}, entry.id, "want", false));
+    grid.appendChild(_renderShelfTile(entry.books || {}, entry.id, "want"));
   });
   container.appendChild(grid);
 }

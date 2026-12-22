@@ -1428,6 +1428,14 @@ footer {
   justify-content: center;
 }
 
+.shelf-sale-price {
+  margin: 0;
+  text-align: center;
+  color: #2e7d32;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
 /* Remove: the shared .btn-secondary is white-on-transparent (for the dark
    header) and invisible on the white card. */
 .shelf-card-actions .btn-secondary {
