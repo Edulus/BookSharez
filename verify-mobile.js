@@ -96,6 +96,19 @@ function check(name, cond, extra = "") {
     const iw = await page.evaluate(() => window.innerWidth);
     check(`${tag} layout viewport is device width (no zoom-out)`, Math.abs(iw - vp.w) <= 1, "innerWidth=" + iw);
 
+    // Secondary buttons: white text belongs only on the purple header.
+    const secondary = await page.evaluate(() => {
+      const isWhite = (c) => /^rgba?\(255, 255, 255/.test(c);
+      const faint = (b) => { const c = getComputedStyle(b); return isWhite(c.color) && (isWhite(c.backgroundColor) || c.backgroundColor === "rgba(0, 0, 0, 0)"); };
+      const all = [...document.querySelectorAll(".btn-secondary")];
+      return {
+        faint: all.filter((b) => !b.closest("header") && faint(b)).map((b) => b.textContent.trim()),
+        headerWhite: all.filter((b) => b.closest("header")).every((b) => isWhite(getComputedStyle(b).color)),
+      };
+    });
+    check(`${tag} secondary buttons visible outside the header`, secondary.faint.length === 0, secondary.faint.join(", "));
+    check(`${tag} header buttons still white`, secondary.headerWhite);
+
     // 2–4. the three loop screens
     const screens = [
       ["scanner", "barcodeScannerModal", () => window.openBookScanner()],
