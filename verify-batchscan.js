@@ -274,6 +274,39 @@ async function captureViaManualEntry(page, isbn) {
   check("§6.1: no catalog upsert/PATCH/DELETE from the client (append-only)",
     booksWriteViolations.length === 0, booksWriteViolations.join(" | "));
 
+  // ── Photo reader without native BarcodeDetector: real images, real decoder ──
+  const drawBarcodes = (codes) => page.evaluate((list) => {
+    const L = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"];
+    const PARITY = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"];
+    const flip = (b) => b.replace(/./g, (c) => 1 - c);
+    const ean13 = (c) => "101" +
+      [1, 2, 3, 4, 5, 6].map((i) => (PARITY[c[0]][i - 1] === "L" ? L[c[i]] : [...flip(L[c[i]])].reverse().join(""))).join("") +
+      "01010" + [7, 8, 9, 10, 11, 12].map((i) => flip(L[c[i]])).join("") + "101";
+    const canvas = document.createElement("canvas");
+    canvas.width = 500; canvas.height = 220 * list.length;
+    const g = canvas.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, canvas.width, canvas.height);
+    g.fillStyle = "#000";
+    list.forEach((code, n) => [...ean13(code)].forEach((bit, i) => { if (bit === "1") g.fillRect(100 + i * 3, 40 + n * 220, 3, 140); }));
+    return canvas.toDataURL("image/png").split(",")[1];
+  }, codes);
+  const scanPhoto = async (codes) => {
+    await page.setInputFiles("#scannerGalleryInput", { name: "back.png", mimeType: "image/png", buffer: Buffer.from(await drawBarcodes(codes), "base64") });
+    await page.waitForFunction(() => document.getElementById("scannerStateFound").style.display === "block" ||
+      /price barcode|Couldn't read/.test(document.getElementById("scannerStatus").textContent), null, { timeout: 15000 }).catch(() => {});
+    return txt(page, "scannerStatus");
+  };
+  await page.evaluate(() => { delete window.BarcodeDetector; window.openBookScanner(); });
+  let status = await scanPhoto(["9783161484100"]);
+  check("photo reader: decodes a real ISBN barcode", status.includes("9783161484100"), status);
+  await page.evaluate(() => window.scannerReset());
+  status = await scanPhoto(["1234567891019", "9783161484100"]);
+  check("photo reader: ISBN wins when a price barcode is in the photo", status.includes("9783161484100"), status);
+  await page.evaluate(() => window.scannerReset());
+  status = await scanPhoto(["1234567891019"]);
+  check("photo reader: price barcode alone asks for the ISBN", status.includes("price barcode"), status);
+  await page.evaluate(() => { document.activeElement.blur(); return window.closeBarcodeScanner(); });
+
   // ── Price barcode beside the ISBN (native BarcodeDetector, stubbed) ──
   // Runs after the metrics checks: these captures would change the counts.
   await page.evaluate(() => {

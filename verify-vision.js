@@ -277,19 +277,20 @@ async function run() {
   await page2.waitForTimeout(300);
   await page2.screenshot({ path: ss('06-scanner-p2-open') });
 
-  // Mock Quagga.decodeSingle (and disable BarcodeDetector) so scanFromPhoto
+  // Mock the photo barcode readers (and disable BarcodeDetector) so scanFromPhoto
   // hits the "no barcode" branch and sets _lastScanFile in module scope.
-  step('⏳', 'Calling scanFromPhoto() with mocked Quagga returning null (simulates real scan failure)...');
+  step('⏳', 'Calling scanFromPhoto() with mocked readers finding nothing (simulates real scan failure)...');
   await page2.evaluate(async (b64) => {
-    // Remove BarcodeDetector so the code falls through to Quagga
+    // Remove BarcodeDetector so the code falls through to the library readers
     if ('BarcodeDetector' in window) {
       delete window.BarcodeDetector;
     }
-    // Make Quagga immediately call back with null (no barcode found)
-    window.Quagga = window.Quagga || {};
-    window.Quagga.decodeSingle = (config, callback) => {
-      setTimeout(() => callback(null), 10);
+    // Make both library readers find no barcode
+    window.BarcodeDetectionAPI = {
+      BarcodeDetector: class { async detect() { return []; } },
+      prepareZXingModule() {},
     };
+    window.Quagga = { decodeSingle: (config, callback) => setTimeout(() => callback(null), 10) };
     const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
     const file = new File([bytes], 'barcode_fail.jpg', { type: 'image/jpeg' });
     const dt = new DataTransfer();

@@ -11,6 +11,7 @@
 - **Sale price on shelf cards** ([js/main.js](js/main.js)): a book you have listed shows **On sale for $x.xx** on the **I Have** shelf, or **On sale from $x.xx** (lowest price) when copies are listed at different prices.
 - **Secondary buttons visible on light pages** ([css/style.css](css/style.css)): `.btn-secondary` was white-on-transparent everywhere, hiding **View more**, **Back** (profile and members pages) and **Try AI barcode reader**. It now defaults to gray text with an outline; the white version applies only in the header (`.main-buttons`). [verify-mobile.js](verify-mobile.js) fails if a secondary button outside the header is white on white.
 - **Side margins on the profile and members pages** ([index.html](index.html)): an inline `padding` removed the container's 20px sides, so content touched the screen edge on phones. Guarded by [verify-mobile.js](verify-mobile.js).
+- **Stronger photo barcode reading** ([js/scanner.js](js/scanner.js)): photos now go through ZXing (`barcode-detector@3.2.6`, WebAssembly) before Quagga2, after the native `BarcodeDetector` where there is one. The readers are tried until one finds an ISBN. ZXing reads small barcodes Quagga2 misses, and several per photo, so the ISBN wins over a price code on iPhones too. Quagga2 stays because it reads blurry and 45° barcodes ZXing misses. The live camera is unchanged. [verify-batchscan.js](verify-batchscan.js) now decodes real barcode images.
 
 ## December 21, 2026
 
