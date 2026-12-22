@@ -12,7 +12,7 @@ import {
   lookupGoogleBooks,
   searchBooksAPI,
   fetchOpenLibraryEditions,
-} from "./api-lookup.js?v=20261222p";
+} from "./api-lookup.js?v=20261222q";
 import { escapeHTML } from "./dom-utils.js";
 import { FALLBACK_COVER } from "./book-render.js";
 import { showToast } from "./ui-feedback.js";
@@ -993,6 +993,7 @@ async function _prefetchEditionsForCredits(works, surnames, maxMs = 6000) {
       works.shift();
       offset = 0;
     }
+    if (matched.length) break; // found it: "Show more covers" loads the rest
   }
 
   matched.sort((a, b) => Boolean(b.cover) - Boolean(a.cover));

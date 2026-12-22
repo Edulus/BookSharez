@@ -414,7 +414,7 @@ from **heavier structural work**.
 2. **Finish splitting [../js/main.js](../js/main.js)** (~3,610 lines after adding `_showOnlyPage()`, logged-out cached enrichment, and removing dead `sellFromSearch()`) — continue one-module-per-session ES module extraction (e.g., `sell.js`, `shelf.js`, `profile.js`, `notifications.js`).
 3. **Tighten Edge Function CORS/rate limits** — restrict `Access-Control-Allow-Origin` to deployed origin + localhost and consider per-user rate limiting on `vision-extract`, `pricing`, and `book-enrichment` (currently only `isbn-lookup` has an in-memory gate for ISBNdb). *(Functions are intentionally kept self-contained without `_shared/` imports so they stay paste-deployable in the Supabase Dashboard.)*
 4. **Shelf-photo capture follow-ups** — add per-row *swap match* and *manual search* in the batch review checklist in [../js/scanner.js](../js/scanner.js).
-5. **Pre-launch infrastructure hardening** — daily automated backups (requires Supabase Pro; `keep-alive.yml` does not cover data loss). Note `buyBook()` remains a visual placeholder for Phase 1. Optional: custom Supabase auth domain (`auth.booksharez.com`, Pro plan) to replace `kkmxdemnbuyuxnrezxmn.supabase.co` on Google's consent screen.
+5. **Pre-launch infrastructure hardening** — daily automated backups (requires Supabase Pro; `keep-alive.yml` does not cover data loss). Optional: custom Supabase auth domain (`auth.booksharez.com`, Pro plan) to replace `kkmxdemnbuyuxnrezxmn.supabase.co` on Google's consent screen.
 
 ### Additional Work Shipped (December 20–21, 2026)
 

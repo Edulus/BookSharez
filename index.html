@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261222p" />
+    <link rel="stylesheet" href="css/style.css?v=20261222q" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -372,9 +372,9 @@
             <div class="detail-gallery" id="detailGallery"></div>
             <button
               class="btn btn-primary"
-              id="detailBuyBtn"
+              id="detailInterestBtn"
             >
-              <i class="fas fa-cart-plus"></i> Buy Now
+              <i class="fas fa-hand-paper"></i> I'm interested
             </button>
             <!-- shown on the single-listing view; onclick set by viewListing -->
             <button type="button" class="report-link" id="detailReportBtn" style="display: none">
@@ -889,6 +889,30 @@
       </div>
     </div>
 
+    <!-- "I'm interested" modal (db/listing_interest.sql) -->
+    <div id="interestModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="interestModalTitle">I'm interested</h3>
+          <span class="close" onclick="closeModal('interestModal')">&times;</span>
+        </div>
+        <div class="modal-body">
+          <form id="interestForm">
+            <div class="form-group">
+              <label for="interestMessage">How can the seller reach you?</label>
+              <textarea id="interestMessage" name="interestMessage" rows="4" maxlength="500" required
+                placeholder="For example: your email or phone number"></textarea>
+            </div>
+            <p class="interest-note">Only the seller sees this note. BookSharez doesn't take payments, so you arrange the sale between you.</p>
+            <p class="report-status" id="interestStatus" role="status"></p>
+            <button type="submit" class="btn btn-primary" id="interestSubmitBtn" style="width: 100%">
+              Send to the seller
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
     <!-- Barcode / Cover Scanner Modal -->
     <div id="barcodeScannerModal" class="modal">
       <div class="modal-content scanner-modal-content">
@@ -1035,6 +1059,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261222p"></script>
+    <script type="module" src="js/main.js?v=20261222q"></script>
   </body>
 </html>

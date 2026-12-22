@@ -124,13 +124,13 @@ async function run() {
   const haveBtnVis = await page.locator('#detailHaveBtn').isVisible();
   const wantBtnVis = await page.locator('#detailWantBtn').isVisible();
   const offersVis = await page.locator('#detailOffers').isVisible().catch(() => false);
-  const buyBtnVis = await page.locator('#detailBuyBtn').isVisible().catch(() => false);
+  const buyBtnVis = await page.locator('#detailInterestBtn').isVisible().catch(() => false);
   const affLinks = await page.locator('#detailAffiliates a').evaluateAll(as => as.map(a => ({ text: a.textContent.trim(), href: a.href })));
   step(detailVisible ? '✅' : '❌', `bookDetail visible: ${detailVisible}`);
   step(!modalVisible ? '✅' : '❌', `Add-to-Shelf MODAL visible (should be false): ${modalVisible}`);
   step(haveBtnVis && wantBtnVis && extActionsVis ? '✅' : '❌', `one-tap Have/Want buttons visible (have:${haveBtnVis} want:${wantBtnVis})`);
   step(!offersVis ? '✅' : '❌', `community offers hidden for external book: ${!offersVis}`);
-  step(!buyBtnVis ? '✅' : '❌', `single-listing Buy button hidden: ${!buyBtnVis}`);
+  step(!buyBtnVis ? '✅' : '❌', `single-listing interest button hidden: ${!buyBtnVis}`);
   step(affLinks.length === 2 ? '✅' : '❌', `affiliate links: ${JSON.stringify(affLinks)}`);
   const amazonOk = affLinks.some(l => /Amazon/i.test(l.text) && /amazon\.com/.test(l.href) && /9780222222222/.test(l.href));
   const abeOk = affLinks.some(l => /AbeBooks/i.test(l.text) && /abebooks\.com/.test(l.href) && /9780222222222/.test(l.href));
@@ -194,13 +194,13 @@ async function run() {
   const f4Price = await page.locator('#detailPrice').innerText();
   const f4OffersVis = await page.locator('#detailOffers').isVisible().catch(() => false);
   const f4ExtVis = await page.locator('#detailExternalActions').isVisible().catch(() => false);
-  const f4BuyVis = await page.locator('#detailBuyBtn').isVisible();
+  const f4BuyVis = await page.locator('#detailInterestBtn').isVisible();
   const f4Seller = await page.locator('#detailSeller').innerText().catch(() => '');
   const f4Cond = await page.locator('#detailCondition').innerText().catch(() => '');
   step(f4DetailVis ? '✅' : '❌', `single-listing page visible: ${f4DetailVis}`);
   step(/12\.50/.test(f4Price) ? '✅' : '❌', `listing price shown: "${f4Price}"`);
   step(!f4OffersVis && !f4ExtVis ? '✅' : '❌', `book-page sections hidden on listing view (offers:${f4OffersVis} ext:${f4ExtVis})`);
-  step(f4BuyVis ? '✅' : '❌', `Buy Now button restored: ${f4BuyVis}`);
+  step(f4BuyVis ? '✅' : '❌', `"I'm interested" button shown: ${f4BuyVis}`);
   step('🔍', `seller: "${f4Seller}", condition badge: "${f4Cond}"`);
 
   // Trust signals (§3.2) — waits for the async Promise.all fetch to resolve.
