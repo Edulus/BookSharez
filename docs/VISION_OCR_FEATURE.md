@@ -12,7 +12,7 @@
 Let a user list a book from a **photo** instead of a working barcode scan. Two entry points:
 
 - **A. Cover photo** — user takes/uploads a picture of the front cover. Vision model reads visible text (title, author). Result feeds the existing catalog lookup (Google Books by default; optional ISBNdb) to fetch canonical metadata.
-- **B. Barcode recovery** — user attempts a barcode scan; if the scan fails (`html5-qrcode` live camera or Quagga2 file path both return no result), the uploaded barcode image is sent to the vision model to recover the ISBN digits, which then routes to the existing ISBN lookup.
+- **B. Barcode recovery** — user attempts a barcode scan; if the scan fails (`html5-qrcode` live camera or ZXing/Quagga2 photo path both return no result), the uploaded barcode image is sent to the vision model to recover the ISBN digits, which then routes to the existing ISBN lookup.
 
 This is a **fallback path**, not a replacement for the working barcode scanner. The scanner remains the primary, fastest route.
 
@@ -100,7 +100,7 @@ On failure: `{ "ok": false, "error": "user-safe message" }` (never leak the API 
 User chooses listing method:
   ├── Scan barcode (PRIMARY)
   │     ├── live camera (html5-qrcode) → success → isbn-lookup
-  │     ├── photo upload (Quagga2)     → success → isbn-lookup
+  │     ├── photo upload (ZXing, then Quagga2) → success → isbn-lookup
   │     └── scan FAILS → offer "Read barcode from photo"
   │           → vision-extract (mode: barcode)
   │              ├── valid ISBN → isbn-lookup → auto-fill
@@ -155,4 +155,4 @@ Code-verified (in the repo, guarded by verify-vision.js):
 Runtime — confirm live in the Supabase project (cannot be verified from the repo):
 - [ ] `vision-extract` deployed via Supabase Dashboard, `GEMINI_API_KEY` set.
 - [ ] Cover mode returns valid JSON hint from a real cover photo.
-- [ ] Barcode mode recovers a correct ISBN from a photo where Quagga2/html5-qrcode failed.
+- [ ] Barcode mode recovers a correct ISBN from a photo where ZXing/Quagga2/html5-qrcode failed.

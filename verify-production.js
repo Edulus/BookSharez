@@ -65,10 +65,11 @@ const modalVis = (page, id) => page.evaluate((i) => { const el = document.getEle
   await page.waitForTimeout(1500);
   check("scanner modal opens", await modalVis(page, "barcodeScannerModal"));
   const scannerLibs = await page.evaluate(() => ({
+    zxing: typeof window.BarcodeDetectionAPI !== "undefined",
     quagga: typeof window.Quagga !== "undefined",
     html5qrcode: typeof window.Html5Qrcode !== "undefined",
   }));
-  check("quagga lazy-loaded on scanner open", scannerLibs.quagga, JSON.stringify(scannerLibs));
+  check("photo barcode readers lazy-loaded on scanner open", scannerLibs.zxing && scannerLibs.quagga, JSON.stringify(scannerLibs));
   check("all capture paths present (photo/live/cover/manual)", await page.evaluate(() =>
     !!document.getElementById("scannerPhotoInput") &&
     !!document.getElementById("btnLiveCamera") &&

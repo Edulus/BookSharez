@@ -96,7 +96,7 @@ function loopMetricsSummary() {
 let _scannerTarget = null;   // 'shelf' | 'sell' | 'dashboard'
 let _scannedBookData = null;
 let _shelfRows = [];         // multi-book shelf-photo review rows (batch capture)
-let _lastScanFile = null;    // File kept for AI barcode retry after Quagga/BarcodeDetector fails
+let _lastScanFile = null;    // File kept for AI barcode retry after the barcode readers fail
 let _lastCaptureLive = false; // true when the current capture came from live camera (batch mode restarts it)
 let _addedMsgTimer = null;
 
@@ -150,7 +150,14 @@ function openBarcodeScanner(target) {
 
 const SCANNER_SCRIPT_URLS = {
   html5qrcode: "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js",
+  zxing: "https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js",
   quagga: "https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js",
+};
+const BARCODE_FORMATS = ["ean_13", "ean_8", "code_128", "upc_a", "upc_e"];
+const ZXING_OVERRIDES = {
+  locateFile: (path, prefix) => path.endsWith(".wasm")
+    ? `https://cdn.jsdelivr.net/npm/zxing-wasm@${window.BarcodeDetectionAPI.ZXING_WASM_VERSION}/dist/reader/${path}`
+    : prefix + path,
 };
 const _scriptPromises = {};
 
@@ -183,6 +190,9 @@ function _openScannerModal() {
   // Warm barcode libraries in the background so browse-only visitors never pay their download cost.
   if (!("BarcodeDetector" in window)) {
     _loadExternalScript("html5qrcode", "Html5Qrcode").catch(() => {});
+    _loadZXing()
+      .then((api) => api.prepareZXingModule({ overrides: ZXING_OVERRIDES, fireImmediately: true }))
+      .catch(() => {});
   }
   _loadExternalScript("quagga", "Quagga").catch(() => {});
 }
@@ -237,7 +247,7 @@ async function _startLiveScanner() {
     if ("BarcodeDetector" in window) {
       // Native BarcodeDetector — hardware-accelerated, works great on Android Chrome
       const detector = new BarcodeDetector({
-        formats: ["ean_13", "ean_8", "code_128", "upc_a", "upc_e"],
+        formats: BARCODE_FORMATS,
       });
       statusEl.textContent = "Point the barcode at the camera";
       const stream = _scanStream;
@@ -330,10 +340,11 @@ function _isIsbnCode(code) {
 }
 
 // Books often carry a price/UPC barcode next to the ISBN one, and detectors
-// return them in no useful order: prefer the ISBN, else the first code seen.
+// return them in no useful order: prefer the ISBN, else the first code seen
+// (null when there are none).
 function _pickBarcode(barcodes) {
   const codes = barcodes.map((b) => b.rawValue);
-  return codes.find(_isIsbnCode) || codes[0];
+  return codes.find(_isIsbnCode) || codes[0] || null;
 }
 
 async function _onBarcodeDetected(isbn) {
@@ -673,57 +684,98 @@ async function scanFromPhoto(input) {
   statusEl.textContent = "Scanning photo…";
   await _stopLiveScanner();
 
-  // Native BarcodeDetector handles full-res photos perfectly
-  if ("BarcodeDetector" in window) {
-    try {
-      const bitmap = await createImageBitmap(file);
-      try {
-        const detector = new BarcodeDetector({
-          formats: ["ean_13", "ean_8", "code_128", "upc_a", "upc_e"],
-        });
-        const barcodes = await detector.detect(bitmap);
-        if (barcodes.length > 0) {
-          await _onBarcodeDetected(_pickBarcode(barcodes));
-          return;
-        }
-      } finally {
-        bitmap.close();
-      }
-    } catch (e) { console.warn("BarcodeDetector photo scan failed:", e); }
+  const code = await _readPhotoBarcode(file);
+  if (code) {
+    await _onBarcodeDetected(code);
+    return;
   }
+  statusEl.textContent = "Couldn't read barcode — try AI reader, scan the cover, or enter manually.";
+  document.getElementById("scannerVisionFallback").style.display = "";
+  input.value = "";
+  document.getElementById("scannerPhotoInput").value = "";
+  document.getElementById("scannerGalleryInput").value = "";
+}
 
-  // Quagga2 fallback — purpose-built for 1D barcodes from static images.
-  // html5-qrcode's bundled ZXing-js is kept only for the live camera path.
+// Try each reader until one finds an ISBN. They fail on different photos: ZXing
+// reads small barcodes Quagga2 misses, Quagga2 reads blurry and 45° ones ZXing
+// misses. Returns a non-ISBN code only if no reader found an ISBN, else null.
+async function _readPhotoBarcode(file) {
+  const readers = [_readWithZXing, _readWithQuagga];
+  if ("BarcodeDetector" in window) readers.unshift(_readWithNative);
+  let otherCode = null;
+  for (const read of readers) {
+    try {
+      const code = await read(file);
+      if (_isIsbnCode(code)) return code;
+      otherCode = otherCode || code;
+    } catch (e) {
+      console.warn("Barcode reader failed:", e);
+    }
+  }
+  return otherCode;
+}
+
+async function _readWithNative(file) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    return _pickBarcode(await new BarcodeDetector({ formats: BARCODE_FORMATS }).detect(bitmap));
+  } finally {
+    bitmap.close();
+  }
+}
+
+async function _readWithZXing(file) {
+  const { BarcodeDetector: ZXingDetector } = await _loadZXing();
+  const bitmap = await createImageBitmap(file);
+  try {
+    // No ean_8/upc_e: books don't use them and they misread background texture.
+    const detector = new ZXingDetector({ formats: ["ean_13", "upc_a", "code_128"] });
+    return _pickBarcode(await detector.detect(_capPixels(bitmap)));
+  } finally {
+    bitmap.close();
+  }
+}
+
+async function _readWithQuagga(file) {
+  await _loadExternalScript("quagga", "Quagga");
   const objUrl = URL.createObjectURL(file);
   try {
-    let isbn = null;
-    try {
-      await _loadExternalScript("quagga", "Quagga");
-      isbn = await new Promise((resolve) => {
-        Quagga.decodeSingle({
-          src: objUrl,
-          numOfWorkers: 0,
-          decoder: { readers: ["ean_reader", "ean_8_reader", "code_128_reader", "upc_reader"] },
-          locate: true,
-        }, (result) => {
-          resolve(result && result.codeResult ? result.codeResult.code : null);
-        });
+    return await new Promise((resolve) => {
+      Quagga.decodeSingle({
+        src: objUrl,
+        numOfWorkers: 0,
+        decoder: { readers: ["ean_reader", "ean_8_reader", "code_128_reader", "upc_reader"] },
+        locate: true,
+      }, (result) => {
+        resolve(result && result.codeResult ? result.codeResult.code : null);
       });
-    } catch (e) {
-      console.warn("Quagga2 unavailable:", e);
-    }
-    if (isbn) {
-      await _onBarcodeDetected(isbn);
-    } else {
-      statusEl.textContent = "Couldn't read barcode — try AI reader, scan the cover, or enter manually.";
-      document.getElementById("scannerVisionFallback").style.display = "";
-      input.value = "";
-      document.getElementById("scannerPhotoInput").value = "";
-      document.getElementById("scannerGalleryInput").value = "";
-    }
+    });
   } finally {
     URL.revokeObjectURL(objUrl);
   }
+}
+
+// ZXing (WebAssembly) behind the standard BarcodeDetector interface.
+async function _loadZXing() {
+  await _loadExternalScript("zxing", "BarcodeDetectionAPI");
+  const api = window.BarcodeDetectionAPI;
+  // Same CDN host as our other scripts. Repeat calls reuse the loaded module.
+  api.prepareZXingModule({ overrides: ZXING_OVERRIDES, fireImmediately: false });
+  return api;
+}
+
+// iOS Safari can't read back a canvas above ~16.7 megapixels, which newer
+// phone photos exceed. Shrink those; barcodes stay readable.
+function _capPixels(bitmap) {
+  const MAX_PIXELS = 12e6;
+  const pixels = bitmap.width * bitmap.height;
+  if (pixels <= MAX_PIXELS) return bitmap;
+  const scale = Math.sqrt(MAX_PIXELS / pixels);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.floor(bitmap.width * scale);
+  canvas.height = Math.floor(bitmap.height * scale);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
