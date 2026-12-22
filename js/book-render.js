@@ -33,7 +33,6 @@ let _actions = {
   browseBookById: () => {},
   viewExternalBook: () => {},
   searchByAuthor: () => {},
-  buyBook: () => {},
   haveBook: () => {},
   wantBook: () => {},
   openCoverLightbox: () => {},
@@ -291,10 +290,6 @@ function _renderFull(book, context) {
 
   const wantEl = document.getElementById("detailWantCount");
   if (wantEl) wantEl.textContent = "";
-
-  const buyBtn = document.getElementById("detailBuyBtn");
-  buyBtn.style.display = "inline-flex";
-  buyBtn.onclick = () => _actions.buyBook(context.myListingId, context.price, book.title);
 
   // Listing path: hide the book-page sections (community offers + Add to Shelf
   // + affiliates) and restore the discussion section (the book page hides it).

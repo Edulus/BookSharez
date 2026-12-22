@@ -2,6 +2,11 @@
 
 ## December 22, 2026
 
+- **"I'm interested" replaces the fake Buy Now** ([js/main.js](js/main.js), [js/book-render.js](js/book-render.js), [index.html](index.html), [css/style.css](css/style.css), [db/listing_interest.sql](db/listing_interest.sql)):
+  - Buy Now showed "Purchase successful! You will receive shipping information via email" while nothing was sold and the seller was never told.
+  - A logged-in buyer now leaves a note saying how to reach them. The seller sees it in Notifications. The button is hidden on your own listing and reads "Interest sent" afterwards. No payments.
+  - Only the buyer and that seller can read the note (row-level security). **Needs `db/listing_interest.sql` in Supabase;** until then the form says the note was not delivered.
+  - Rebuilt from [PR #9](https://github.com/Edulus/BookSharez/pull/9). Checked by [verify-notifications.js](verify-notifications.js). Bumped cache-busters to `?v=20261222p`.
 - **Cover scans always offer choices, with more editions** ([js/scanner.js](js/scanner.js), [js/api-lookup.js](js/api-lookup.js), [js/main.js](js/main.js), [css/style.css](css/style.css)):
   - When the AI returned an ISBN from a front cover, the scanner jumped straight to that one book. The AI may be guessing the edition, so its ISBN is now only the first suggestion, and only when its title matches the cover. Barcode scans are unchanged.
   - **Show more covers** lists every Open Library edition of the book, ten at a time, each with its own cover, ISBN, year, publisher and credits (such as the illustrator). If none match, the last button opens manual entry. Covers in this list are bigger.
