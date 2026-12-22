@@ -2,6 +2,11 @@
 
 ## December 22, 2026
 
+- **Hardened `vision-extract` response parsing & retry** ([supabase/functions/vision-extract/index.ts](supabase/functions/vision-extract/index.ts), [docs/VISION_OCR_FEATURE.md](docs/VISION_OCR_FEATURE.md), [verify-vision-parse.js](verify-vision-parse.js)):
+  - Added per-attempt diagnostic logging (`finishReason`, `parts` count, first 200 chars of raw text; never logs image or keys).
+  - Joined all non-thought text parts (`part.thought !== true`), unwrapped one-item JSON arrays (`[{...}]`), and normalized `cover`/`barcode` outputs to only their expected fields as strings or `null` (leaving `shelf` mode unchanged).
+  - Added a single retry within the existing 20-second total timeout budget when `cover`/`barcode` returns empty; if still empty, returns HTTP 200 `{ ok: true }` with `null` fields (never 502) so the app prompts cleanly without showing a service error.
+  - Added [verify-vision-parse.js](verify-vision-parse.js) (23 checks covering normal, array, multi-part/thought, fenced JSON, empty, malformed JSON, and shelf responses) and wired it into CI. Requires manual redeploy of `vision-extract` in Supabase Dashboard.
 - **Barcode lookup working on phones:** `isbn-lookup` and `book-enrichment` were redeployed in Supabase from `main` (`618d182`); `isbn-lookup` had been running a 6-month-old copy that returned the fake `"ISBN: ..."` title as a real book. Confirmed on a real phone with `9780008275990` and a few other books. Docs updated to match: [CLAUDE.md](CLAUDE.md), [docs/ISBN_LOOKUP_DESIGN.md](docs/ISBN_LOOKUP_DESIGN.md), [docs/SEARCH_SYSTEMS.md](docs/SEARCH_SYSTEMS.md), [docs/VISION_OCR_FEATURE.md](docs/VISION_OCR_FEATURE.md), [FOR_YOU_TO_DO.md](FOR_YOU_TO_DO.md).
 - **Placeholder ISBN repair & safe cleanup** ([js/api-lookup.js](js/api-lookup.js), [js/main.js](js/main.js), [js/scanner.js](js/scanner.js), [supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts), [db/clean_placeholder_isbns.sql](db/clean_placeholder_isbns.sql)):
   - Exported shared `isPlaceholderTitle()` from `js/api-lookup.js` (removed duplicate in `js/scanner.js`).
