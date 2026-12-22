@@ -13,9 +13,9 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261222r";
+} from "./api-lookup.js?v=20261222s";
 import { escapeHTML } from "./dom-utils.js";
-import { downloadShelfCsv } from "./shelf-export.js?v=20261222r";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261222s";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
@@ -33,7 +33,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261222r";
+} from "./scanner.js?v=20261222s";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -1542,6 +1542,13 @@ function clearAuthMessage(elId) {
 function goStartShelf() {
   if (isLoggedIn) showAddToShelfModal("have");
   else showSignup();
+}
+
+// Main call to action at the top of the homepage: straight to the camera.
+function goScanBooks() {
+  if (isLoggedIn) { openBookScanner(); return; }
+  showToast("Create a free account first, so your scans are saved.", "info");
+  showSignup();
 }
 
 function toggleUserMenu() {
@@ -3740,7 +3747,7 @@ Object.assign(window, {
   _openResetPasswordModal,
   downloadShelfCsv,
   // notifications / account menu
-  goStartShelf, toggleUserMenu, closeUserMenu, toggleNotificationsInMenu,
+  goStartShelf, goScanBooks, toggleUserMenu, closeUserMenu, toggleNotificationsInMenu,
   toggleNotifications, markAllNotificationsRead,
   // browse / search / detail
   searchBooks, showMoreSearchResults, applyControls, backToBrowse,
