@@ -159,6 +159,22 @@ function check(name, cond, extra = "") {
       sale[0].every((s) => s.canList === !s.price), JSON.stringify(sale[0]));
     check(`${tag} want shelf: no sale price`, sale[1].length > 0 && sale[1].every((s) => !s.price));
 
+    // 6. pages keep a side margin instead of touching the screen edge
+    for (const [hash, id] of [["#/profile/test-user-id", "profilePage"], ["#/members", "membersPage"]]) {
+      await page.evaluate((h) => { location.hash = h; }, hash);
+      await page.waitForFunction((i) => document.getElementById(i).style.display === "block", id, { timeout: 5000 }).catch(() => {});
+      const g = await page.evaluate((i) => {
+        const boxes = [...document.querySelector(`#${i} > .container`).children]
+          .map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0);
+        return {
+          left: Math.min(...boxes.map((r) => r.left)),
+          right: window.innerWidth - Math.max(...boxes.map((r) => r.right)),
+          pageWidth: document.documentElement.scrollWidth,
+        };
+      }, id);
+      check(`${tag} ${id}: side margins`, g.left >= 16 && g.right >= 16 && g.pageWidth <= vp.w + 1, JSON.stringify(g));
+    }
+
     check(`${tag} no page errors`, errors.length === 0, errors.join(" | "));
     await page.close();
   }
