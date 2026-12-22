@@ -84,6 +84,20 @@ Cheap books may not be worth listing, so set a minimum price.
 - Payments and shipping are Phase 3 in the current spec. This moves them
   forward, so it needs Edward's explicit go-ahead.
 
+**Sell only on eBay (Edward's idea, Dec 22, proposed)**
+
+BookSharez would stop taking buyers itself. A book for sale shows a
+**Buy on eBay** button that opens its eBay listing.
+
+- One place to buy means the same copy cannot be sold twice by our two sites.
+- Sync becomes mostly one-way: when eBay sells or ends a listing, BookSharez
+  marks the book not for sale. If the owner withdraws a book, the eBay listing
+  must still come down.
+- No checkout or card payments to build on BookSharez.
+- Cost: every sale pays eBay's fee, and buyers need eBay.
+- **Keep the current For Sale pages until eBay listings work.** Removing them
+  first would leave users with no way to sell.
+
 **Cheapest first test:** build the inventory CSV download, then have Edward sell
 a few books for two or three friends by hand. That tests demand, shipping
 habits and real profit before any automation.
@@ -94,7 +108,8 @@ habits and real profit before any automation.
 - `LIKE_NEW` is accepted as a condition. `5000` and `USED_VERY_GOOD` came up
   blank in the draft file. The API has its own condition list (below).
 - eBay requires **Author**, **Book Title** and **Language** for books. We have
-  title and author. Language comes from `books.language`; ask if it is missing.
+  title and author. `books.language` cannot be trusted: it is
+  saved as `en` when unknown. The seller must confirm the language.
 
 ## How it works
 
