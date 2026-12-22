@@ -25,7 +25,7 @@ export async function lookupViaEdgeFunction(isbn) {
     clearTimeout(timer);
   }
   if (error) throw new Error(`isbn-lookup function error: ${error.message}`);
-  if (!data.found) return null;
+  if (!data || !data.found) return null;
   const b = data.book;
   return { title: b.title || "", author: b.author || "", cover: b.coverUrl };
 }

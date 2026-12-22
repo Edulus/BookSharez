@@ -19,8 +19,8 @@
 // Then add the secret:
 //   Dashboard → Edge Functions → Secrets → GEMINI_API_KEY=<your key>
 //
-// Model: gemini-3.5-flash (GA May 2026, vision-capable). Change GEMINI_MODEL
-// below if you need a different version.
+// Model: gemini-3.5-flash-lite. Change GEMINI_MODEL below if you need a
+// different version.
 //
 // See docs/VISION_OCR_FEATURE.md for full spec and error-handling rules.
 
@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
 
   if (!mode || !ALLOWED_MODES.includes(mode)) {
     return jsonResponse(
-      { error: "mode must be 'cover' or 'barcode'" },
+      { error: "mode must be 'cover', 'barcode', or 'shelf'" },
       400
     );
   }
@@ -208,7 +208,7 @@ Deno.serve(async (req) => {
 
     return jsonResponse({ ok: true, mode, data: parsed });
   } catch (err) {
-    // AbortError = 10 s timeout; any other network failure lands here too.
+    // AbortError = 20 s timeout; any other network failure lands here too.
     console.error("vision-extract error:", err);
     return jsonResponse(
       {

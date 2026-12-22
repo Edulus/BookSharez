@@ -10,6 +10,16 @@
   - Updated `fetchBookEnrichment()` to read already-cached Hardcover columns directly from the public `books` table when logged out (eliminating `401` console errors from the JWT-gated Edge Function while still degrading to Open Library).
   - Removed unused `sellFromSearch()`, its `initBookRender` wiring, and a stale `loginBtn.onclick` comment.
   - Wrapped Hardcover `slug` in `encodeURIComponent(slug)` inside `renderHardcoverBuyLink()`. All checks and **Verify harnesses** CI green (`4ef5a87`).
+- **Mobile header & scanner flow updates:**
+  - Fixed mobile header avatar dropdown clipping (positioned `.user-menu-wrap` top-right at ≤768px and cleaned up conflicting 480px flex rules).
+  - Updated scanner buttons to **Scan Bar Code with Live Camera** and **Scan Book Cover** (`fa-camera`), added `accept="image/*"` + HEIC/phone photo downscaling (`max 1400px` JPEG q0.82), surfaced real Edge Function HTTP error messages in `#scannerStatus`, and temporarily hid **Scan a Shelf (many books)** until single-book scanning is finalized.
+  - Simplified the scanner confirmation screen (`#scannerStateFound`) to **Books I Have** only: **Yes, Add to Books I Have** / **No, Enter Manually** (opens `#addToShelfModal` prefilled) / **Cancel**.
+  - Upgraded `_fetchBookByISBN()` to a multi-tier lookup: local `books` → `isbn-lookup` Edge Function → **Hardcover via `book-enrichment`** (re-reading the saved `books` row) → Open Library → Google Books → `searchBooksAPI`. Fixed cached enrichment query column names to `hc_book_category` and `hc_series_pos`.
+  - Updated [supabase/functions/vision-extract/index.ts](supabase/functions/vision-extract/index.ts) to `gemini-3.5-flash-lite` with a 20s timeout (**redeploy in Supabase Dashboard** for live effect).
+- **Scanner & Edge Function review fixes:**
+  - Fixed a `ReferenceError` in `scanCoverPhoto()`'s `catch` block where undefined `alertErr(msg)` was called instead of `showToast(msg, "error")`.
+  - Added `try/finally { bitmap.close(); }` in `scanFromPhoto()` and `_compressAndEncode()` to prevent mobile GPU memory leaks.
+  - Normalized whitespace/hyphens at the top of `_onBarcodeDetected()`, added a null-guard in `lookupViaEdgeFunction()`, fixed duplicate step numbering in `_fetchBookByISBN()`, and synced stale comments/validation text in [js/scanner.js](js/scanner.js) and [supabase/functions/vision-extract/index.ts](supabase/functions/vision-extract/index.ts).
 
 ## December 20, 2026
 

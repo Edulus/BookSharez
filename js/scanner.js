@@ -289,9 +289,9 @@ async function _stopLiveScanner() {
   }
 }
 
-// Land a capture on the "book found" screen — the single destination for
-// every successful capture path (barcode, cover candidate, manual ISBN), so
-// all of them expose the same three choices: Have / Want / Add & List.
+// Land a capture on the "book found" confirmation screen — the single
+// destination for every successful capture path (barcode, cover candidate,
+// manual ISBN), exposing: Yes, Add to Books I Have / No, Enter Manually / Cancel.
 function _showBookFound(book) {
   _bumpLoopMetric("captures"); // metric: any capture path reaching this screen
   _scannedBookData = book;
@@ -326,6 +326,7 @@ async function _confirmCoverCandidate(book) {
 }
 
 async function _onBarcodeDetected(isbn) {
+  isbn = String(isbn || "").replace(/[\s-]/g, "");
   // Reject non-ISBN barcodes (UPC-A, store price codes, etc.)
   const isIsbn13 = /^97[89]\d{10}$/.test(isbn);
   const isIsbn10 = /^\d{9}[\dXx]$/.test(isbn);
@@ -441,7 +442,7 @@ async function _fetchBookByISBN(isbn) {
     }
   } catch (e) { /* fall through */ }
 
-  // 4. Direct Google Books ISBN lookup
+  // 5. Direct Google Books ISBN lookup
   try {
     const gb = await lookupGoogleBooks(clean);
     if (gb && gb.title) {
@@ -449,7 +450,7 @@ async function _fetchBookByISBN(isbn) {
     }
   } catch (e) { /* fall through */ }
 
-  // 5. General search fallback (Google Books -> Open Library search)
+  // 6. General search fallback (Google Books -> Open Library search)
   try {
     const results = await Promise.race([searchBooksAPI(clean), timeout(8000)]);
     if (results && results.length > 0) {
@@ -660,13 +661,17 @@ async function scanFromPhoto(input) {
   if ("BarcodeDetector" in window) {
     try {
       const bitmap = await createImageBitmap(file);
-      const detector = new BarcodeDetector({
-        formats: ["ean_13", "ean_8", "code_128", "upc_a", "upc_e"],
-      });
-      const barcodes = await detector.detect(bitmap);
-      if (barcodes.length > 0) {
-        await _onBarcodeDetected(barcodes[0].rawValue);
-        return;
+      try {
+        const detector = new BarcodeDetector({
+          formats: ["ean_13", "ean_8", "code_128", "upc_a", "upc_e"],
+        });
+        const barcodes = await detector.detect(bitmap);
+        if (barcodes.length > 0) {
+          await _onBarcodeDetected(barcodes[0].rawValue);
+          return;
+        }
+      } finally {
+        bitmap.close();
       }
     } catch (e) { console.warn("BarcodeDetector photo scan failed:", e); }
   }
@@ -734,15 +739,18 @@ async function _compressAndEncode(file) {
 
   // Phone photo (> 800 KB or HEIC/HEIF) — downscale to max 1400px & encode JPEG.
   const bitmap = await createImageBitmap(file);
-  const longest = Math.max(bitmap.width, bitmap.height) || 1;
-  const scale = longest > MAX_DIM ? MAX_DIM / longest : 1;
-  const w = Math.max(1, Math.round(bitmap.width * scale));
-  const h = Math.max(1, Math.round(bitmap.height * scale));
   const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  canvas.getContext("2d").drawImage(bitmap, 0, 0, w, h);
-  bitmap.close();
+  try {
+    const longest = Math.max(bitmap.width, bitmap.height) || 1;
+    const scale = longest > MAX_DIM ? MAX_DIM / longest : 1;
+    const w = Math.max(1, Math.round(bitmap.width * scale));
+    const h = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, w, h);
+  } finally {
+    bitmap.close();
+  }
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
@@ -814,7 +822,7 @@ async function retryWithVision() {
   }
 }
 
-// Called by the "Read Book Cover" file input. Sends the cover photo to
+// Called by the "Scan Book Cover" file input. Sends the cover photo to
 // vision-extract (cover mode), searches by the returned title/author,
 // and shows candidates for the user to confirm — never silently auto-fills.
 async function scanCoverPhoto(input) {
@@ -828,7 +836,7 @@ async function scanCoverPhoto(input) {
   statusEl.textContent = "Reading cover…";
   coverResultsDiv.style.display = "none";
   document.getElementById("scannerVisionFallback").style.display = "none";
-  // #scannerStatus sits above the Read Book Cover button; scroll it into view
+  // #scannerStatus sits above the Scan Book Cover button; scroll it into view
   // so phone users immediately see progress/errors instead of thinking nothing happened.
   statusEl.scrollIntoView({ behavior: "smooth", block: "center" });
 
@@ -916,7 +924,7 @@ async function scanCoverPhoto(input) {
     statusEl.textContent = msg;
     document.getElementById("scannerManualEntry").style.display = "";
     statusEl.scrollIntoView({ behavior: "smooth", block: "center" });
-    alertErr(msg);
+    showToast(msg, "error");
   } finally {
     input.value = "";
   }
