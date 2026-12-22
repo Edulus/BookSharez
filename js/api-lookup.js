@@ -190,13 +190,19 @@ export async function fetchOpenLibraryEditions(work, offset = 0) {
     const isbn10 = (e.isbn_10 || [])[0];
     const coverId = (e.covers || []).find((id) => id > 0);
     // "Illustrated by ..." tells apart editions whose titles are identical.
-    const credits = e.by_statement || (e.contributions || []).join(", ");
+    // Catalogers put it in any of these fields; don't show the same name twice.
+    const credits = [e.subtitle, e.by_statement, (e.contributions || []).join(", ")].filter(Boolean);
+    for (const c of e.contributors || []) {
+      if (c.name && !credits.join(" ").toLowerCase().includes(c.name.toLowerCase())) {
+        credits.push(c.role ? `${c.name} (${c.role})` : c.name);
+      }
+    }
     return {
       isbn: (e.isbn_13 || [])[0] || (isbn10 ? isbn10to13Client(isbn10) : null) || "",
       title: e.title,
       author: work.author,
       year: (String(e.publish_date || "").match(/\d{4}/) || [""])[0],
-      detail: [(e.publishers || [])[0], credits].filter(Boolean).join(" · "),
+      detail: [(e.publishers || [])[0], ...credits].filter(Boolean).join(" · "),
       cover: coverId ? `https://covers.openlibrary.org/b/id/${coverId}-M.jpg` : "",
     };
   });

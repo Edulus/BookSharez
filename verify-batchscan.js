@@ -416,6 +416,35 @@ async function captureViaManualEntry(page, isbn) {
   check("cover credits + editions fail: Show more still offers remaining results",
     list.length === 9 && !(await moreButton.isDisabled()), "choices=" + list.length);
 
+  // The real record: a special edition filed as its own book, which the plain
+  // title + author search does not return.
+  coverVisionData = { ...hobbit, isbn: null, credits: "Illustrated by Tove Jansson" };
+  const searches = [];
+  await page.route("https://openlibrary.org/**", (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/search.json") {
+      const q = url.searchParams.get("q");
+      searches.push(q);
+      const main = { key: "/works/OL1W", title: "The Hobbit", author_name: [hobbit.author], isbn: ["9780007458424"], cover_i: 1 };
+      const special = { key: "/works/OL45346371W", title: "The Hobbit", author_name: [hobbit.author, "Tove Jansson"], isbn: ["9780008843076"], cover_i: 15266208 };
+      return json(route, { docs: /jansson/i.test(q) ? [special] : [main] });
+    }
+    if (url.pathname === "/works/OL45346371W/editions.json") return json(route, { entries: [{
+      title: "The Hobbit", subtitle: "Illustrated by Tove Jansson", publishers: ["HarperCollins Publishers Limited"], publish_date: "2026",
+      isbn_13: ["9780008843076"], covers: [15266208], contributors: [{ role: "Illustrator", name: "Tove Jansson" }] }] });
+    return json(route, { entries: [{ title: "The Hobbit", publishers: ["Allen & Unwin"], publish_date: "1937", isbn_13: ["9780000000019"], contributors: [{ role: "Illustrator", name: "Alan Lee" }] }] });
+  });
+  await page.evaluate(() => window.scannerReset());
+  await scanHobbit();
+  list = await choices();
+  check("cover credits: finds a special edition filed as a separate book, and lists it first",
+    /2026/.test(list[0]) && list[0].includes("Illustrated by Tove Jansson") && list.filter((t) => t.includes("Tove Jansson")).length === 1 && list.length === 2,
+    JSON.stringify({ list, searches }));
+  check("editions: the same credit is not repeated", !list[0].includes("(Illustrator)"), list[0]);
+  await moreButton.click();
+  await page.waitForFunction(() => document.querySelectorAll("#scannerCoverResults > div").length > 2, null, { timeout: 5000 }).catch(() => {});
+  check("editions: contributors are read", (await choices()).some((t) => t.includes("Alan Lee (Illustrator)")), JSON.stringify(await choices()));
+
   await page.unroute("https://openlibrary.org/**");
   await page.unroute("**/functions/v1/isbn-lookup*");
   await page.unroute("**/rest/v1/books*", noCatalogRows);

@@ -12,7 +12,7 @@ import {
   lookupGoogleBooks,
   searchBooksAPI,
   fetchOpenLibraryEditions,
-} from "./api-lookup.js?v=20261222t";
+} from "./api-lookup.js?v=20261222u";
 import { escapeHTML } from "./dom-utils.js";
 import { FALLBACK_COVER } from "./book-render.js";
 import { showToast } from "./ui-feedback.js";
@@ -938,17 +938,26 @@ function _foldText(s) {
   return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-// Extract credited surnames (e.g. "Illustrated by Tove Jansson" -> ["jansson"]).
+// Extract credited names (e.g. "Illustrated by Tove Jansson" -> ["tove jansson"]).
 // Ignores case, accents, role words ("illustrated", "by", etc.) and initials.
-function _creditSurnames(credits) {
+function _creditNames(credits) {
   if (!credits) return [];
-  const surnames = [];
+  const names = [];
   for (const part of _foldText(credits).split(/[,;/&\n]|\b(?:and|with)\b/)) {
     const words = (part.match(/[\p{L}\p{N}]+/gu) || [])
       .filter((w) => w.length >= 2 && /^\p{L}+$/u.test(w) && !_CREDIT_STOP_WORDS.has(w));
-    if (words.length) surnames.push(words[words.length - 1]);
+    if (words.length) names.push(words.join(" "));
   }
-  return [...new Set(surnames)];
+  return [...new Set(names)];
+}
+
+// Special editions are often cataloged as a separate book from the main one,
+// so a plain title + author search never reaches them. Search with each
+// credited name too (two at most, to stay quick).
+async function _searchByCredits(title, names) {
+  const found = await Promise.all(names.slice(0, 2).map((name) =>
+    searchBooksAPI(title + " " + name, { requireIsbn: false }).catch(() => [])));
+  return found.flatMap((books) => books.filter((b) => _sameTitle(b.title, title)).slice(0, 2));
 }
 
 function _detailMatchesCredits(detail, surnames) {
@@ -1109,7 +1118,8 @@ async function scanCoverPhoto(input) {
     // An ISBN "read" from a front cover may be the AI's guess at an edition, so
     // it only adds a first suggestion; the user still picks from the list.
     const titleLower = title.toLowerCase();
-    const [hinted, localRes, externalResults] = await Promise.all([
+    const creditNames = _creditNames(credits);
+    const [hinted, localRes, externalResults, creditResults] = await Promise.all([
       isbnHint
         ? Promise.race([_fetchBookByISBN(isbnHint), new Promise((r) => setTimeout(r, 6000, null))]).catch(() => null)
         : null,
@@ -1121,11 +1131,13 @@ async function scanCoverPhoto(input) {
         .then((r) => (r.data || []).filter((b) => (b.title || "").toLowerCase().includes(titleLower)))
         .catch(() => []),
       searchBooksAPI(query, { requireIsbn: false }).catch(() => []),
+      _searchByCredits(title, creditNames),
     ]);
 
     const catalogRows = hinted && _sameTitle(hinted.title, title) ? [hinted, ...localRes] : localRes;
     const results = _uniqueBooks([
       ...catalogRows.map((b) => ({ isbn: b.isbn || "", title: b.title, author: b.author || "", cover: b.cover_url || "" })),
+      ...creditResults,
       ...externalResults,
     ]);
 
@@ -1136,7 +1148,7 @@ async function scanCoverPhoto(input) {
     }
 
     let prefetched = null;
-    const creditSurnames = _creditSurnames(credits);
+    const creditSurnames = creditNames.map((name) => name.split(" ").pop());
     if (creditSurnames.length) {
       const works = results.filter((b) => b.workKey && _sameTitle(b.title, title)).slice(0, 3);
       if (works.length) {
