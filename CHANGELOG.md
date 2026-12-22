@@ -2,6 +2,7 @@
 
 ## December 22, 2026
 
+- **Supabase brought up to date:** ran [db/books_language_drop_default.sql](db/books_language_drop_default.sql) and redeployed `isbn-lookup` and `vision-extract` from `main`. A cover scan of *The Hobbit* on a real phone (photographed from a computer screen) then found the right book. The original failing copy was not retested.
 - **Check real prices when selling** ([index.html](index.html), [js/main.js](js/main.js), [css/style.css](css/style.css)): the sell form has **eBay sold**, **AbeBooks** and **Amazon** buttons that open that store's results for the book, by ISBN or by title and author. Links only: nothing is read or stored, so no keys or API approval are needed. Store links on book pages now share the same `storeSearchUrls()`. The suggested price no longer claims to use market data; it is an AI estimate. Checked by [verify-mobile.js](verify-mobile.js). Bumped cache-busters to `?v=20261222n`.
 - **Stop guessing `"en"` for unknown book languages** ([supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts), [db/books_language_drop_default.sql](db/books_language_drop_default.sql), [db/schema.sql](db/schema.sql), [ToDo.md](ToDo.md)):
   - Changed both `language ?? "en"` fallbacks in `isbn-lookup` to `?? null` so unknown languages are stored as `NULL` instead of `"en"`.
