@@ -67,6 +67,25 @@ web research (Dec 22); check them again before launch.
 - The converted minimum is a starting point. If postage in Canada or the UK
   leaves the seller too little, raise the minimum there.
 
+**Postage by country (Gemini's web research, Dec 22)**
+
+One 400 g paperback. Mostly from third-party rate pages, so check official
+prices before launch.
+
+| Posted from | Within the country | To the US | Label we can send the owner |
+|---|---|---|---|
+| US | $4.39, tracked | n/a | Yes, EasyPost or Shippo |
+| UK | £2.40 untracked (up to 25 mm thick), about £2.40 to £2.62 tracked | £12.40 or more | Needs a Royal Mail business account or a broker |
+| Canada | CA$6.85 untracked (up to 20 mm thick), CA$10.91 or more tracked | CA$13.87 or more | Yes for parcels, not for the CA$6.85 rate |
+
+- **Proposed order: US-posted books first, UK next, Canada last.** Sell within
+  each country only; overseas postage costs more than most books.
+- eBay's own labels on ebay.com are reported to work only for parcels posted
+  in the US. Elsewhere, buy the label outside eBay and add the tracking number.
+- One eBay account can reportedly list books in several countries if each
+  item's location is accurate. Many different addresses may still look like
+  drop shipping to eBay.
+
 **Protecting the eBay rating**
 
 - Three strikes: late, wrong or badly described books. Third strike ends
