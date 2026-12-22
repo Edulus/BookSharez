@@ -22,7 +22,7 @@ CREATE TABLE books (
   publish_date DATE,
   cover_url TEXT,
   page_count INTEGER,
-  language VARCHAR(10) DEFAULT 'en',
+  language VARCHAR(10),
   created_at TIMESTAMP DEFAULT NOW(),
   updated_at TIMESTAMP DEFAULT NOW()
 );
