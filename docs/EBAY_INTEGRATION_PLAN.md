@@ -28,21 +28,30 @@ eBay. So BookSharez would be the only eBay seller:
 4. When one sells, BookSharez sends the user a shipping label. They pack and post.
 5. BookSharez keeps a commission and pays the user the rest.
 
-**Commission:** market average. 15 to 20% was suggested on the call; research
-the real average before setting it. The first idea, 5%, is 50 cents on a $10 book.
+**Commission (agreed with Edward, Dec 22)**
 
-**Example** (20%, $10 book, buyer pays $5 shipping, label costs $5):
+- **20% of what is left after eBay's fees and the postage label.**
+- **At least $2 per book.**
+- **Books under $10 are not listed.** They are not worth our time or the
+  seller's. The app should say so plainly instead of hiding them.
 
-| | |
-|---|---|
-| Buyer pays | $15.00 |
-| eBay fee, about 15.3% of $15 plus $0.40 | -$2.70 |
-| Shipping label | -$5.00 |
-| BookSharez, 20% of $10 | -$2.00 |
-| **User gets** | **$5.30** |
+Estimates for a book posted within the US, buyer paying $4.50 shipping:
 
-This leaves out sales tax effects, returns, refunds and the cost of paying users.
-Cheap books may not be worth listing, so set a minimum price.
+| Book price | eBay fee | Label | BookSharez keeps | User gets |
+|---|---|---|---|---|
+| $10 | $2.77 | $4.39 | $2.00 (minimum) | $5.34 |
+| $15 | $3.59 | $4.39 | $2.30 | $9.21 |
+| $20 | $4.41 | $4.39 | $3.14 | $12.56 |
+
+Assumes eBay's 15.3% plus $0.40, charged on price, shipping and about 7% sales
+tax, and a 1 lb USPS Media Mail label. Returns, refunds and the cost of paying
+users are not included. Fees, postage and commission norms come from Gemini's
+web research (Dec 22); check them again before launch.
+
+- Full-service eBay consignment sellers reportedly charge 30 to 50%, but they
+  store, pack and post. Our users do that, so 20% is fair.
+- **USPS is only for books posted from the US.** Canada and the UK need their own
+  postage figures, and may need a different minimum price.
 
 **Protecting the eBay rating**
 

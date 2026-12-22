@@ -77,8 +77,18 @@ live too (quick filter/sort behavior not yet explicitly retested).
 - [ ] **Edge Function CORS/rate limits** — restrict `Access-Control-Allow-Origin` to `edulus.github.io` + localhost and consider per-user rate limiting on `vision-extract`, `pricing`, and `book-enrichment`. *(Left self-contained — no `_shared/` import — so functions stay paste-deployable in the Supabase Dashboard.)*
 - [ ] **Shelf-photo capture follow-ups** — per-row *swap match* and *manual search* inside the batch review checklist in `js/scanner.js`.
 - [ ] **Pin CDN versions & add SRI hashes** — compute live SHA-384 hashes for Font Awesome, `@supabase/supabase-js@2`, `html5-qrcode`, `barcode-detector`, and `quagga2` (in `index.html` and `js/scanner.js`).
+<<<<<<< HEAD
 - [ ] **My Bookshelf CSV import/export** — user-initiated CSV import/export for Goodreads/StoryGraph/LibraryThing/BookWyrm portability (plan §12).
 - [ ] **eBay connection** — sellers send listings to eBay, with sales synced both ways to prevent double selling. Replaces the CSV export idea (Dec 22). Plan: [docs/EBAY_INTEGRATION_PLAN.md](docs/EBAY_INTEGRATION_PLAN.md).
+=======
+- [ ] **My Bookshelf CSV import** (export of **I Have** shipped Dec 22) — user-initiated CSV import for Goodreads/StoryGraph/LibraryThing/BookWyrm portability (plan §12).
+- [ ] **eBay export (CSV)** — after one successful manual test upload (skip AbeBooks: paid seller plan; standard shelf CSV is already listed above):
+  - Build from the actual template downloaded from Seller Hub, not from memory.
+  - List which required columns BookSharez cannot fill.
+  - Decide how photos will work (our signed URLs expire).
+  - Warn sellers to mark a book sold here if it sells on eBay.
+  - Escape cells that start with `=`, `+`, `-`, or `@` (spreadsheet formula risk).
+>>>>>>> origin/main
 - [ ] **Open Library fallback ratings (cards)** — detail-page Open Library fallback enrichment (`fetchOpenLibraryEnrichment` + `"View on Open Library"` link) shipped Dec 20; card-level fallback ratings when cached `hc_rating` is null remain optional (plan §12).
 - [ ] **Amazon Associates tag & future Creators API** — once enrolled in Amazon Associates, set `AMAZON_AFFILIATE_TAG` in `js/main.js`. Once driving 10+ qualifying sales/30 days, add an Edge Function for the Amazon Creators API (OAuth 2.0; PA-API 5.0 retired May 15, 2026). Revisit AbeBooks SWS partner access later (plan §13).
 
