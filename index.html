@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261222g" />
+    <link rel="stylesheet" href="css/style.css?v=20261222h" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -881,7 +881,7 @@
     <div id="barcodeScannerModal" class="modal">
       <div class="modal-content scanner-modal-content">
         <div class="modal-header">
-          <h3 id="scannerModalTitle"><i class="fas fa-camera"></i> Scan a Book</h3>
+          <h3 id="scannerModalTitle"><i class="fas fa-camera"></i> Scan Books to Add</h3>
           <span id="scannerSessionCount" class="scanner-session-count" style="display: none"></span>
           <span class="close" onclick="closeBarcodeScanner()">&times;</span>
         </div>
@@ -910,17 +910,12 @@
               <h4 id="scannerBarcodeHeading"><i class="fas fa-barcode"></i> Barcode</h4>
               <div class="scanner-photo-options">
                 <label class="scanner-photo-label scanner-photo-primary">
-                  <i class="fas fa-camera"></i> Take a Photo
+                  <i class="fas fa-camera"></i> Scan Barcode
                   <input type="file" id="scannerPhotoInput" accept="image/*" capture="environment"
                     onchange="scanFromPhoto(this)" class="scanner-file-input">
                 </label>
-                <label class="scanner-photo-label">
-                  <i class="fas fa-image"></i> Choose from Gallery
-                  <input type="file" id="scannerGalleryInput" accept="image/*"
-                    onchange="scanFromPhoto(this)" class="scanner-file-input">
-                </label>
                 <button type="button" class="btn-live-camera" id="btnLiveCamera" onclick="startLiveCamera()">
-                  <i class="fas fa-video"></i> Scan Bar Code with Live Camera
+                  <i class="fas fa-video"></i> Scan Barcode with Live Camera
                 </button>
               </div>
               <div id="barcodeScannerView" style="display:none"></div>
@@ -1028,6 +1023,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261222g"></script>
+    <script type="module" src="js/main.js?v=20261222h"></script>
   </body>
 </html>

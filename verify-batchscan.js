@@ -291,7 +291,7 @@ async function captureViaManualEntry(page, isbn) {
     return canvas.toDataURL("image/png").split(",")[1];
   }, codes);
   const scanPhoto = async (codes) => {
-    await page.setInputFiles("#scannerGalleryInput", { name: "back.png", mimeType: "image/png", buffer: Buffer.from(await drawBarcodes(codes), "base64") });
+    await page.setInputFiles("#scannerPhotoInput", { name: "back.png", mimeType: "image/png", buffer: Buffer.from(await drawBarcodes(codes), "base64") });
     await page.waitForFunction(() => document.getElementById("scannerStateFound").style.display === "block" ||
       /price barcode|Couldn't read/.test(document.getElementById("scannerStatus").textContent), null, { timeout: 15000 }).catch(() => {});
     return txt(page, "scannerStatus");
@@ -315,7 +315,7 @@ async function captureViaManualEntry(page, isbn) {
   await page.evaluate(() => window.openBookScanner());
   check("scanner has separate Cover and Barcode sections", await page.evaluate(() =>
     !!document.querySelector("#scannerCoverSection #scannerCoverInput") &&
-    ["scannerPhotoInput", "scannerGalleryInput", "btnLiveCamera"].every((id) => document.querySelector(`#scannerBarcodeSection #${id}`))));
+    ["scannerPhotoInput", "btnLiveCamera"].every((id) => document.querySelector(`#scannerBarcodeSection #${id}`))));
   check("status banner hidden until there is something to say", !(await vis(page, "scannerStatus")));
   await page.setInputFiles("#scannerCoverInput", { name: "cover3.jpg", mimeType: "image/jpeg", buffer: TINY_JPEG });
   await page.waitForSelector(".scanner-status-error", { timeout: 8000 }).catch(() => {});
@@ -363,7 +363,7 @@ async function captureViaManualEntry(page, isbn) {
   check("price barcode live: manual entry hidden for the next book", !(await vis(page, "scannerManualEntry")));
 
   await page.evaluate(() => { window.__frames = [["071831007995", "9780111111111"]]; });
-  await page.setInputFiles("#scannerGalleryInput", { name: "back.png", mimeType: "image/png", buffer: Buffer.from(
+  await page.setInputFiles("#scannerPhotoInput", { name: "back.png", mimeType: "image/png", buffer: Buffer.from(
     await page.evaluate(() => document.createElement("canvas").toDataURL("image/png").split(",")[1]), "base64") });
   await page.waitForFunction(() => document.getElementById("scannerStateFound").style.display === "block", null, { timeout: 5000 }).catch(() => {});
   check("two barcodes in one photo: ISBN wins over price code", await vis(page, "scannerStateFound"));

@@ -185,7 +185,6 @@ function _openScannerModal() {
   _resetCameraView();
   _updateSessionChip();
   document.getElementById("scannerPhotoInput").value = "";
-  document.getElementById("scannerGalleryInput").value = "";
   document.getElementById("barcodeScannerModal").style.display = "block";
   // Warm barcode libraries in the background so browse-only visitors never pay their download cost.
   if (!("BarcodeDetector" in window)) {
@@ -367,7 +366,6 @@ async function _onBarcodeDetected(isbn) {
     _setStatus("That’s a price barcode, not an ISBN — enter the ISBN below:", "error");
     document.getElementById("scannerManualISBN").focus();
     document.getElementById("scannerPhotoInput").value = "";
-    document.getElementById("scannerGalleryInput").value = "";
     return;
   }
 
@@ -649,7 +647,6 @@ async function scannerReset() {
   _resetCameraView();
   document.getElementById("scannerAddedMsg").style.display = "none";
   document.getElementById("scannerPhotoInput").value = "";
-  document.getElementById("scannerGalleryInput").value = "";
   document.getElementById("scannerCoverInput").value = "";
   document.getElementById("scannerShelfInput").value = "";
   document.getElementById("scannerVisionFallback").style.display = "none";
@@ -665,7 +662,6 @@ async function closeBarcodeScanner() {
   document.getElementById("scannerAddedMsg").style.display = "none";
   document.getElementById("barcodeScannerView").innerHTML = "";
   document.getElementById("scannerPhotoInput").value = "";
-  document.getElementById("scannerGalleryInput").value = "";
   document.getElementById("scannerCoverInput").value = "";
   document.getElementById("scannerShelfInput").value = "";
   document.getElementById("scannerVisionFallback").style.display = "none";
@@ -692,7 +688,6 @@ async function scanFromPhoto(input) {
   document.getElementById("scannerVisionFallback").style.display = "";
   input.value = "";
   document.getElementById("scannerPhotoInput").value = "";
-  document.getElementById("scannerGalleryInput").value = "";
 }
 
 // Try each reader until one finds an ISBN. They fail on different photos: ZXing
