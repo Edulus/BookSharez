@@ -97,14 +97,26 @@ header {
   box-shadow: 0 5px 15px rgba(238, 90, 36, 0.3);
 }
 
+/* Default is for light pages; the purple header gets its own white version. */
 .btn-secondary {
+  background: #fff;
+  color: #444;
+  border: 1px solid #d0d5dd;
+}
+
+.btn-secondary:hover {
+  background: #f5f6fa;
+  border-color: #b4bcc8;
+}
+
+.main-buttons .btn-secondary {
   background: rgba(255, 255, 255, 0.2);
   color: white;
   border: 2px solid rgba(255, 255, 255, 0.3);
   backdrop-filter: blur(10px);
 }
 
-.btn-secondary:hover {
+.main-buttons .btn-secondary:hover {
   background: rgba(255, 255, 255, 0.3);
   border-color: rgba(255, 255, 255, 0.5);
   transform: translateY(-2px);
@@ -1266,8 +1278,7 @@ footer {
   flex: 1;
 }
 
-/* The shared .btn-secondary is white-on-transparent (for the dark header), which
-   is invisible on the white modal — give the Look up button a visible color. */
+/* Look up button: solid, so it stands out beside the ISBN input. */
 .isbn-row .btn {
   background: #667eea;
   color: #fff;
@@ -1280,9 +1291,8 @@ footer {
   background: #5568d3;
 }
 
-/* My Shelf action buttons: .btn-secondary is white-on-transparent (for the dark
-   header) and invisible on the white listing cards — give Edit / Mark sold a
-   visible outlined style, distinct from the solid Delete button. */
+/* My Shelf action buttons: Edit / Mark sold get a purple outline, distinct from
+   the solid Delete button. */
 .listing-actions .btn-secondary {
   background: #fff;
   color: #667eea;
@@ -1434,19 +1444,6 @@ footer {
   color: #2e7d32;
   font-size: 0.85rem;
   font-weight: 700;
-}
-
-/* Remove: the shared .btn-secondary is white-on-transparent (for the dark
-   header) and invisible on the white card. */
-.shelf-card-actions .btn-secondary {
-  background: #fff;
-  color: #555;
-  border: 1px solid #d0d5dd;
-}
-
-.shelf-card-actions .btn-secondary:hover {
-  background: #f5f6fa;
-  border-color: #b4bcc8;
 }
 
 /* ── Book detail enrichment (Hardcover) ─────────────────────────────────────── */
@@ -2079,8 +2076,7 @@ footer {
 .detail-shelf-actions .btn {
   min-height: 44px;
 }
-/* .btn-secondary is white-outline (built for the purple header) —
-   restyle it for the white page so "I want this" is actually visible. */
+/* "I want this": purple outline. */
 .detail-shelf-actions .btn-secondary {
   background: white;
   color: #667eea;
