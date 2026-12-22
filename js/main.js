@@ -13,9 +13,9 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261222o";
+} from "./api-lookup.js?v=20261222p";
 import { escapeHTML } from "./dom-utils.js";
-import { downloadShelfCsv } from "./shelf-export.js?v=20261222o";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261222p";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
@@ -33,7 +33,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261222o";
+} from "./scanner.js?v=20261222p";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -86,7 +86,6 @@ initBookRender({
   browseBookById: (id, title) => browseBookById(id, title),
   viewExternalBook: (book) => viewExternalBook(book),
   searchByAuthor: (author) => searchByAuthor(author),
-  buyBook: (id, price, title) => buyBook(id, price, title),
   haveBook: (book, context) => haveBookFromCard(book, context),
   wantBook: (book, context) => wantBookFromCard(book, context),
   openCoverLightbox: (src, title) => openCoverLightbox(src, title),
@@ -262,6 +261,10 @@ function setupEventListeners() {
   document
     .getElementById("reportForm")
     .addEventListener("submit", handleSubmitReport);
+
+  document
+    .getElementById("interestForm")
+    .addEventListener("submit", handleSubmitInterest);
 
   // Password reset form (§6.5)
   document
@@ -765,7 +768,7 @@ function _renderBookPage(book, offers) {
   document.getElementById("detailSellerTrust").textContent = "";
   document.getElementById("detailWantCount").textContent = "";
   document.getElementById("detailGallery").innerHTML = "";
-  document.getElementById("detailBuyBtn").style.display = "none";
+  document.getElementById("detailInterestBtn").style.display = "none";
   document.getElementById("detailReportBtn").style.display = "none";
   document.getElementById("detailDiscussion").style.display = "none";
 
@@ -1612,7 +1615,7 @@ async function loadNotifications() {
   }
   if (!data || !data.length) {
     list.innerHTML =
-      '<p class="notif-empty">Nothing yet — when someone lists a book from your Want shelf, you\'ll see it here.</p>';
+      '<p class="notif-empty">Nothing yet. You\'ll see it here when someone lists a book you want, or is interested in one you\'re selling.</p>';
     return;
   }
   list.innerHTML = "";
@@ -1628,8 +1631,12 @@ function _renderNotifItem(n) {
     const price = Number.isFinite(+p.price) ? ` for $${Number(p.price).toFixed(2)}` : "";
     const seller = p.seller_username ? ` by ${escapeHTML(p.seller_username)}` : "";
     text = `<strong>${escapeHTML(p.title || "A book you want")}</strong> was just listed${price}${seller} — it's on your Want shelf.`;
+  } else if (n.type === "interested") {
+    const who = p.buyer_username ? escapeHTML(p.buyer_username) : "Someone";
+    const quote = p.message ? `<span class="notif-quote">${escapeHTML(p.message)}</span>` : "";
+    text = `<strong>${who}</strong> is interested in <strong>${escapeHTML(p.title || "your listing")}</strong>.${quote}`;
   } else {
-    // Future types (interested/follow/mention/…) get renderers as they ship.
+    // Future types (follow/mention/…) get renderers as they ship.
     text = escapeHTML(p.title || "New activity");
   }
   item.innerHTML = `<p>${text}</p><span class="notif-time">${_relativeTime(n.created_at)}</span>`;
@@ -2271,7 +2278,7 @@ async function viewListing(listingId) {
     document.getElementById("discussionPosts").innerHTML = "";
     document.getElementById("discussionForm").style.display = "none";
     document.getElementById("discussionAuthPrompt").style.display = "none";
-    document.getElementById("detailBuyBtn").style.display = "none";
+    document.getElementById("detailInterestBtn").style.display = "none";
     document.getElementById("detailReportBtn").style.display = "none";
     return;
   }
@@ -2299,6 +2306,8 @@ async function viewListing(listingId) {
   } else {
     reportBtn.style.display = "none";
   }
+
+  _setupInterestButton({ id: data.id, sellerId: data.user_id, title: data.books?.title });
 
   // Hardcover enrichment (non-blocking; fills in below the ISBN line).
   runBookEnrichment(data.books?.isbn, data.id, data.books?.title, data.books?.author);
@@ -2540,12 +2549,91 @@ function backToBrowse() {
   currentDetailId = null;
 }
 
-async function buyBook(listingId, price, title) {
-  if (!isLoggedIn) { showToast("Please login first to buy books", "info"); showLogin(); return; }
-  const priceLabel = Number.isFinite(+price) ? ` for $${Number(price).toFixed(2)}` : "";
-  if (await confirmAction(`Are you sure you want to buy "${title || "this book"}"${priceLabel}?`, { title: "Confirm purchase", confirmText: "Buy Now" })) {
-    showToast("Purchase successful! You will receive shipping information via email.", "success", 5000);
+// ---------------------------------------------------------------------------
+// "I'm interested" (db/listing_interest.sql)
+// ---------------------------------------------------------------------------
+// The buyer leaves a note saying how to reach them; a SECURITY DEFINER trigger
+// turns it into an 'interested' notification for the seller. No payments: the
+// two people arrange the sale themselves.
+
+let _interestListing = null; // { id, sellerId, title }
+
+// Set up the button on the single-listing page: hidden on your own listing,
+// "Interest sent" if this buyer has already written to the seller.
+function _setupInterestButton(listing) {
+  const btn = document.getElementById("detailInterestBtn");
+  btn.style.display = currentUserId === listing.sellerId ? "none" : "inline-flex";
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fas fa-hand-paper"></i> I\'m interested';
+  btn.onclick = () => _openInterestModal(listing);
+  if (!currentUserId || currentUserId === listing.sellerId) return;
+  supabaseClient
+    .from("listing_interests")
+    .select("id")
+    .eq("listing_id", listing.id)
+    .eq("buyer_id", currentUserId)
+    .limit(1)
+    .then(({ data }) => { if (data && data.length) _showInterestSent(listing.id); });
+}
+
+function _openInterestModal(listing) {
+  if (!isLoggedIn) {
+    showToast("Please log in first, so the seller knows who is interested.", "info");
+    showLogin();
+    return;
   }
+  // The page may have been opened before logging in.
+  if (listing.sellerId === currentUserId) {
+    showToast("This is your own listing.", "info");
+    return;
+  }
+  _interestListing = listing;
+  document.getElementById("interestModalTitle").textContent =
+    listing.title ? `I'm interested in "${listing.title}"` : "I'm interested";
+  document.getElementById("interestMessage").value = "";
+  document.getElementById("interestStatus").textContent = "";
+  document.getElementById("interestModal").style.display = "block";
+}
+
+async function handleSubmitInterest(e) {
+  e.preventDefault();
+  const listing = _interestListing;
+  if (!listing) return;
+  const statusEl = document.getElementById("interestStatus");
+  const submitBtn = document.getElementById("interestSubmitBtn");
+  const message = document.getElementById("interestMessage").value.trim();
+  if (!message) {
+    statusEl.textContent = "Tell the seller how to reach you first.";
+    return;
+  }
+  statusEl.textContent = "Sending…";
+  submitBtn.disabled = true;
+  const { error } = await supabaseClient.from("listing_interests").insert({
+    listing_id: listing.id,
+    buyer_id: currentUserId,
+    message,
+  });
+  submitBtn.disabled = false;
+
+  if (error && error.code !== "23505") { // 23505: already sent
+    console.error("Couldn't send interest:", error);
+    statusEl.textContent = error.code === "42501"
+      ? "This book is no longer for sale."
+      : "Couldn't send this. Your note was not delivered. Please try again later.";
+    return;
+  }
+  closeModal("interestModal");
+  _showInterestSent(listing.id);
+  showToast(error
+    ? "You already sent this seller a note about this book."
+    : "Sent. The seller can see your note and contact you.", error ? "info" : "success", 5000);
+}
+
+function _showInterestSent(listingId) {
+  if (currentDetailId !== listingId) return; // another book is on screen now
+  const btn = document.getElementById("detailInterestBtn");
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-check"></i> Interest sent';
 }
 
 // Shared helper: resolve book_id (via ensureBook if external) and upsert into shelf_entries.
@@ -3659,7 +3747,7 @@ Object.assign(window, {
   viewListing, browseBookById, browseBook, viewProfile, backFromProfile,
   showMembers, backFromMembers, showCommunityShelfPage, showSellingPage, backFromCommunityShelf,
   searchByAuthor, searchByGenre, viewExternalBook,
-  buyBook, haveBookFromCard, wantBookFromCard, submitDiscussionPost, deleteDiscussionPost, toggleFollow,
+  haveBookFromCard, wantBookFromCard, submitDiscussionPost, deleteDiscussionPost, toggleFollow,
   reportDiscussionPost,
   // sell / shelf
   lookupISBN, suggestPrice, checkStorePrices, showAddToShelfModal, searchShelfBooks,

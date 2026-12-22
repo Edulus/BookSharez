@@ -1930,6 +1930,26 @@ footer {
   margin: 0 0 0.75rem;
 }
 
+.interest-note {
+  font-size: 0.85rem;
+  color: #666;
+  margin: 0 0 0.5rem;
+}
+
+#detailInterestBtn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+/* A buyer's note to the seller, inside a notification */
+.notif-quote {
+  display: block;
+  margin-top: 0.25rem;
+  color: #444;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .discussion-report {
   background: none;
   border: none;
