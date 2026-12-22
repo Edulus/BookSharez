@@ -342,11 +342,23 @@ async function captureViaManualEntry(page, isbn) {
   });
   const choices = () => page.evaluate(() => [...document.querySelectorAll("#scannerCoverResults > div")].map((d) => d.innerText));
   const moreButton = page.locator(".scanner-more-covers");
-  const scanHobbit = async () => {
+  const scanHobbit = async (input = "#scannerCoverInput") => {
     await page.evaluate(() => window.openBookScanner());
-    await page.setInputFiles("#scannerCoverInput", { name: "hobbit.jpg", mimeType: "image/jpeg", buffer: TINY_JPEG });
+    await page.setInputFiles(input, { name: "hobbit.jpg", mimeType: "image/jpeg", buffer: TINY_JPEG });
     await moreButton.waitFor({ timeout: 9000 });
   };
+
+  const titles = await page.evaluate(() => {
+    const title = () => document.getElementById("scannerModalTitle").textContent;
+    window.openBarcodeScanner("sell"); const sell = title();
+    window.openBookScanner(); return [sell, title()];
+  });
+  check("scanner title says what it adds to", titles.join() === "Scan a Book to Sell,Add Books to Shelf", titles.join());
+  await scanHobbit("#scannerCoverUpload");
+  check("upload: a saved cover picture gives the same list of choices", (await choices()).length > 0);
+  check("upload: opens saved photos; the scan button opens the camera", await page.evaluate(() =>
+    !document.getElementById("scannerCoverUpload").hasAttribute("capture") && document.getElementById("scannerCoverInput").hasAttribute("capture")));
+  await page.evaluate(() => window.scannerReset());
 
   await scanHobbit();
   let list = await choices();

@@ -12,7 +12,7 @@ import {
   lookupGoogleBooks,
   searchBooksAPI,
   fetchOpenLibraryEditions,
-} from "./api-lookup.js?v=20261222u";
+} from "./api-lookup.js?v=20261222v";
 import { escapeHTML } from "./dom-utils.js";
 import { FALLBACK_COVER } from "./book-render.js";
 import { showToast } from "./ui-feedback.js";
@@ -181,6 +181,8 @@ function _loadExternalScript(key, globalName) {
 }
 
 function _openScannerModal() {
+  document.getElementById("scannerModalTitle").textContent =
+    _scannerTarget === "sell" ? "Scan a Book to Sell" : "Add Books to Shelf";
   _loopTimerStart();
   _scannedBookData = null;
   _showScannerState("scanning");

@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261222u" />
+    <link rel="stylesheet" href="css/style.css?v=20261222v" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -930,7 +930,7 @@
     <div id="barcodeScannerModal" class="modal">
       <div class="modal-content scanner-modal-content">
         <div class="modal-header">
-          <h3 id="scannerModalTitle"><i class="fas fa-camera"></i> Scan Books to Add</h3>
+          <h3><i class="fas fa-camera"></i> <span id="scannerModalTitle">Add Books to Shelf</span></h3>
           <span id="scannerSessionCount" class="scanner-session-count" style="display: none"></span>
           <span class="close" onclick="closeBarcodeScanner()">&times;</span>
         </div>
@@ -945,12 +945,21 @@
             <section class="scanner-section" id="scannerCoverSection" aria-labelledby="scannerCoverHeading">
               <h4 id="scannerCoverHeading"><i class="fas fa-book"></i> Cover</h4>
               <!-- Vision OCR; also the way in for books without a barcode -->
-              <label class="scanner-photo-label scanner-photo-primary">
-                <i class="fas fa-camera"></i> Scan Book Cover
-                <input type="file" id="scannerCoverInput"
-                  accept="image/*" capture="environment"
-                  onchange="scanCoverPhoto(this)" class="scanner-file-input">
-              </label>
+              <div class="scanner-photo-options">
+                <label class="scanner-photo-label scanner-photo-primary">
+                  <i class="fas fa-camera"></i> Scan Book Cover
+                  <input type="file" id="scannerCoverInput"
+                    accept="image/*" capture="environment"
+                    onchange="scanCoverPhoto(this)" class="scanner-file-input">
+                </label>
+                <!-- No capture attribute: opens saved photos, not the camera.
+                     Clearing on click lets the same picture be chosen again. -->
+                <label class="btn-live-camera">
+                  <i class="fas fa-upload"></i> Upload Book Cover
+                  <input type="file" id="scannerCoverUpload" accept="image/*"
+                    onclick="this.value = ''" onchange="scanCoverPhoto(this)" class="scanner-file-input">
+                </label>
+              </div>
               <!-- Candidate list shown after a cover vision read -->
               <div id="scannerCoverResults" class="scanner-cover-results" style="display:none"></div>
             </section>
@@ -1072,6 +1081,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261222u"></script>
+    <script type="module" src="js/main.js?v=20261222v"></script>
   </body>
 </html>
