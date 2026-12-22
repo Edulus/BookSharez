@@ -2,6 +2,7 @@
 
 ## December 22, 2026
 
+- **Fixed: adding a scanned book crashed** ([js/scanner.js](js/scanner.js)): the placeholder check read `bookId` before it was declared, so every scanner add threw. `verify-batchscan.js` and `verify-shelfscan.js` catch this.
 - **Scanner: price barcodes no longer block the ISBN** ([js/scanner.js](js/scanner.js)), on browsers with native `BarcodeDetector` (mainly Android Chrome):
   - Live camera keeps scanning after it sees a price/UPC barcode, instead of stopping until the scanner was reset. The hint no longer grabs focus while the camera is live.
   - When several barcodes are detected at once (live or photo), the ISBN is chosen regardless of order.

@@ -506,7 +506,7 @@ async function _addBookToShelf(book, shelfType, opts = {}) {
   // dialog per book; it aggregates failures into a single summary toast. The
   // single-capture path passes nothing → alerts exactly as before.
   const alertErr = (m) => { if (!opts.silent) showToast(m, "error"); };
-  if (!bookId && _isPlaceholderTitle(book.title)) {
+  if (!book.id && _isPlaceholderTitle(book.title)) {
     alertErr("Please enter the book's title before adding it to your shelf.");
     return null;
   }
