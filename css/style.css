@@ -2568,7 +2568,7 @@ footer {
   margin-bottom: 0.9rem;
 }
 
-.dashboard-content .shelf-panel-header h3 {
+#shelf-have-tab .shelf-panel-header h3 {
   margin-bottom: 0;
 }
 
