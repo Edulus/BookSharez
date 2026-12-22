@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261222r" />
+    <link rel="stylesheet" href="css/style.css?v=20261222s" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -169,8 +169,11 @@
             </div>
 
             <div class="hero-center">
-              <h1>Find Your Next Great Read</h1>
-              <p>Buy and sell used books in our trusted marketplace</p>
+              <h1>Turn Your Bookshelf into a Digital List</h1>
+              <p>Point your phone at a cover or barcode, and we fill in the title, author, and ISBN. Download your list as a spreadsheet anytime.</p>
+              <button type="button" class="btn btn-primary hero-scan-btn" onclick="goScanBooks()">
+                <i class="fas fa-camera"></i> Scan Your Books
+              </button>
               <div class="search-bar">
                 <input
                   type="text"
@@ -1065,6 +1068,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261222r"></script>
+    <script type="module" src="js/main.js?v=20261222s"></script>
   </body>
 </html>

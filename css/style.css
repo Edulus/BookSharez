@@ -173,6 +173,12 @@ header {
   opacity: 0.9;
 }
 
+.hero-scan-btn {
+  min-height: 48px;
+  margin-bottom: 1rem;
+  font-size: 1.05rem;
+}
+
 .search-bar {
   display: flex;
   max-width: 560px;
