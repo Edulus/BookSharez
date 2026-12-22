@@ -155,6 +155,9 @@ The initial launch targets a single college campus, where textbook demand is hig
 - **Affiliate commissions** — Revenue from partner retailer links when community inventory doesn't have what the buyer needs.
 - **Premium features** — Enhanced seller tools, advanced analytics, priority placement.
 - **SHAREZ credit system** — A platform currency that incentivizes trading and community participation.
+  - **How it would work (Edward, Dec 22, 2026):** a member selling to another member can choose shares instead of money, then spend them on other members' books. A share buys more than its cash value, which keeps the value inside BookSharez.
+  - **Timing:** optional and long-term (Phase 4+), only if there is an active community to trade with.
+  - **Before building:** it needs member-to-member selling on BookSharez, which conflicts with the proposed eBay-only selling. Get advice on tax and the rules for stored credit.
 
 ---
 
