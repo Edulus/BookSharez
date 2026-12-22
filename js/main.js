@@ -7,12 +7,13 @@
 // attached to window at the bottom of this file — see the export block.
 import { initRouter, setRoute, applyInitialRoute } from "./router.js";
 import {
+  isPlaceholderTitle,
   lookupViaEdgeFunction,
   lookupOpenLibrary,
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261222j";
+} from "./api-lookup.js?v=20261222l";
 import { escapeHTML } from "./dom-utils.js";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
@@ -31,7 +32,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261222k";
+} from "./scanner.js?v=20261222l";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -2022,11 +2023,25 @@ async function handleSellBook(e) {
 async function ensureBook({ isbn, title, author, coverUrl }) {
   const { data: existing, error: selErr } = await supabaseClient
     .from("books")
-    .select("id")
+    .select("id, title")
     .eq("isbn", isbn)
     .maybeSingle();
   if (selErr) throw selErr;
-  if (existing) return existing.id;
+  if (existing) {
+    // Browser cannot UPDATE books (§6.1 append-only). If an older failed lookup
+    // left a placeholder "ISBN: ..." title and we now have a real title (from
+    // Open Library or manual entry), ask isbn-lookup to repair it server-side.
+    if (isPlaceholderTitle(existing.title) && title && !isPlaceholderTitle(title)) {
+      try {
+        await supabaseClient.functions.invoke("isbn-lookup", {
+          body: { isbn, title, author: author || null, coverUrl: coverUrl || null },
+        });
+      } catch (e) {
+        console.warn("Could not repair placeholder book row:", e);
+      }
+    }
+    return existing.id;
+  }
 
   const { data: created, error: insErr } = await supabaseClient
     .from("books")

@@ -368,6 +368,72 @@ async function captureViaManualEntry(page, isbn) {
   await page.waitForFunction(() => document.getElementById("scannerStateFound").style.display === "block", null, { timeout: 5000 }).catch(() => {});
   check("two barcodes in one photo: ISBN wins over price code", await vis(page, "scannerStateFound"));
 
+  // ── Failed ISBN lookup: must NOT show or save a fake "ISBN: ..." title ──
+  const PLACEHOLDER_ISBN = "9780999999999";
+  const MISSING_ISBN = "9780000000002";
+  const isbnRepairCalls = [];
+  const placeholderBookPosts = [];
+  await page.route("**/rest/v1/books*", async (route) => {
+    const req = route.request();
+    const url = req.url();
+    if (req.method() === "POST" && /"title"\s*:\s*"ISBN:/i.test(req.postData() || "")) {
+      placeholderBookPosts.push(req.postData());
+    }
+    if (url.includes("isbn=eq." + MISSING_ISBN)) {
+      return json(route, isSingle(route) ? null : []);
+    }
+    if (url.includes("isbn=eq." + PLACEHOLDER_ISBN)) {
+      const row = { id: "book-placeholder-id", isbn: PLACEHOLDER_ISBN, title: "ISBN: " + PLACEHOLDER_ISBN, author: "", cover_url: null };
+      return json(route, isSingle(route) ? row : [row]);
+    }
+    return route.fallback();
+  });
+  await page.route("**/functions/v1/isbn-lookup*", async (route) => {
+    const body = JSON.parse(route.request().postData() || "{}");
+    if (body.isbn === MISSING_ISBN) return json(route, { found: false });
+    if (body.isbn === PLACEHOLDER_ISBN) {
+      isbnRepairCalls.push(body);
+      return json(route, {
+        found: true, source: "manual_repair",
+        book: { isbn: PLACEHOLDER_ISBN, title: body.title || "Real Recovered Book", author: body.author || null, coverUrl: null },
+      });
+    }
+    return route.fallback();
+  });
+  await page.route("**/functions/v1/book-enrichment*", async (route) => {
+    const body = JSON.parse(route.request().postData() || "{}");
+    if (body.isbn === MISSING_ISBN) return json(route, { enriched: false });
+    return route.fallback();
+  });
+  await page.route("https://openlibrary.org/**", (route) => json(route, {}));
+  await page.route("https://www.googleapis.com/**", (route) => json(route, { totalItems: 0 }));
+
+  await page.evaluate(() => window.openBookScanner());
+  await page.evaluate((isbn) => {
+    document.getElementById("scannerManualEntry").style.display = "";
+    document.getElementById("scannerManualISBN").value = isbn;
+    return window.scannerManualLookup();
+  }, MISSING_ISBN);
+  await page.waitForFunction(() => document.getElementById("addToShelfModal").style.display === "block", null, { timeout: 10000 }).catch(() => {});
+  check("failed lookup: opens manual Add to Shelf modal (no fake ISBN card)",
+    await modalVis(page, "addToShelfModal") && !(await vis(page, "scannerStateFound")));
+  check("failed lookup: pre-fills ISBN and leaves title empty", await page.evaluate((isbn) =>
+    document.getElementById("shelfISBN").value === isbn &&
+    document.getElementById("shelfTitle").value === "", MISSING_ISBN));
+  check("failed lookup: never POSTs a placeholder 'ISBN: ...' row", placeholderBookPosts.length === 0, placeholderBookPosts.join(" | "));
+
+  // ── Existing placeholder row: manual save triggers server-side repair via isbn-lookup ──
+  await page.evaluate((isbn) => {
+    document.getElementById("shelfISBN").value = isbn;
+    document.getElementById("shelfTitle").value = "Real Recovered Book";
+    document.getElementById("shelfAuthor").value = "Real Author";
+  }, PLACEHOLDER_ISBN);
+  await page.click('#addToShelfForm button[type="submit"]');
+  await page.waitForFunction(() => document.getElementById("addToShelfModal").style.display !== "block", null, { timeout: 8000 }).catch(() => {});
+  check("placeholder row repair: ensureBook invokes isbn-lookup with real title",
+    isbnRepairCalls.some((c) => c.isbn === PLACEHOLDER_ISBN && c.title === "Real Recovered Book" && c.author === "Real Author"),
+    JSON.stringify(isbnRepairCalls));
+
   check("no page errors", errors.length === 0, errors.join(" | "));
   await browser.close();
   console.log(failures === 0 ? "\nALL BATCH-CAPTURE CHECKS PASSED" : `\n${failures} FAILURES`);
