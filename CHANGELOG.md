@@ -2,6 +2,12 @@
 
 ## December 22, 2026
 
+- **Placeholder ISBN repair & safe cleanup** ([js/api-lookup.js](js/api-lookup.js), [js/main.js](js/main.js), [js/scanner.js](js/scanner.js), [supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts), [db/clean_placeholder_isbns.sql](db/clean_placeholder_isbns.sql)):
+  - Exported shared `isPlaceholderTitle()` from `js/api-lookup.js` (removed duplicate in `js/scanner.js`).
+  - Updated `ensureBook()` to select `id, title` and invoke `isbn-lookup` server-side when an existing row has a placeholder `"ISBN: ..."` title and the caller provides a real title (keeping `books` append-only for clients).
+  - Added keyless Open Library lookup to `isbn-lookup` (after ISBNdb and keyed Google Books) plus a validated placeholder-only manual repair fallback that never overwrites a real title.
+  - Rewrote [db/clean_placeholder_isbns.sql](db/clean_placeholder_isbns.sql) to check all three tables referencing `books(id)` (`listings`, `shelf_entries`, `discussion_posts`), prefer in-place `UPDATE` over `DELETE`, and clarify that clearing `hc_enriched_at` only retries Hardcover.
+  - Added failed-lookup and placeholder-repair regression tests to [verify-batchscan.js](verify-batchscan.js). Bumped cache-busters to `?v=20261222l`.
 - **Fixed: adding a scanned book crashed** ([js/scanner.js](js/scanner.js)): the placeholder check read `bookId` before it was declared, so every scanner add threw. `verify-batchscan.js` and `verify-shelfscan.js` catch this.
 - **Scanner: price barcodes no longer block the ISBN** ([js/scanner.js](js/scanner.js)), on browsers with native `BarcodeDetector` (mainly Android Chrome):
   - Live camera keeps scanning after it sees a price/UPC barcode, instead of stopping until the scanner was reset. The hint no longer grabs focus while the camera is live.

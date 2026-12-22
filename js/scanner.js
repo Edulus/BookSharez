@@ -6,11 +6,12 @@
 // loaders, sell-modal pre-fill, search-result picker) is injected by main.js
 // via initScanner(deps) — never imported back (same pattern as book-render).
 import {
+  isPlaceholderTitle,
   lookupViaEdgeFunction,
   lookupOpenLibrary,
   lookupGoogleBooks,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261222j";
+} from "./api-lookup.js?v=20261222l";
 import { escapeHTML } from "./dom-utils.js";
 import { FALLBACK_COVER } from "./book-render.js";
 import { showToast } from "./ui-feedback.js";
@@ -406,12 +407,6 @@ async function _onBarcodeDetected(isbn) {
   _showBookFound(book);
 }
 
-// Earlier failed lookups saved placeholder titles like "ISBN: 9780008275990".
-// Treat them as a miss everywhere so they never block a real lookup.
-function _isPlaceholderTitle(title) {
-  return /^ISBN:\s*[\dXx\s-]+$/i.test(String(title || "").trim());
-}
-
 // Manual ISBN entry inside the scanner modal (the fallback shown when a scan
 // fails). Routes through the same path as a successful barcode scan.
 // Was referenced by index.html but never defined until July 4 — the "Look up"
@@ -443,13 +438,13 @@ async function _fetchBookByISBN(isbn) {
         .eq("isbn", clean).maybeSingle(),
       timeout(4000),
     ]);
-    if (data && data.title && !_isPlaceholderTitle(data.title)) return data;
+    if (data && data.title && !isPlaceholderTitle(data.title)) return data;
   } catch (e) { /* fall through */ }
 
   // 2. Server-side isbn-lookup Edge Function (uses server-side API keys + caches in DB)
   try {
     const edge = await lookupViaEdgeFunction(clean);
-    if (edge && edge.title && !_isPlaceholderTitle(edge.title)) {
+    if (edge && edge.title && !isPlaceholderTitle(edge.title)) {
       return { isbn: clean, title: edge.title, author: edge.author || "", cover_url: edge.cover || "" };
     }
   } catch (e) { /* fall through */ }
@@ -467,14 +462,14 @@ async function _fetchBookByISBN(isbn) {
           .eq("isbn", clean).maybeSingle(),
         timeout(4000),
       ]);
-      if (savedBook && savedBook.title && !_isPlaceholderTitle(savedBook.title)) return savedBook;
+      if (savedBook && savedBook.title && !isPlaceholderTitle(savedBook.title)) return savedBook;
     }
   } catch (e) { /* fall through to free browser sources */ }
 
   // 4. Direct keyless Open Library ISBN endpoint (no API key needed)
   try {
     const ol = await lookupOpenLibrary(clean);
-    if (ol && ol.title && !_isPlaceholderTitle(ol.title)) {
+    if (ol && ol.title && !isPlaceholderTitle(ol.title)) {
       return { isbn: clean, title: ol.title, author: ol.author || "", cover_url: ol.cover || "" };
     }
   } catch (e) { /* fall through */ }
@@ -484,7 +479,7 @@ async function _fetchBookByISBN(isbn) {
     const results = await Promise.race([searchBooksAPI(clean), timeout(8000)]);
     if (results && results.length > 0) {
       const b = results[0];
-      if (b.title && !_isPlaceholderTitle(b.title)) {
+      if (b.title && !isPlaceholderTitle(b.title)) {
         return { isbn: clean, title: b.title, author: b.author || "", cover_url: b.cover || "" };
       }
     }
@@ -506,7 +501,7 @@ async function _addBookToShelf(book, shelfType, opts = {}) {
   // dialog per book; it aggregates failures into a single summary toast. The
   // single-capture path passes nothing → alerts exactly as before.
   const alertErr = (m) => { if (!opts.silent) showToast(m, "error"); };
-  if (!book.id && _isPlaceholderTitle(book.title)) {
+  if (!book.id && isPlaceholderTitle(book.title)) {
     alertErr("Please enter the book's title before adding it to your shelf.");
     return null;
   }

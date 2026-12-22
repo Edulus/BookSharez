@@ -12,6 +12,12 @@
 // Uses the global `supabaseClient` from js/supabase-config.js (classic
 // script, loaded before the module graph).
 
+// Earlier failed lookups saved placeholder titles like "ISBN: 9780008275990".
+// Single shared check so client modules treat them as a miss everywhere.
+export function isPlaceholderTitle(title) {
+  return /^ISBN:\s*[\dXx\s-]+$/i.test(String(title || "").trim());
+}
+
 export async function lookupViaEdgeFunction(isbn) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);

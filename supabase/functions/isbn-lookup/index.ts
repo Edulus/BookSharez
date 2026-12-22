@@ -183,6 +183,40 @@ async function lookupGoogleBooks(isbn13: string): Promise<BookFields | null> {
   };
 }
 
+function isPlaceholderTitle(title: string | null | undefined): boolean {
+  return /^ISBN:\s*[\dXx\s-]+$/i.test(String(title || "").trim());
+}
+
+async function lookupOpenLibrary(isbn13: string): Promise<BookFields | null> {
+  const url = `https://openlibrary.org/api/books?bibkeys=ISBN:${isbn13}&jscmd=data&format=json`;
+  let res: Response;
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+  } catch (e) {
+    console.error("Open Library network error:", e);
+    return null;
+  }
+  if (!res.ok) return null;
+  const json = await res.json().catch(() => null);
+  const entry = json?.[`ISBN:${isbn13}`];
+  if (!entry?.title) return null;
+
+  const yearMatch = String(entry.publish_date || "").match(/\b(1[89]\d{2}|20\d{2})\b/);
+  const publishDate = parseDate(entry.publish_date) ?? (yearMatch ? `${yearMatch[1]}-01-01` : null);
+
+  return {
+    title: entry.title || null,
+    author: Array.isArray(entry.authors)
+      ? entry.authors.map((a: { name?: string }) => a?.name).filter(Boolean).join(", ") || null
+      : null,
+    publisher: Array.isArray(entry.publishers) ? entry.publishers[0]?.name || null : null,
+    publish_date: publishDate,
+    cover_url: entry.cover?.medium || entry.cover?.large || entry.cover?.small || null,
+    page_count: entry.number_of_pages ? Number(entry.number_of_pages) || null : null,
+    language: null,
+  };
+}
+
 // ── Main handler ──────────────────────────────────────────────────────────────
 
 Deno.serve(async (req) => {
@@ -202,7 +236,7 @@ Deno.serve(async (req) => {
   const { data: { user }, error: authErr } = await userClient.auth.getUser();
   if (authErr || !user) return jsonResponse({ error: "Unauthorized" }, 401);
 
-  let body: { isbn?: string };
+  let body: { isbn?: string; title?: string; author?: string; coverUrl?: string };
   try {
     body = await req.json();
   } catch {
@@ -228,7 +262,8 @@ Deno.serve(async (req) => {
     .eq("isbn", isbn13)
     .maybeSingle();
 
-  if (cached?.title && !/^ISBN:\s*[\dXx\s-]+$/i.test(cached.title.trim())) {
+  const cachedIsPlaceholder = !!cached && isPlaceholderTitle(cached.title);
+  if (cached?.title && !cachedIsPlaceholder) {
     return jsonResponse({
       found: true,
       source: "cache",
@@ -246,7 +281,7 @@ Deno.serve(async (req) => {
     });
   }
 
-  // 2. ISBNdb, with fallback to Google Books on any failure.
+  // 2. External sources: ISBNdb → keyed Google Books → Open Library (keyless).
   let fields: BookFields | null = null;
   let source = "isbndb";
 
@@ -257,12 +292,35 @@ Deno.serve(async (req) => {
     source = "google_books";
     fields = await lookupGoogleBooks(isbn13);
   }
+  if (!fields?.title) {
+    source = "open_library";
+    fields = await lookupOpenLibrary(isbn13);
+  }
+
+  // 3. Safe placeholder-only repair fallback: if the DB already has a trapped
+  //    "ISBN: ..." row and all external APIs missed, allow caller-supplied
+  //    title/author/coverUrl (e.g. manual entry) to replace ONLY the placeholder.
+  if (!fields?.title && cachedIsPlaceholder) {
+    const repairTitle = String(body.title ?? "").trim().slice(0, 300);
+    if (repairTitle && !isPlaceholderTitle(repairTitle)) {
+      source = "manual_repair";
+      fields = {
+        title: repairTitle,
+        author: body.author ? String(body.author).trim().slice(0, 200) || null : null,
+        publisher: cached?.publisher ?? null,
+        publish_date: cached?.publish_date ?? null,
+        cover_url: body.coverUrl ? String(body.coverUrl).trim().slice(0, 500) || null : cached?.cover_url ?? null,
+        page_count: cached?.page_count ?? null,
+        language: cached?.language ?? "en",
+      };
+    }
+  }
 
   if (!fields?.title) {
     return jsonResponse({ found: false });
   }
 
-  // 3. Upsert into books so the next lookup is a cache hit.
+  // 4. Upsert into books so the next lookup is a cache hit.
   const upsertRow = {
     isbn: isbn13,
     isbn10: isbn10 ?? null,
