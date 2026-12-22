@@ -6,6 +6,7 @@
   - Live camera keeps scanning after it sees a price/UPC barcode, instead of stopping until the scanner was reset. The hint no longer grabs focus while the camera is live.
   - When several barcodes are detected at once (live or photo), the ISBN is chosen regardless of order.
   - Added regression checks to [verify-batchscan.js](verify-batchscan.js).
+- **Two-column bookshelf on phones** ([css/style.css](css/style.css)): at ≤480px, **I Have** and **I Want** show two books per row instead of one, with slimmer panel padding. Guarded by [verify-mobile.js](verify-mobile.js) at 360/390/414px.
 
 ## December 21, 2026
 

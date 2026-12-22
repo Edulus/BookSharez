@@ -2498,6 +2498,42 @@ footer {
   border: 1px solid #9ec5f8;
 }
 
+/* Phones: two books per row. The nested panel padding is trimmed because at
+   360px it left room for only one 160px card. */
+@media (max-width: 480px) {
+  .dashboard-content,
+  .shelf-panel {
+    padding: 0.75rem;
+  }
+
+  .shelf-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .shelf-card {
+    width: auto;
+    padding: 0.6rem;
+  }
+
+  .shelf-cover-wrap,
+  .shelf-cover {
+    max-width: 100%;
+  }
+
+  .shelf-card-info h4 {
+    font-size: 0.8rem; /* a 13-digit ISBN title fits on one line */
+    overflow-wrap: anywhere;
+  }
+
+  .shelf-card-actions .btn {
+    padding-left: 0.4rem;
+    padding-right: 0.4rem;
+    min-height: 44px;
+  }
+}
+
 /* ── My Bookshelf notification dot & user menu dropdown ─────────────────── */
 .my-bookshelf-btn {
   position: relative;

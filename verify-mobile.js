@@ -24,6 +24,14 @@ async function installRoutes(page) {
     if (route.request().method() === "HEAD") return json(route, [], { "content-range": "0-0/0" });
     return json(route, []);
   });
+  // Shelf tiles, incl. a long unbroken title that must not widen its column.
+  await page.route("**/rest/v1/shelf_entries*", (route) =>
+    route.request().method() === "HEAD"
+      ? json(route, [], { "content-range": "0-0/0" })
+      : json(route, ["L'eleganza del riccio", "The Chicago Manual of Style", "ISBN: 9780008275990", "Donaudampfschifffahrtsgesellschaft"].map((title, i) => ({
+          id: "entry-" + i, added_at: new Date().toISOString(),
+          books: { id: "book-" + i, isbn: null, title, author: "Muriel Barbery", cover_url: "" },
+        }))));
   await page.route("**/books/v1/volumes*", (route) => json(route, { items: [] }));
   await page.route("**/openlibrary.org/**", (route) => json(route, { docs: [] }));
   await page.route("**/functions/v1/**", (route) => route.fulfill({ status: 404, body: "{}" }));
@@ -95,6 +103,23 @@ function check(name, cond, extra = "") {
       check(`${tag} ${name}: no inputs under 16px font (iOS zoom)`, m.tinyInputs.length === 0, m.tinyInputs.join(", "));
       check(`${tag} ${name}: primary action in thumb reach`, m.primaryHidden.length === 0, m.primaryHidden.join(", "));
       await page.evaluate((i) => { document.getElementById(i).style.display = "none"; }, id);
+    }
+
+    // 5. bookshelf: two books per row, nothing spilling out of its card
+    for (const [tab, id] of [["shelf-have", "shelfHaveList"], ["shelf-want", "shelfWantList"]]) {
+      await page.evaluate((t) => { location.hash = "#/dashboard/" + t; }, tab);
+      await page.waitForSelector(`#${id} .shelf-card`, { timeout: 5000 }).catch(() => {});
+      const s = await page.evaluate((i) => {
+        const cards = [...document.querySelectorAll(`#${i} .shelf-card`)];
+        const tops = cards.map((c) => Math.round(c.getBoundingClientRect().top));
+        return {
+          perRow: tops.filter((t) => t === tops[0]).length,
+          spills: cards.filter((c) => c.scrollWidth > c.clientWidth + 1).length,
+          pageWidth: document.documentElement.scrollWidth,
+        };
+      }, id);
+      check(`${tag} ${tab}: two books per row, no overflow`,
+        s.perRow === 2 && s.spills === 0 && s.pageWidth <= vp.w + 1, JSON.stringify(s));
     }
 
     check(`${tag} no page errors`, errors.length === 0, errors.join(" | "));
