@@ -2,6 +2,10 @@
 
 ## December 22, 2026
 
+- **Stop guessing `"en"` for unknown book languages** ([supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts), [db/books_language_drop_default.sql](db/books_language_drop_default.sql), [db/schema.sql](db/schema.sql), [ToDo.md](ToDo.md)):
+  - Changed both `language ?? "en"` fallbacks in `isbn-lookup` to `?? null` so unknown languages are stored as `NULL` instead of `"en"`.
+  - Added idempotent migration [db/books_language_drop_default.sql](db/books_language_drop_default.sql) (`ALTER TABLE books ALTER COLUMN language DROP DEFAULT;`), updated [db/schema.sql](db/schema.sql) to match, and added it to **Pending Supabase steps** in [ToDo.md](ToDo.md). Existing rows are left untouched.
+  - **Manual steps required after merge:** run [db/books_language_drop_default.sql](db/books_language_drop_default.sql) in Supabase SQL Editor and redeploy `isbn-lookup` in Supabase Dashboard → Edge Functions.
 - **Verification harness fixes** ([verify-vision.js](verify-vision.js), [verify-mobile.js](verify-mobile.js)):
   - Made [verify-vision.js](verify-vision.js) exit with code `1` whenever any check prints `❌` (previously always exited `0`).
   - Added `412×924` (Pixel 9) and an explicit homepage `scrollWidth` horizontal-overflow check to [verify-mobile.js](verify-mobile.js).
