@@ -1,10 +1,11 @@
-// Unit tests for the pure response-parsing helpers inside
+// Unit tests for the pure response-parsing & retry helpers inside
 // supabase/functions/vision-extract/index.ts.
 //
 // Extracts the exact BEGIN_PARSE_HELPERS..END_PARSE_HELPERS block from the
 // Edge Function source, runs it via Node's native TypeScript support, and
-// exercises: empty, array, multi-part (incl. thought parts), fenced JSON,
-// normal, bad JSON, and shelf-mode responses. Zero external dependencies.
+// exercises: empty, array, numeric ISBN, multi-part (incl. thought parts),
+// fenced JSON, normal, bad JSON, shelf mode, and retry flows (empty->good,
+// empty->empty, empty->failed/body-timeout, first-attempt-failed). Zero deps.
 
 const fs = require("fs");
 const os = require("os");
@@ -25,7 +26,7 @@ if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
 
 const helperTs =
   src.slice(startIdx, endIdx) +
-  "\nexport { extractCandidateInfo, stripMarkdownFences, normalizeCoverData, normalizeBarcodeData, normalizeShelfData, parseGeminiResponse };\n";
+  "\nexport { extractCandidateInfo, stripMarkdownFences, normalizeCoverData, normalizeBarcodeData, normalizeShelfData, parseGeminiResponse, executeVisionRequest };\n";
 
 let failures = 0;
 function check(name, cond, detail = "") {
@@ -37,6 +38,32 @@ function sameJson(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+function makeOkRes(payload) {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => payload,
+    text: async () => JSON.stringify(payload),
+  };
+}
+
+function makeErrRes(status, text = "upstream error") {
+  return {
+    ok: false,
+    status,
+    json: async () => ({ error: text }),
+    text: async () => text,
+  };
+}
+
+function timeoutErr() {
+  const e = new Error("The operation was aborted due to timeout");
+  e.name = "TimeoutError";
+  return e;
+}
+
+const silentLogger = { log: () => {}, error: () => {} };
+
 (async () => {
   const tmpFile = path.join(os.tmpdir(), `vision-extract-helpers-${process.pid}.mts`);
   fs.writeFileSync(tmpFile, helperTs, "utf8");
@@ -47,7 +74,7 @@ function sameJson(a, b) {
     fs.rmSync(tmpFile, { force: true });
   }
 
-  const { parseGeminiResponse } = mod;
+  const { parseGeminiResponse, executeVisionRequest } = mod;
 
   // 1. Normal cover response (strips extra keys, trims whitespace, keeps only expected fields)
   {
@@ -86,7 +113,37 @@ function sameJson(a, b) {
     check("normal barcode: parses expected fields only", res.ok && !res.empty && sameJson(res.data, expected), JSON.stringify(res.data));
   }
 
-  // 3. One-item array responses (cover & barcode)
+  // 3. Numeric ISBN (converted to string for isbn only, in both cover and barcode modes)
+  {
+    const coverNum = parseGeminiResponse("cover", {
+      candidates: [{
+        finishReason: "STOP",
+        content: {
+          parts: [{ text: '{"title":"In a Cottage in a Wood","author":"Cass Green","isbn":9780008275990,"confidence":"high"}' }],
+        },
+      }],
+    });
+    const expectedCover = {
+      title: "In a Cottage in a Wood",
+      author: "Cass Green",
+      isbn: "9780008275990",
+      confidence: "high",
+    };
+    check("numeric isbn (cover): converts number to string", coverNum.ok && !coverNum.empty && sameJson(coverNum.data, expectedCover), JSON.stringify(coverNum.data));
+
+    const barcodeNum = parseGeminiResponse("barcode", {
+      candidates: [{
+        finishReason: "STOP",
+        content: {
+          parts: [{ text: '{"isbn":9780008275990,"confidence":"high"}' }],
+        },
+      }],
+    });
+    const expectedBarcode = { isbn: "9780008275990", confidence: "high" };
+    check("numeric isbn (barcode): converts number to string", barcodeNum.ok && !barcodeNum.empty && sameJson(barcodeNum.data, expectedBarcode), JSON.stringify(barcodeNum.data));
+  }
+
+  // 4. One-item array responses (cover & barcode)
   {
     const coverArr = parseGeminiResponse("cover", {
       candidates: [{
@@ -121,7 +178,7 @@ function sameJson(a, b) {
     check("multi-item array cover: treated as empty with null fields", multiArr.ok && multiArr.empty && sameJson(multiArr.data, nullCover));
   }
 
-  // 4. Multi-part responses (thought part skipped + split text parts joined)
+  // 5. Multi-part responses (thought part skipped + split text parts joined)
   {
     const thoughtPlusJson = parseGeminiResponse("cover", {
       candidates: [{
@@ -160,7 +217,7 @@ function sameJson(a, b) {
     );
   }
 
-  // 5. Fenced JSON responses
+  // 6. Fenced JSON responses
   {
     const fenced = parseGeminiResponse("cover", {
       candidates: [{
@@ -177,7 +234,7 @@ function sameJson(a, b) {
     );
   }
 
-  // 6. Empty responses (must be ok:true, empty:true, null fields — never 502)
+  // 7. Empty responses (must be ok:true, empty:true, null fields — never 502)
   {
     const nullCover = { title: null, author: null, isbn: null, confidence: null };
     const nullBarcode = { isbn: null, confidence: null };
@@ -199,7 +256,7 @@ function sameJson(a, b) {
     }
   }
 
-  // 7. Malformed non-JSON output -> bad_json
+  // 8. Malformed non-JSON output -> bad_json
   {
     const bad = parseGeminiResponse("cover", {
       candidates: [{
@@ -210,7 +267,7 @@ function sameJson(a, b) {
     check("malformed prose: returns ok=false reason=bad_json", !bad.ok && bad.reason === "bad_json", JSON.stringify(bad));
   }
 
-  // 8. Shelf mode unchanged
+  // 9. Shelf mode unchanged
   {
     const shelf = parseGeminiResponse("shelf", {
       candidates: [{
@@ -235,6 +292,141 @@ function sameJson(a, b) {
       ],
     };
     check("shelf mode: behavior unchanged", shelf.ok && sameJson(shelf.data, expected), JSON.stringify(shelf.data));
+  }
+
+  // 10. Retry behavior (executeVisionRequest)
+  const emptyGemini = { candidates: [{ finishReason: "STOP", content: { parts: [{ text: "{}" }] } }] };
+  const goodCoverGemini = {
+    candidates: [{
+      finishReason: "STOP",
+      content: { parts: [{ text: '{"title":"The Hobbit","author":"J.R.R. Tolkien","isbn":null,"confidence":"high"}' }] },
+    }],
+  };
+  const nullCover = { title: null, author: null, isbn: null, confidence: null };
+
+  // 10a. Empty then good -> 2 calls, HTTP 200 with book data
+  {
+    let calls = 0;
+    const res = await executeVisionRequest("cover", async () => {
+      calls++;
+      return makeOkRes(calls === 1 ? emptyGemini : goodCoverGemini);
+    }, { logger: silentLogger });
+    check(
+      "retry (empty then good): 2 calls, returns 200 with recovered book",
+      calls === 2 && res.status === 200 && res.body.ok === true && res.body.data.title === "The Hobbit",
+      `calls=${calls} status=${res.status} body=${JSON.stringify(res.body)}`
+    );
+  }
+
+  // 10b. Empty twice -> 2 calls, HTTP 200 ok:true with null fields (never 502)
+  {
+    let calls = 0;
+    const res = await executeVisionRequest("cover", async () => {
+      calls++;
+      return makeOkRes(emptyGemini);
+    }, { logger: silentLogger });
+    check(
+      "retry (empty twice): 2 calls, returns 200 ok:true with null fields",
+      calls === 2 && res.status === 200 && res.body.ok === true && sameJson(res.body.data, nullCover),
+      `calls=${calls} status=${res.status} body=${JSON.stringify(res.body)}`
+    );
+  }
+
+  // 10c. Empty then retry fetch timeout -> 2 calls, returns 200 ok:true with null fields
+  {
+    let calls = 0;
+    const res = await executeVisionRequest("cover", async () => {
+      calls++;
+      if (calls === 1) return makeOkRes(emptyGemini);
+      throw timeoutErr();
+    }, { logger: silentLogger });
+    check(
+      "retry (empty then fetch timeout): returns 200 ok:true with null fields",
+      calls === 2 && res.status === 200 && res.body.ok === true && sameJson(res.body.data, nullCover),
+      `calls=${calls} status=${res.status} body=${JSON.stringify(res.body)}`
+    );
+  }
+
+  // 10d. Empty then timeout while READING retry's response body -> returns 200 ok:true with null fields
+  {
+    let calls = 0;
+    const res = await executeVisionRequest("cover", async () => {
+      calls++;
+      if (calls === 1) return makeOkRes(emptyGemini);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => { throw timeoutErr(); },
+        text: async () => "",
+      };
+    }, { logger: silentLogger });
+    check(
+      "retry (empty then body-read timeout): returns 200 ok:true with null fields",
+      calls === 2 && res.status === 200 && res.body.ok === true && sameJson(res.body.data, nullCover),
+      `calls=${calls} status=${res.status} body=${JSON.stringify(res.body)}`
+    );
+  }
+
+  // 10e. Empty then retry HTTP 500 -> returns 200 ok:true with null fields
+  {
+    let calls = 0;
+    const res = await executeVisionRequest("cover", async () => {
+      calls++;
+      if (calls === 1) return makeOkRes(emptyGemini);
+      return makeErrRes(500, "internal error");
+    }, { logger: silentLogger });
+    check(
+      "retry (empty then HTTP 500): returns 200 ok:true with null fields",
+      calls === 2 && res.status === 200 && res.body.ok === true && sameJson(res.body.data, nullCover),
+      `calls=${calls} status=${res.status} body=${JSON.stringify(res.body)}`
+    );
+  }
+
+  // 10f. First attempt fails (body-read timeout) -> returns 502 (no retry)
+  {
+    let calls = 0;
+    const res = await executeVisionRequest("cover", async () => {
+      calls++;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => { throw timeoutErr(); },
+        text: async () => "",
+      };
+    }, { logger: silentLogger });
+    check(
+      "first attempt body-read timeout: returns 502 timeout (1 call)",
+      calls === 1 && res.status === 502 && res.body.ok === false && res.body.reason === "timeout",
+      `calls=${calls} status=${res.status} body=${JSON.stringify(res.body)}`
+    );
+  }
+
+  // 10g. First attempt fails (HTTP 500) -> returns 502 (no retry)
+  {
+    let calls = 0;
+    const res = await executeVisionRequest("cover", async () => {
+      calls++;
+      return makeErrRes(500, "boom");
+    }, { logger: silentLogger });
+    check(
+      "first attempt HTTP 500: returns 502 gemini_http_500 (1 call)",
+      calls === 1 && res.status === 502 && res.body.ok === false && res.body.reason === "gemini_http_500",
+      `calls=${calls} status=${res.status} body=${JSON.stringify(res.body)}`
+    );
+  }
+
+  // 10h. Shelf mode does not retry even when empty
+  {
+    let calls = 0;
+    const res = await executeVisionRequest("shelf", async () => {
+      calls++;
+      return makeOkRes(emptyGemini);
+    }, { logger: silentLogger });
+    check(
+      "shelf mode empty: 1 call (no retry), returns 200 {books:[]}",
+      calls === 1 && res.status === 200 && res.body.ok === true && sameJson(res.body.data, { books: [] }),
+      `calls=${calls} status=${res.status} body=${JSON.stringify(res.body)}`
+    );
   }
 
   console.log(failures === 0 ? "\nALL VISION-PARSE CHECKS PASSED" : `\n${failures} FAILURES`);
