@@ -31,7 +31,7 @@ This is a **fallback path**, not a replacement for the working barcode scanner. 
 | Decision | Choice |
 |----------|--------|
 | Provider | Google Gemini API (Generative Language API) |
-| Model | `gemini-3.5-flash` |
+| Model | `gemini-3.5-flash-lite` |
 | Tier | Paid (billing enabled) — avoids Google training on user uploads |
 | API key source | Generative Language API enabled on existing `booksharez` GCP project |
 | Key storage | Supabase secret `GEMINI_API_KEY` (never client-side, never committed) |
@@ -42,7 +42,7 @@ This is a **fallback path**, not a replacement for the working barcode scanner. 
 
 **Endpoint:**
 ```
-POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=GEMINI_API_KEY
+POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=GEMINI_API_KEY
 ```
 
 ---

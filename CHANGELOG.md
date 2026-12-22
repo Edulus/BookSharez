@@ -2,6 +2,7 @@
 
 ## December 22, 2026
 
+- **Barcode lookup working on phones:** `isbn-lookup` and `book-enrichment` were redeployed in Supabase from `main` (`618d182`); `isbn-lookup` had been running a 6-month-old copy that returned the fake `"ISBN: ..."` title as a real book. Confirmed on a real phone with `9780008275990` and a few other books. Docs updated to match: [CLAUDE.md](CLAUDE.md), [docs/ISBN_LOOKUP_DESIGN.md](docs/ISBN_LOOKUP_DESIGN.md), [docs/SEARCH_SYSTEMS.md](docs/SEARCH_SYSTEMS.md), [docs/VISION_OCR_FEATURE.md](docs/VISION_OCR_FEATURE.md), [FOR_YOU_TO_DO.md](FOR_YOU_TO_DO.md).
 - **Placeholder ISBN repair & safe cleanup** ([js/api-lookup.js](js/api-lookup.js), [js/main.js](js/main.js), [js/scanner.js](js/scanner.js), [supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts), [db/clean_placeholder_isbns.sql](db/clean_placeholder_isbns.sql)):
   - Exported shared `isPlaceholderTitle()` from `js/api-lookup.js` (removed duplicate in `js/scanner.js`).
   - Updated `ensureBook()` to select `id, title` and invoke `isbn-lookup` server-side when an existing row has a placeholder `"ISBN: ..."` title and the caller provides a real title (keeping `books` append-only for clients).
