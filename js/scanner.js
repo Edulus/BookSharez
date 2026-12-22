@@ -11,7 +11,7 @@ import {
   lookupOpenLibrary,
   lookupGoogleBooks,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261222l";
+} from "./api-lookup.js?v=20261222m";
 import { escapeHTML } from "./dom-utils.js";
 import { FALLBACK_COVER } from "./book-render.js";
 import { showToast } from "./ui-feedback.js";
