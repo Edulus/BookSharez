@@ -15,10 +15,10 @@
 
 ---
 
-## PENDING SUPABASE STEPS (one open as of December 22, 2026)
+## PENDING SUPABASE STEPS (none open as of December 22, 2026)
 
 - [x] **20. Apply [db/listing_interest.sql](db/listing_interest.sql)** — creates `listing_interests` and the trigger that notifies the seller. *(Applied December 22, 2026.)*
-- [ ] **21. Redeploy `vision-extract`** — cover scans then return illustrator and translator names, and an ISBN only when it is printed in the photo. The site works with the old copy until then.
+- [x] **21. Redeploy `vision-extract`** *(Done December 22, 2026.)* — cover scans then return illustrator and translator names, and an ISBN only when it is printed in the photo. The site works with the old copy until then.
 - [x] **19. Apply [db/books_language_drop_default.sql](db/books_language_drop_default.sql) and redeploy `isbn-lookup`** — drops `DEFAULT 'en'` on `books.language` so unknown languages store `NULL` instead of guessing English (does not alter existing rows). Redeploy [supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts) in **Supabase Dashboard → Edge Functions → `isbn-lookup`**. *(Applied and redeployed Dec 22.)*
 
 *(All six previously pending SQL scripts — `books_isbn_nullable.sql`, `books_rls_harden.sql`, `reports.sql`, `notifications.sql`, `listing_photo_cleanup.sql`, `remove_seed_data.sql` — were applied in Supabase production on Dec 20–21, 2026.)*

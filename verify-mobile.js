@@ -157,6 +157,39 @@ function check(name, cond, extra = "") {
       "https://www.amazon.com/s?k=Tom%20%26%20Jerry%20A.%20B",
     ].join(" "), priceLinks.join(" "));
 
+    // ── Add Book: cover preview to confirm the edition, submit as wide as the fields ──
+    let lookupCover = "https://covers.example/a.jpg", libraryCover = 404;
+    await page.route("**/functions/v1/isbn-lookup*", (route) => json(route, { found: true, book: { title: "The Hobbit", author: "J. R. R. Tolkien", coverUrl: lookupCover } }));
+    const picture = { status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="teal"/></svg>' };
+    await page.route("https://covers.example/**", (route) => route.fulfill(picture));
+    await page.route("https://covers.openlibrary.org/**", (route) => route.fulfill(libraryCover === 200 ? picture : { status: 404, body: "" }));
+    const lookUp = async () => {
+      await page.fill("#shelfISBN", "9780008843076");
+      await page.click('button[onclick="lookupShelfISBN()"]');
+      await page.waitForFunction(() => !/Looking/.test(document.getElementById("shelfCoverNote").textContent) && document.getElementById("shelfCoverPreview").offsetParent, null, { timeout: 4000 }).catch(() => {});
+      return page.evaluate(() => {
+        const img = document.getElementById("shelfCoverImg");
+        return { src: img.offsetParent ? img.src : "", note: document.getElementById("shelfCoverNote").textContent };
+      });
+    };
+    await page.evaluate(() => { document.querySelectorAll(".modal").forEach((m) => { m.style.display = "none"; }); window.showAddToShelfModal("have"); });
+    let preview = await lookUp();
+    check(`${tag} add book: shows the cover to confirm the edition`, preview.src === lookupCover && /Is this your edition/.test(preview.note), JSON.stringify(preview));
+    const bar = await page.evaluate(() => {
+      const box = (el) => el.getBoundingClientRect(), b = box(document.querySelector("#addToShelfForm [type=submit]")), field = box(document.getElementById("shelfTitle"));
+      return { button: [b.left, b.right], field: [field.left, field.right] };
+    });
+    check(`${tag} add book: submit is as wide as the fields, not the screen`, Math.abs(bar.button[0] - bar.field[0]) <= 1 && Math.abs(bar.button[1] - bar.field[1]) <= 1, JSON.stringify(bar));
+    await page.fill("#shelfISBN", "97800088430");
+    check(`${tag} add book: changing the ISBN removes the old cover`, !(await page.locator("#shelfCoverPreview").isVisible()));
+    lookupCover = null;
+    preview = await lookUp();
+    check(`${tag} add book: says when no cover exists`, !preview.src && /No cover picture found/.test(preview.note), JSON.stringify(preview));
+    libraryCover = 200;
+    preview = await lookUp();
+    check(`${tag} add book: no cover link falls back to Open Library`, preview.src.includes("/b/isbn/9780008843076"), JSON.stringify(preview));
+    await page.evaluate(() => window.closeModal("addToShelfModal"));
+
     // 5. bookshelf: two books per row, nothing spilling out of its card
     for (const [tab, id] of [["shelf-have", "shelfHaveList"], ["shelf-want", "shelfWantList"]]) {
       await page.evaluate((t) => { location.hash = "#/dashboard/" + t; }, tab);

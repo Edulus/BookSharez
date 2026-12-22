@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261222s" />
+    <link rel="stylesheet" href="css/style.css?v=20261222t" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -721,6 +721,10 @@
               </div>
               <small id="shelfIsbnStatus" class="isbn-status"></small>
             </div>
+            <div id="shelfCoverPreview" class="shelf-cover-preview" style="display:none">
+              <img id="shelfCoverImg" alt="Book cover" />
+              <p id="shelfCoverNote" role="status"></p>
+            </div>
 
             <div class="form-group">
               <label for="shelfTitle">Title:</label>
@@ -1068,6 +1072,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261222s"></script>
+    <script type="module" src="js/main.js?v=20261222t"></script>
   </body>
 </html>
