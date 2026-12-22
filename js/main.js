@@ -13,9 +13,9 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261222s";
+} from "./api-lookup.js?v=20261222t";
 import { escapeHTML } from "./dom-utils.js";
-import { downloadShelfCsv } from "./shelf-export.js?v=20261222s";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261222t";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
@@ -33,7 +33,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261222s";
+} from "./scanner.js?v=20261222t";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -312,6 +312,8 @@ function setupEventListeners() {
   document.getElementById("shelfSearchQuery").addEventListener("keypress", (e) => {
     if (e.key === "Enter") { e.preventDefault(); searchShelfBooks(); }
   });
+  // A different ISBN means the cover shown is no longer this book's.
+  document.getElementById("shelfISBN").addEventListener("input", hideShelfCoverPreview);
   document.getElementById("sellSearchQuery").addEventListener("keypress", (e) => {
     if (e.key === "Enter") { e.preventDefault(); searchSellBooks(); }
   });
@@ -2977,6 +2979,7 @@ function selectShelfBook(isbn, title, author, coverUrl) {
   document.getElementById("shelfSearchQuery").value = title;
   document.getElementById("shelfSearchStatus").textContent = `"${title}" selected ✓`;
   document.getElementById("shelfIsbnStatus").textContent = "";
+  showShelfCoverPreview(isbn, coverUrl);
 }
 
 // ── Sell modal search ─────────────────────────────────────────────────────────
@@ -3035,7 +3038,47 @@ function showAddToShelfModal(defaultType = "have") {
   document.getElementById("shelfSearchStatus").textContent = "";
   document.getElementById("shelfSearchResults").style.display = "none";
   document.getElementById("shelfSearchResults").innerHTML = "";
+  hideShelfCoverPreview();
   document.getElementById("addToShelfModal").style.display = "block";
+}
+
+let _shelfCoverRequest = 0;
+
+function hideShelfCoverPreview() {
+  _shelfCoverRequest++; // ignore images still loading for the previous book
+  document.getElementById("shelfCoverPreview").style.display = "none";
+}
+
+// Show the cover so the user can confirm the edition. Catalogs often have no
+// cover link for a book, so Open Library's cover-by-ISBN is tried as well.
+function showShelfCoverPreview(isbn, coverUrl) {
+  hideShelfCoverPreview();
+  const request = _shelfCoverRequest;
+  const img = document.getElementById("shelfCoverImg");
+  const note = document.getElementById("shelfCoverNote");
+  const urls = [coverUrl, isbn && `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`].filter(Boolean);
+  img.style.display = "none";
+  note.textContent = "Looking for the cover…";
+  document.getElementById("shelfCoverPreview").style.display = "flex";
+
+  const tryNext = () => {
+    const url = urls.shift();
+    if (!url) {
+      note.textContent = "No cover picture found." + (isbn ? " Check that the ISBN matches the one on your book." : "");
+      return;
+    }
+    const probe = new Image();
+    probe.onload = () => {
+      if (request !== _shelfCoverRequest) return;
+      img.src = url;
+      img.style.display = "block";
+      note.textContent = "Is this your edition? If not, check the ISBN on your book.";
+      if (pendingCover && pendingCover.isbn === isbn) pendingCover.url = url;
+    };
+    probe.onerror = () => { if (request === _shelfCoverRequest) tryNext(); };
+    probe.src = url;
+  };
+  tryNext();
 }
 
 function setShelfLookupStatus(msg) {
@@ -3050,6 +3093,7 @@ async function lookupShelfISBN() {
     return;
   }
   setShelfLookupStatus("Looking up…");
+  hideShelfCoverPreview();
 
   try {
     const result = await lookupViaEdgeFunction(isbn);
@@ -3058,6 +3102,7 @@ async function lookupShelfISBN() {
       document.getElementById("shelfAuthor").value = result.author || "";
       pendingCover = { isbn, url: result.cover || null };
       setShelfLookupStatus("Details filled ✓");
+      showShelfCoverPreview(isbn, result.cover);
       return;
     }
     if (result === null) {
@@ -3080,6 +3125,7 @@ async function lookupShelfISBN() {
         document.getElementById("shelfAuthor").value = result.author || "";
         pendingCover = { isbn, url: result.cover || null };
         setShelfLookupStatus(`Details filled from ${src.name} ✓`);
+        showShelfCoverPreview(isbn, result.cover);
         return;
       }
     } catch (e) {
