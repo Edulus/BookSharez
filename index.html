@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261222l" />
+    <link rel="stylesheet" href="css/style.css?v=20261222m" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -452,7 +452,13 @@
             <i class="fas fa-camera"></i> Scan a Book to Add to Shelf
           </button>
           <div id="shelf-have-tab" class="shelf-panel shelf-panel-have">
-            <h3>Books I Have</h3>
+            <div class="shelf-panel-header">
+              <h3>Books I Have</h3>
+              <button type="button" id="downloadShelfBtn" class="btn btn-secondary" style="display: none"
+                onclick="downloadShelfCsv()">
+                <i class="fas fa-download"></i> Download CSV
+              </button>
+            </div>
             <div id="shelfHaveList"></div>
           </div>
           <div id="shelf-want-tab" class="shelf-panel shelf-panel-want" style="display: none">
@@ -1023,6 +1029,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261222l"></script>
+    <script type="module" src="js/main.js?v=20261222m"></script>
   </body>
 </html>

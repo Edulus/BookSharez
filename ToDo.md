@@ -77,7 +77,7 @@ live too (quick filter/sort behavior not yet explicitly retested).
 - [ ] **Edge Function CORS/rate limits** — restrict `Access-Control-Allow-Origin` to `edulus.github.io` + localhost and consider per-user rate limiting on `vision-extract`, `pricing`, and `book-enrichment`. *(Left self-contained — no `_shared/` import — so functions stay paste-deployable in the Supabase Dashboard.)*
 - [ ] **Shelf-photo capture follow-ups** — per-row *swap match* and *manual search* inside the batch review checklist in `js/scanner.js`.
 - [ ] **Pin CDN versions & add SRI hashes** — compute live SHA-384 hashes for Font Awesome, `@supabase/supabase-js@2`, `html5-qrcode`, `barcode-detector`, and `quagga2` (in `index.html` and `js/scanner.js`).
-- [ ] **My Bookshelf CSV import/export** — user-initiated CSV import/export for Goodreads/StoryGraph/LibraryThing/BookWyrm portability (plan §12).
+- [ ] **My Bookshelf CSV import** (export of **I Have** shipped Dec 22) — user-initiated CSV import for Goodreads/StoryGraph/LibraryThing/BookWyrm portability (plan §12).
 - [ ] **eBay export (CSV)** — after one successful manual test upload (skip AbeBooks: paid seller plan; standard shelf CSV is already listed above):
   - Build from the actual template downloaded from Seller Hub, not from memory.
   - List which required columns BookSharez cannot fill.

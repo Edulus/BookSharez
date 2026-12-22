@@ -13,8 +13,9 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261222l";
+} from "./api-lookup.js?v=20261222m";
 import { escapeHTML } from "./dom-utils.js";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261222m";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
@@ -32,7 +33,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261222l";
+} from "./scanner.js?v=20261222m";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -3076,7 +3077,9 @@ function _renderShelfTile(book, entryId, shelfType, salePrices = []) {
 
 async function loadShelfHave() {
   const container = document.getElementById("shelfHaveList");
+  const downloadBtn = document.getElementById("downloadShelfBtn");
   container.innerHTML = "<p>Loading…</p>";
+  downloadBtn.style.display = "none";
 
   const { data: { user } } = await supabaseClient.auth.getUser();
   if (!user) { container.innerHTML = "<p>Please log in.</p>"; return; }
@@ -3122,6 +3125,7 @@ async function loadShelfHave() {
     grid.appendChild(_renderShelfTile(book, entry.id, "have", salePricesByBook.get(book.id)));
   });
   container.appendChild(grid);
+  downloadBtn.style.display = "";
 }
 
 async function loadShelfWant() {
@@ -3619,6 +3623,7 @@ Object.assign(window, {
   handleForgotPassword, handleGoogleOAuth,
   // internal, but invoked by verify-security.js to simulate PASSWORD_RECOVERY
   _openResetPasswordModal,
+  downloadShelfCsv,
   // notifications / account menu
   goStartShelf, toggleUserMenu, closeUserMenu, toggleNotificationsInMenu,
   toggleNotifications, markAllNotificationsRead,
