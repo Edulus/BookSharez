@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261222m" />
+    <link rel="stylesheet" href="css/style.css?v=20261222n" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -817,6 +817,12 @@
                   onclick="suggestPrice()">Suggest price</button>
               </div>
               <small id="priceSuggestStatus" class="isbn-status"></small>
+              <div class="price-check" role="group" aria-label="Check real prices">
+                <span>Check real prices:</span>
+                <button type="button" class="btn btn-secondary" onclick="checkStorePrices('ebaySold')">eBay sold</button>
+                <button type="button" class="btn btn-secondary" onclick="checkStorePrices('abebooks')">AbeBooks</button>
+                <button type="button" class="btn btn-secondary" onclick="checkStorePrices('amazon')">Amazon</button>
+              </div>
             </div>
             <div class="form-group">
               <label for="bookDescription">Description:</label>
@@ -1029,6 +1035,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261222m"></script>
+    <script type="module" src="js/main.js?v=20261222n"></script>
   </body>
 </html>

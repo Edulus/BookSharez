@@ -129,6 +129,34 @@ function check(name, cond, extra = "") {
       await page.evaluate((i) => { document.getElementById(i).style.display = "none"; }, id);
     }
 
+    // Sell form price checks open the right search page for the book typed in.
+    const priceLinks = await page.evaluate(() => {
+      const opened = [], realOpen = window.open;
+      window.open = (url) => { opened.push(url); return null; };
+      const set = (isbn, title, author) => {
+        document.getElementById("bookISBN").value = isbn;
+        document.getElementById("bookTitle").value = title;
+        document.getElementById("bookAuthor").value = author;
+      };
+      const buttons = [...document.querySelectorAll(".price-check button")];
+      set("978-0-441-17271-9", "Dune", "Frank Herbert");
+      buttons.forEach((b) => b.click());
+      set("", "Tom & Jerry", "A. B");
+      buttons.forEach((b) => b.click());
+      set("", "", "");
+      buttons[0].click(); // nothing to search for: must not open a page
+      window.open = realOpen;
+      return opened;
+    });
+    check(`${tag} sell: price buttons open the right searches`, priceLinks.join(" ") === [
+      "https://www.ebay.com/sch/i.html?_nkw=9780441172719&LH_Sold=1&LH_Complete=1",
+      "https://www.abebooks.com/servlet/SearchResults?isbn=9780441172719",
+      "https://www.amazon.com/s?k=9780441172719",
+      "https://www.ebay.com/sch/i.html?_nkw=Tom%20%26%20Jerry%20A.%20B&LH_Sold=1&LH_Complete=1",
+      "https://www.abebooks.com/servlet/SearchResults?kn=Tom%20%26%20Jerry%20A.%20B",
+      "https://www.amazon.com/s?k=Tom%20%26%20Jerry%20A.%20B",
+    ].join(" "), priceLinks.join(" "));
+
     // 5. bookshelf: two books per row, nothing spilling out of its card
     for (const [tab, id] of [["shelf-have", "shelfHaveList"], ["shelf-want", "shelfWantList"]]) {
       await page.evaluate((t) => { location.hash = "#/dashboard/" + t; }, tab);

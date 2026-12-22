@@ -2559,6 +2559,26 @@ footer {
   margin-bottom: 0.9rem;
 }
 
+.price-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.price-check span {
+  flex-basis: 100%;
+}
+
+.price-check .btn {
+  flex: 1;
+  min-height: 44px;
+  padding: 0.5rem;
+  white-space: nowrap;
+}
+
 .shelf-panel-header {
   display: flex;
   flex-wrap: wrap;

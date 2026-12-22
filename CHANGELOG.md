@@ -2,6 +2,7 @@
 
 ## December 22, 2026
 
+- **Check real prices when selling** ([index.html](index.html), [js/main.js](js/main.js), [css/style.css](css/style.css)): the sell form has **eBay sold**, **AbeBooks** and **Amazon** buttons that open that store's results for the book, by ISBN or by title and author. Links only: nothing is read or stored, so no keys or API approval are needed. Store links on book pages now share the same `storeSearchUrls()`. The suggested price no longer claims to use market data; it is an AI estimate. Checked by [verify-mobile.js](verify-mobile.js). Bumped cache-busters to `?v=20261222n`.
 - **Verification harness fixes** ([verify-vision.js](verify-vision.js), [verify-mobile.js](verify-mobile.js)):
   - Made [verify-vision.js](verify-vision.js) exit with code `1` whenever any check prints `❌` (previously always exited `0`).
   - Added `412×924` (Pixel 9) and an explicit homepage `scrollWidth` horizontal-overflow check to [verify-mobile.js](verify-mobile.js).
