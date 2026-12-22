@@ -436,37 +436,47 @@ const silentLogger = { log: () => {}, error: () => {} };
     );
   }
 
-  // 10f. First attempt fails (body-read timeout) -> returns 502 (no retry)
-  {
+  // 10f. A passing failure on the first attempt is retried and recovers
+  const garbled = { candidates: [{ finishReason: "STOP", content: { parts: [{ text: '{"title":"Termin' }] } }] };
+  const failures1 = {
+    "HTTP 503": () => makeErrRes(503, "overloaded"),
+    "fetch timeout": () => { throw timeoutErr(); },
+    "body-read timeout": () => ({ ok: true, status: 200, json: async () => { throw timeoutErr(); }, text: async () => "" }),
+    "dropped connection": () => { throw new TypeError("connection reset"); },
+    "garbled JSON": () => makeOkRes(garbled),
+  };
+  for (const [name, fail] of Object.entries(failures1)) {
     let calls = 0;
-    const res = await executeVisionRequest("cover", async () => {
-      calls++;
-      return {
-        ok: true,
-        status: 200,
-        json: async () => { throw timeoutErr(); },
-        text: async () => "",
-      };
-    }, { logger: silentLogger });
-    check(
-      "first attempt body-read timeout: returns 502 timeout (1 call)",
-      calls === 1 && res.status === 502 && res.body.ok === false && res.body.reason === "timeout",
-      `calls=${calls} status=${res.status} body=${JSON.stringify(res.body)}`
-    );
+    const res = await executeVisionRequest("cover", async () => (++calls === 1 ? fail() : makeOkRes(goodCoverGemini)), { logger: silentLogger, retryDelayMs: 1 });
+    check(`retry (${name} then good): recovers the book`,
+      calls === 2 && res.status === 200 && res.body.data.title === "The Hobbit", `calls=${calls} status=${res.status}`);
   }
 
-  // 10g. First attempt fails (HTTP 500) -> returns 502 (no retry)
+  // 10g. Both attempts fail -> 502 with the reason
+  for (const [name, reason] of [["HTTP 503", "gemini_http_503"], ["fetch timeout", "timeout"], ["dropped connection", "network_error"], ["garbled JSON", "bad_json"]]) {
+    let calls = 0;
+    const res = await executeVisionRequest("cover", async () => { calls++; return failures1[name](); }, { logger: silentLogger, retryDelayMs: 1 });
+    check(`${name} twice: 2 calls, returns 502 ${reason}`, calls === 2 && res.status === 502 && res.body.reason === reason, `calls=${calls} ${JSON.stringify(res.body)}`);
+  }
+
+  // 10g2. Failure then empty -> 200 null fields; quota/bad request -> no retry
   {
     let calls = 0;
-    const res = await executeVisionRequest("cover", async () => {
-      calls++;
-      return makeErrRes(500, "boom");
-    }, { logger: silentLogger });
-    check(
-      "first attempt HTTP 500: returns 502 gemini_http_500 (1 call)",
-      calls === 1 && res.status === 502 && res.body.ok === false && res.body.reason === "gemini_http_500",
-      `calls=${calls} status=${res.status} body=${JSON.stringify(res.body)}`
-    );
+    let res = await executeVisionRequest("cover", async () => (++calls === 1 ? makeErrRes(503) : makeOkRes(emptyGemini)), { logger: silentLogger, retryDelayMs: 1 });
+    check("retry (HTTP 503 then empty): returns 200 with null fields", calls === 2 && res.status === 200 && sameJson(res.body.data, nullCover));
+    calls = 0;
+    res = await executeVisionRequest("cover", async () => { calls++; return makeErrRes(429, "quota"); }, { logger: silentLogger, retryDelayMs: 1 });
+    check("HTTP 429: 1 call (no retry), returns 502", calls === 1 && res.status === 502 && res.body.reason === "gemini_http_429");
+    calls = 0;
+    res = await executeVisionRequest("shelf", async () => { calls++; return makeErrRes(503); }, { logger: silentLogger, retryDelayMs: 1 });
+    check("shelf mode HTTP 503: 1 call (no retry), returns 502", calls === 1 && res.status === 502);
+  }
+
+  // 10g3. A stalled first attempt leaves time for the second
+  {
+    const limits = [];
+    await executeVisionRequest("cover", async (ms) => { limits.push(ms); throw timeoutErr(); }, { logger: silentLogger, retryDelayMs: 1, totalTimeoutMs: 20000 });
+    check("first attempt may use at most 60% of the time", limits[0] <= 12000 && limits[0] > 11000 && limits[1] > 12000, limits.join());
   }
 
   // 10h. Shelf mode does not retry even when empty
