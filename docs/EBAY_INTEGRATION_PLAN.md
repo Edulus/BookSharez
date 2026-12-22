@@ -61,6 +61,12 @@ Cheap books may not be worth listing, so set a minimum price.
    clear rule covering books posted by their private owners. **Ask eBay and
    get the answer in writing.** If it is no, users could send the books to us
    first, or connect their own accounts as in the original plan.
+   **Dec 22 update, leaning yes but not confirmed:** eBay's AI help tool said
+   that if the owner is "not a retailer or marketplace but a source you have an
+   agreement with", the seller stays responsible for safe, on-time delivery and
+   the buyer's satisfaction. It is an AI summary, not an official ruling. A
+   human agent still needs to confirm. A written agreement with each owner
+   looks essential either way.
 2. **Money and tax.** BookSharez would hold and pay out other people's money.
    Ask an accountant about tax, reporting and the rules for holding funds.
 3. **User agreement:** who pays for returns, lost parcels and refunds, and when
