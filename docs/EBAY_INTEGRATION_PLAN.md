@@ -53,6 +53,20 @@ web research (Dec 22); check them again before launch.
 - **USPS is only for books posted from the US.** Canada and the UK need their own
   postage figures, and may need a different minimum price.
 
+**Currency (Edward, Dec 22):** US$10 is the yardstick everywhere.
+
+- Check the USD to CAD and USD to GBP rates once a day and convert the US$10
+  minimum price and US$2 minimum commission.
+- Round up to a whole dollar or pound so the minimum looks tidy and does not
+  change by pennies every day.
+- Save the rate with each listing. A later rate change must not remove or
+  reprice a book that is already listed.
+- If the daily check fails, keep using the last saved rate.
+- Likely source: [Frankfurter](https://www.frankfurter.dev/docs/), which is free,
+  needs no key and allows commercial use. Rates update on business days only.
+- The converted minimum is a starting point. If postage in Canada or the UK
+  leaves the seller too little, raise the minimum there.
+
 **Protecting the eBay rating**
 
 - Three strikes: late, wrong or badly described books. Third strike ends
