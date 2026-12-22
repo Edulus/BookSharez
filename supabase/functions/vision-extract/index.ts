@@ -34,6 +34,7 @@ const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const ALLOWED_MODES = ["cover", "barcode", "shelf"];
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024; // 20 MB decoded
 const SHELF_MAX_BOOKS = 30; // cap the shelf array to bound the client's catalog fan-out
+const TOTAL_TIMEOUT_MS = 20000; // shared budget across initial call + 1 retry
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -56,6 +57,189 @@ const PROMPTS: Record<string, string> = {
   shelf:
     'List every distinct book you can identify from its spine or front cover in this image. Return ONLY JSON: {"books":[{"title":string,"author":string|null,"confidence":"high"|"medium"|"low"}]}. Skip any book you cannot read confidently rather than guessing. No prose, no markdown.',
 };
+
+// ── Pure response parsing & normalization helpers (unit-tested in verify-vision-parse.js) ──
+// BEGIN_PARSE_HELPERS
+
+interface GeminiPart {
+  text?: unknown;
+  thought?: unknown;
+}
+
+interface CoverResult {
+  title: string | null;
+  author: string | null;
+  isbn: string | null;
+  confidence: "high" | "medium" | "low" | null;
+}
+
+interface BarcodeResult {
+  isbn: string | null;
+  confidence: "high" | "medium" | "low" | null;
+}
+
+interface ShelfBook {
+  title: string | null;
+  author: string | null;
+  confidence: "high" | "medium" | "low";
+}
+
+function cleanString(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const s = v.trim();
+  return s.length > 0 ? s : null;
+}
+
+function cleanConfidence(v: unknown): "high" | "medium" | "low" | null {
+  return v === "high" || v === "medium" || v === "low" ? v : null;
+}
+
+// Join all non-thought text parts from candidates[0].content.parts so text
+// after a thinking part or split across multiple parts is never lost.
+function extractCandidateInfo(geminiJson: unknown): {
+  finishReason: string;
+  partsCount: number;
+  rawText: string;
+} {
+  const candidate = (
+    geminiJson as {
+      candidates?: Array<{ finishReason?: unknown; content?: { parts?: unknown } }>;
+    }
+  )?.candidates?.[0];
+  const finishReason =
+    typeof candidate?.finishReason === "string" ? candidate.finishReason : "unknown";
+  const parts: GeminiPart[] = Array.isArray(candidate?.content?.parts)
+    ? (candidate.content.parts as GeminiPart[])
+    : [];
+  const rawText = parts
+    .filter((p) => p && typeof p === "object" && p.thought !== true && typeof p.text === "string")
+    .map((p) => p.text as string)
+    .join("");
+  return { finishReason, partsCount: parts.length, rawText };
+}
+
+function stripMarkdownFences(rawText: string): string {
+  return rawText
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```\s*$/i, "")
+    .trim();
+}
+
+function emptyCoverResult(): CoverResult {
+  return { title: null, author: null, isbn: null, confidence: null };
+}
+
+function emptyBarcodeResult(): BarcodeResult {
+  return { isbn: null, confidence: null };
+}
+
+function unwrapSingleObject(parsed: unknown): Record<string, unknown> | null {
+  if (Array.isArray(parsed)) {
+    if (parsed.length === 1 && parsed[0] && typeof parsed[0] === "object" && !Array.isArray(parsed[0])) {
+      return parsed[0] as Record<string, unknown>;
+    }
+    return null;
+  }
+  if (parsed && typeof parsed === "object") {
+    return parsed as Record<string, unknown>;
+  }
+  return null;
+}
+
+function normalizeCoverData(parsed: unknown): CoverResult {
+  const obj = unwrapSingleObject(parsed);
+  if (!obj) return emptyCoverResult();
+  return {
+    title: cleanString(obj.title),
+    author: cleanString(obj.author),
+    isbn: cleanString(obj.isbn),
+    confidence: cleanConfidence(obj.confidence),
+  };
+}
+
+function normalizeBarcodeData(parsed: unknown): BarcodeResult {
+  const obj = unwrapSingleObject(parsed);
+  if (!obj) return emptyBarcodeResult();
+  return {
+    isbn: cleanString(obj.isbn),
+    confidence: cleanConfidence(obj.confidence),
+  };
+}
+
+function normalizeShelfData(parsed: unknown, maxBooks = 30): { books: ShelfBook[] } {
+  const rawBooks = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray((parsed as { books?: unknown })?.books)
+    ? (parsed as { books: unknown[] }).books
+    : [];
+  const books = rawBooks
+    .filter((b): b is Record<string, unknown> => !!b && typeof b === "object")
+    .map((b) => ({
+      title: typeof b.title === "string" ? b.title : null,
+      author: typeof b.author === "string" ? b.author : null,
+      confidence:
+        b.confidence === "high" || b.confidence === "medium" || b.confidence === "low"
+          ? b.confidence
+          : ("low" as const),
+    }))
+    .filter((b) => b.title) // a book with no readable title is not a hint
+    .slice(0, maxBooks);
+  return { books };
+}
+
+function isEmptyCoverOrBarcode(mode: "cover" | "barcode", data: CoverResult | BarcodeResult): boolean {
+  if (mode === "cover") {
+    const c = data as CoverResult;
+    return !c.title && !c.isbn;
+  }
+  return !(data as BarcodeResult).isbn;
+}
+
+type ParseOutcome =
+  | { ok: true; data: CoverResult | BarcodeResult | { books: ShelfBook[] }; empty: boolean; finishReason: string; partsCount: number; rawText: string }
+  | { ok: false; reason: "bad_json"; finishReason: string; partsCount: number; rawText: string };
+
+function parseGeminiResponse(mode: "cover" | "barcode" | "shelf", geminiJson: unknown, maxShelfBooks = 30): ParseOutcome {
+  const { finishReason, partsCount, rawText } = extractCandidateInfo(geminiJson);
+  const stripped = stripMarkdownFences(rawText);
+
+  if (mode === "shelf") {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(stripped || "{}");
+    } catch {
+      return { ok: false, reason: "bad_json", finishReason, partsCount, rawText };
+    }
+    const data = normalizeShelfData(parsed, maxShelfBooks);
+    return { ok: true, data, empty: data.books.length === 0, finishReason, partsCount, rawText };
+  }
+
+  // Empty model output in cover/barcode mode: do NOT treat as 502; return
+  // normalized null fields with empty=true so the caller can retry once.
+  if (!stripped) {
+    const data = mode === "cover" ? emptyCoverResult() : emptyBarcodeResult();
+    return { ok: true, data, empty: true, finishReason, partsCount, rawText };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stripped);
+  } catch {
+    return { ok: false, reason: "bad_json", finishReason, partsCount, rawText };
+  }
+
+  const data = mode === "cover" ? normalizeCoverData(parsed) : normalizeBarcodeData(parsed);
+  return {
+    ok: true,
+    data,
+    empty: isEmptyCoverOrBarcode(mode, data),
+    finishReason,
+    partsCount,
+    rawText,
+  };
+}
+
+// END_PARSE_HELPERS
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -116,100 +300,111 @@ Deno.serve(async (req) => {
     );
   }
 
-  try {
-    const geminiRes = await fetch(`${GEMINI_ENDPOINT}?key=${apiKey}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
+  const typedMode = mode as "cover" | "barcode" | "shelf";
+  const maxAttempts = typedMode === "shelf" ? 1 : 2;
+  const deadline = Date.now() + TOTAL_TIMEOUT_MS;
+  const requestPayload = JSON.stringify({
+    contents: [
+      {
+        parts: [
           {
-            parts: [
-              {
-                inlineData: {
-                  mimeType,
-                  data: imageBase64,
-                },
-              },
-              {
-                text: PROMPTS[mode],
-              },
-            ],
+            inlineData: {
+              mimeType,
+              data: imageBase64,
+            },
+          },
+          {
+            text: PROMPTS[typedMode],
           },
         ],
-        generationConfig: {
-          responseMimeType: "application/json",
-        },
-      }),
-      signal: AbortSignal.timeout(20000),
-    });
+      },
+    ],
+    generationConfig: {
+      responseMimeType: "application/json",
+    },
+  });
 
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text().catch(() => "");
-      console.error(`Gemini ${geminiRes.status}:`, errText.slice(0, 300));
-      return jsonResponse(
-        {
-          ok: false,
-          reason: `gemini_http_${geminiRes.status}`,
-          error:
-            "Couldn't read the image. Try a clearer photo or enter details manually.",
-        },
-        502
+  try {
+    let lastEmptyData: CoverResult | BarcodeResult | null = null;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const remainingMs = deadline - Date.now();
+      if (attempt > 1 && remainingMs < 1500) {
+        console.log(
+          `vision-extract [${typedMode} attempt ${attempt}] skipped retry (remainingMs=${remainingMs})`
+        );
+        break;
+      }
+
+      let geminiRes: Response;
+      try {
+        geminiRes = await fetch(`${GEMINI_ENDPOINT}?key=${apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: requestPayload,
+          signal: AbortSignal.timeout(Math.max(1000, remainingMs)),
+        });
+      } catch (err) {
+        if (attempt > 1 && lastEmptyData) {
+          console.error(`vision-extract [${typedMode} attempt ${attempt}] retry failed:`, err);
+          break;
+        }
+        throw err;
+      }
+
+      if (!geminiRes.ok) {
+        const errText = await geminiRes.text().catch(() => "");
+        console.error(`Gemini ${geminiRes.status} [${typedMode} attempt ${attempt}]:`, errText.slice(0, 300));
+        if (attempt > 1 && lastEmptyData) break;
+        return jsonResponse(
+          {
+            ok: false,
+            reason: `gemini_http_${geminiRes.status}`,
+            error:
+              "Couldn't read the image. Try a clearer photo or enter details manually.",
+          },
+          502
+        );
+      }
+
+      const geminiJson = await geminiRes.json();
+      const outcome = parseGeminiResponse(typedMode, geminiJson, SHELF_MAX_BOOKS);
+
+      // Diagnostic log (never logs image data or any API key).
+      console.log(
+        `vision-extract [${typedMode} attempt ${attempt}] finishReason=${outcome.finishReason} parts=${outcome.partsCount} raw=${JSON.stringify(outcome.rawText.slice(0, 200))}`
       );
+
+      if (!outcome.ok) {
+        console.error("Unparseable Gemini output:", outcome.rawText.slice(0, 200));
+        if (attempt > 1 && lastEmptyData) break;
+        return jsonResponse(
+          {
+            ok: false,
+            reason: "bad_json",
+            error:
+              "Couldn't read the image. Try a clearer photo or enter details manually.",
+          },
+          502
+        );
+      }
+
+      if (typedMode === "shelf" || !outcome.empty) {
+        return jsonResponse({ ok: true, mode: typedMode, data: outcome.data });
+      }
+
+      // Cover/barcode returned empty — remember null-field shape and retry once.
+      lastEmptyData = outcome.data as CoverResult | BarcodeResult;
     }
 
-    const geminiJson = await geminiRes.json();
-    const rawText: string =
-      geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-
-    // Strip markdown fences defensively — belt-and-suspenders against models
-    // that ignore responseMimeType and wrap output in ```json anyway.
-    const stripped = rawText
-      .replace(/^```(?:json)?\s*/i, "")
-      .replace(/\s*```\s*$/i, "")
-      .trim();
-
-    let parsed: Record<string, unknown>;
-    try {
-      parsed = JSON.parse(stripped || "{}");
-    } catch {
-      console.error("Unparseable Gemini output:", rawText.slice(0, 200));
-      return jsonResponse(
-        {
-          ok: false,
-          reason: "bad_json",
-          error:
-            "Couldn't read the image. Try a clearer photo or enter details manually.",
-        },
-        502
-      );
-    }
-
-    // Shelf mode returns an array — normalize defensively (models sometimes
-    // return a bare array, or omit the wrapper) and cap the fan-out.
-    if (mode === "shelf") {
-      const rawBooks = Array.isArray(parsed)
-        ? parsed
-        : Array.isArray((parsed as { books?: unknown }).books)
-        ? (parsed as { books: unknown[] }).books
-        : [];
-      const books = rawBooks
-        .filter((b): b is Record<string, unknown> => !!b && typeof b === "object")
-        .map((b) => ({
-          title: typeof b.title === "string" ? b.title : null,
-          author: typeof b.author === "string" ? b.author : null,
-          confidence:
-            b.confidence === "high" || b.confidence === "medium" || b.confidence === "low"
-              ? b.confidence
-              : "low",
-        }))
-        .filter((b) => b.title) // a book with no readable title is not a hint
-        .slice(0, SHELF_MAX_BOOKS);
-      return jsonResponse({ ok: true, mode, data: { books } });
-    }
-
-    return jsonResponse({ ok: true, mode, data: parsed });
+    // Retry was also empty (or skipped/failed after an empty first read):
+    // return ok:true with null fields so the app tells the user it couldn't
+    // read the cover instead of showing a 5xx service error.
+    const fallback =
+      lastEmptyData ?? (typedMode === "cover" ? emptyCoverResult() : emptyBarcodeResult());
+    return jsonResponse({ ok: true, mode: typedMode, data: fallback });
   } catch (err) {
-    // AbortError = 20 s timeout; any other network failure lands here too.
+    // AbortError/TimeoutError = 20 s total timeout; any other network failure lands here too.
     const isTimeout = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
     console.error("vision-extract error:", err);
     return jsonResponse(

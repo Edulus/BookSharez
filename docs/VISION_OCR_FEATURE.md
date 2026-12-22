@@ -82,9 +82,13 @@ Downstream: if `isbn` is a valid 13- or 10-digit ISBN → route straight to exis
 **Behavior:**
 1. Validate input (mode present, mimeType allowed, base64 non-empty, decoded size < 20MB).
 2. Select prompt based on `mode`.
-3. Call Gemini `generateContent` with image + prompt, requesting JSON.
-4. Parse and validate the JSON (strip any markdown fences defensively).
-5. Return normalized result to client. Do NOT perform the catalog lookup inside this function — return the extracted hint; the client (or the existing lookup flow) handles ISBNdb/Google Books.
+3. Call Gemini `generateContent` with image + prompt, requesting JSON (`responseMimeType: "application/json"`).
+4. Log safe diagnostics per attempt: `mode`, `attempt`, `finishReason`, `parts` count, and the first 200 characters of raw model text (never the image or any API key).
+5. Join all non-thought text parts (`part.thought !== true`), strip markdown fences defensively, parse JSON, and normalize:
+   - `cover` / `barcode`: unwrap a one-item JSON array (`[{...}]` → `{...}`), return only the expected fields as trimmed strings or `null`.
+   - `shelf`: unchanged (`{ books: [...] }`, capped at `SHELF_MAX_BOOKS`).
+6. For `cover` and `barcode`, if the normalized result is still empty, retry once within the shared **20-second** total timeout budget. If the retry is also empty, return HTTP 200 `{ ok: true, mode, data: { ...null fields... } }` so the client reports it couldn't read the image rather than showing a 5xx service outage.
+7. Do NOT perform the catalog lookup inside this function — return the extracted hint; the client (or the existing lookup flow) handles catalog search.
 
 **Output:**
 ```json
@@ -118,9 +122,10 @@ User chooses listing method:
 
 ## 7. Error handling (per ERROR_HANDLING_PATTERNS.md)
 
-- Timeout on Gemini call (10s) → fall back to manual entry with a friendly message.
-- Invalid/empty model output → "Couldn't read the image. Try a clearer photo or enter details manually."
-- Oversized image → reject client-side before upload (reuse existing 5MB photo cap; resize/compress if needed).
+- Timeout on Gemini call (20s total budget across initial attempt + 1 empty-result retry) → 502 with friendly message, fall back to manual entry.
+- Empty model output in `cover`/`barcode` mode (after 1 retry) → HTTP 200 `{ ok: true, mode, data: { ...null fields... } }`, so the client displays "Couldn't read the cover" instead of a 5xx service error.
+- Unparseable non-JSON model output → 502 (`reason: "bad_json"`) with friendly message.
+- Oversized image → reject client-side before upload (resize/compress phone photos to max 1400px JPEG).
 - Provider 4xx/5xx → generic user message, log details server-side only.
 - Never expose `GEMINI_API_KEY` or raw provider responses to the client.
 

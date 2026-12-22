@@ -22,6 +22,7 @@ jobs:
           node verify-community-dedup.js
           node verify-cover-lightbox.js
           node verify-storage-cleanup.js
+          node verify-vision-parse.js
 
       - name: Install Playwright (no lockfile in repo)
         run: |
