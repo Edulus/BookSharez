@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261222f" />
+    <link rel="stylesheet" href="css/style.css?v=20261222g" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -891,41 +891,47 @@
           <div id="scannerStateScanning">
             <!-- Batch-capture flash: confirms the last add without leaving the scanner -->
             <p id="scannerAddedMsg" class="scanner-added-msg" style="display: none"></p>
-            <p class="scanner-hint">Take a photo of the barcode, or use live camera scanning.</p>
-            <div class="scanner-photo-options">
+            <p id="scannerStatus" class="scanner-status" role="status" style="display:none"></p>
+
+            <section class="scanner-section" id="scannerCoverSection" aria-labelledby="scannerCoverHeading">
+              <h4 id="scannerCoverHeading"><i class="fas fa-book"></i> Cover</h4>
+              <!-- Vision OCR; also the way in for books without a barcode -->
               <label class="scanner-photo-label scanner-photo-primary">
-                <i class="fas fa-camera"></i> Take a Photo
-                <input type="file" id="scannerPhotoInput" accept="image/*" capture="environment"
-                  onchange="scanFromPhoto(this)" class="scanner-file-input">
+                <i class="fas fa-camera"></i> Scan Book Cover
+                <input type="file" id="scannerCoverInput"
+                  accept="image/*" capture="environment"
+                  onchange="scanCoverPhoto(this)" class="scanner-file-input">
               </label>
-              <label class="scanner-photo-label">
-                <i class="fas fa-image"></i> Choose from Gallery
-                <input type="file" id="scannerGalleryInput" accept="image/*"
-                  onchange="scanFromPhoto(this)" class="scanner-file-input">
-              </label>
-            </div>
-            <div class="scanner-divider"><span>or</span></div>
-            <button type="button" class="btn-live-camera" id="btnLiveCamera" onclick="startLiveCamera()">
-              <i class="fas fa-video"></i> Scan Bar Code with Live Camera
-            </button>
-            <div id="barcodeScannerView" style="display:none"></div>
-            <p id="scannerStatus" class="scanner-status" style="display:none"></p>
-            <!-- Shown after a barcode scan fails — lets the user retry with AI -->
-            <div id="scannerVisionFallback" class="scanner-vision-fallback" style="display:none">
-              <button type="button" class="btn btn-secondary btn-small" onclick="retryWithVision()">
-                <i class="fas fa-magic"></i> Try AI barcode reader
-              </button>
-            </div>
-            <div class="scanner-divider"><span>or</span></div>
-            <!-- Cover photo path — vision OCR fallback when barcode is unavailable -->
-            <label class="scanner-photo-label">
-              <i class="fas fa-camera"></i> Scan Book Cover
-              <input type="file" id="scannerCoverInput"
-                accept="image/*" capture="environment"
-                onchange="scanCoverPhoto(this)" class="scanner-file-input">
-            </label>
-            <!-- Candidate list shown after a cover vision read -->
-            <div id="scannerCoverResults" class="scanner-cover-results" style="display:none"></div>
+              <!-- Candidate list shown after a cover vision read -->
+              <div id="scannerCoverResults" class="scanner-cover-results" style="display:none"></div>
+            </section>
+
+            <section class="scanner-section" id="scannerBarcodeSection" aria-labelledby="scannerBarcodeHeading">
+              <h4 id="scannerBarcodeHeading"><i class="fas fa-barcode"></i> Barcode</h4>
+              <div class="scanner-photo-options">
+                <label class="scanner-photo-label scanner-photo-primary">
+                  <i class="fas fa-camera"></i> Take a Photo
+                  <input type="file" id="scannerPhotoInput" accept="image/*" capture="environment"
+                    onchange="scanFromPhoto(this)" class="scanner-file-input">
+                </label>
+                <label class="scanner-photo-label">
+                  <i class="fas fa-image"></i> Choose from Gallery
+                  <input type="file" id="scannerGalleryInput" accept="image/*"
+                    onchange="scanFromPhoto(this)" class="scanner-file-input">
+                </label>
+                <button type="button" class="btn-live-camera" id="btnLiveCamera" onclick="startLiveCamera()">
+                  <i class="fas fa-video"></i> Scan Bar Code with Live Camera
+                </button>
+              </div>
+              <div id="barcodeScannerView" style="display:none"></div>
+              <!-- Shown after a barcode scan fails — lets the user retry with AI -->
+              <div id="scannerVisionFallback" class="scanner-vision-fallback" style="display:none">
+                <button type="button" class="btn btn-secondary btn-small" onclick="retryWithVision()">
+                  <i class="fas fa-magic"></i> Try AI barcode reader
+                </button>
+              </div>
+            </section>
+
             <div style="display:none">
               <div class="scanner-divider"><span>or</span></div>
               <!-- Multi-book shelf capture — temporarily hidden until single-book scan is finalized -->
@@ -1022,6 +1028,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261222f"></script>
+    <script type="module" src="js/main.js?v=20261222g"></script>
   </body>
 </html>
