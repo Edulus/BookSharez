@@ -2559,6 +2559,23 @@ footer {
   margin-bottom: 0.9rem;
 }
 
+.shelf-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+
+.shelf-panel-header h3 {
+  margin-bottom: 0;
+}
+
+.shelf-panel-header .btn {
+  min-height: 44px;
+}
+
 .shelf-panel-have {
   background: #dff5e5;
   border: 1px solid #a6dbb4;

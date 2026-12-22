@@ -45,6 +45,7 @@ jobs:
           node verify-bookflow.js
           node verify-batchscan.js
           node verify-shelfscan.js
+          node verify-shelf-export.js
           node verify-mobile.js
           node verify-routing.js
           node verify-security.js
