@@ -8,6 +8,7 @@
   - Added regression checks to [verify-batchscan.js](verify-batchscan.js).
 - **Two-column bookshelf on phones** ([css/style.css](css/style.css)): at ≤480px, **I Have** and **I Want** show two books per row instead of one, with slimmer panel padding. Guarded by [verify-mobile.js](verify-mobile.js) at 360/390/414px.
 - **Visible Remove button on shelf cards** ([css/style.css](css/style.css)): it was white text on a white card. It now has gray text and an outline.
+- **Sale price on shelf cards** ([js/main.js](js/main.js)): a book you have listed shows **On sale for $x.xx** on the **I Have** shelf, or **On sale from $x.xx** (lowest price) when copies are listed at different prices.
 
 ## December 21, 2026
 
