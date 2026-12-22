@@ -13,9 +13,9 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261222v";
+} from "./api-lookup.js?v=20261222w";
 import { escapeHTML } from "./dom-utils.js";
-import { downloadShelfCsv } from "./shelf-export.js?v=20261222v";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261222w";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
@@ -33,7 +33,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261222v";
+} from "./scanner.js?v=20261222w";
 
 let isLoggedIn = false;
 let currentUser = null;

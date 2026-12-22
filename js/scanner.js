@@ -12,7 +12,7 @@ import {
   lookupGoogleBooks,
   searchBooksAPI,
   fetchOpenLibraryEditions,
-} from "./api-lookup.js?v=20261222v";
+} from "./api-lookup.js?v=20261222w";
 import { escapeHTML } from "./dom-utils.js";
 import { FALLBACK_COVER } from "./book-render.js";
 import { showToast } from "./ui-feedback.js";
@@ -1014,16 +1014,13 @@ async function _prefetchEditionsForCredits(works, surnames, maxMs = 6000) {
 // Five choices, then "Show more covers": first every edition of the matching
 // book, then the remaining search results. When cover credits matched any
 // prefetched editions, those appear at the very top of the list.
-function _renderCoverChoices(container, results, title, prefetched = null) {
+function _renderCoverChoices(container, results, works, prefetched = null) {
   const FIRST = 5, MORE = 10;
   const matched = prefetched ? prefetched.matched : [];
   let choices = matched.length
     ? _uniqueBooks([...matched, ...results.slice(0, FIRST)])
     : results.slice(0, FIRST);
   let shown = Math.min(choices.length, FIRST);
-  const works = prefetched
-    ? prefetched.works
-    : results.filter((b) => b.workKey && _sameTitle(b.title, title)).slice(0, 3);
   let bufferedEditions = prefetched ? prefetched.other : [];
   let offset = prefetched ? prefetched.offset : 0;
   let restAdded = false;
@@ -1149,20 +1146,23 @@ async function scanCoverPhoto(input) {
       return;
     }
 
+    // Books whose editions we can load. Taken from the full search results, not
+    // `results`: there, a copy already saved in our catalog hides the matching
+    // search result. Books found by the credited name come first.
+    const works = [...creditResults, ...externalResults]
+      .filter((b, i, all) => b.workKey && _sameTitle(b.title, title) && all.findIndex((o) => o.workKey === b.workKey) === i)
+      .slice(0, 3);
+
     let prefetched = null;
     const creditSurnames = creditNames.map((name) => name.split(" ").pop());
-    if (creditSurnames.length) {
-      const works = results.filter((b) => b.workKey && _sameTitle(b.title, title)).slice(0, 3);
-      if (works.length) {
-        _setStatus("Checking editions…", "busy");
-        const { matched, other, offset } = await _prefetchEditionsForCredits(works, creditSurnames, 6000);
-        prefetched = { matched, other, works, offset };
-      }
+    if (creditSurnames.length && works.length) {
+      _setStatus("Checking editions…", "busy");
+      prefetched = await _prefetchEditionsForCredits(works, creditSurnames, 6000);
     }
 
     _setStatus("Select the correct book:");
     coverResultsDiv.style.display = "";
-    _renderCoverChoices(coverResultsDiv, results, title, prefetched);
+    _renderCoverChoices(coverResultsDiv, results, works, prefetched);
     coverResultsDiv.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (e) {
     console.error("Cover scan failed:", e);
