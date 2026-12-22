@@ -240,15 +240,15 @@ async function _startLiveScanner() {
         formats: ["ean_13", "ean_8", "code_128", "upc_a", "upc_e"],
       });
       statusEl.textContent = "Point the barcode at the camera";
-      let detected = false;
+      const stream = _scanStream;
       const scan = async () => {
-        if (detected) return;
         try {
           const barcodes = await detector.detect(video);
+          if (_scanStream !== stream) return; // stopped while detecting
           if (barcodes.length > 0) {
-            detected = true;
-            await _onBarcodeDetected(barcodes[0].rawValue);
-            return;
+            const code = _pickBarcode(barcodes);
+            await _onBarcodeDetected(code);
+            if (_isIsbnCode(code)) return; // price barcode: keep scanning
           }
         } catch (e) { /* per-frame errors are normal */ }
         _scanAnimFrame = requestAnimationFrame(scan);
@@ -325,16 +325,31 @@ async function _confirmCoverCandidate(book) {
   _showBookFound(data);
 }
 
+function _isIsbnCode(code) {
+  return /^(97[89]\d{10}|\d{9}[\dXx])$/.test(String(code || "").replace(/[\s-]/g, ""));
+}
+
+// Books often carry a price/UPC barcode next to the ISBN one, and detectors
+// return them in no useful order: prefer the ISBN, else the first code seen.
+function _pickBarcode(barcodes) {
+  const codes = barcodes.map((b) => b.rawValue);
+  return codes.find(_isIsbnCode) || codes[0];
+}
+
 async function _onBarcodeDetected(isbn) {
   isbn = String(isbn || "").replace(/[\s-]/g, "");
   // Reject non-ISBN barcodes (UPC-A, store price codes, etc.)
-  const isIsbn13 = /^97[89]\d{10}$/.test(isbn);
-  const isIsbn10 = /^\d{9}[\dXx]$/.test(isbn);
-  if (!isIsbn13 && !isIsbn10) {
+  if (!_isIsbnCode(isbn)) {
     const statusEl = document.getElementById("scannerStatus");
     statusEl.style.display = "";
-    statusEl.textContent = "That’s a price barcode, not an ISBN — enter the ISBN below:";
     document.getElementById("scannerManualEntry").style.display = "";
+    if (_lastCaptureLive) {
+      // The camera keeps scanning, so this can run every frame: don't grab
+      // focus (it would pop the phone keyboard over the viewfinder).
+      statusEl.textContent = "That’s a price barcode — point at the ISBN barcode, or enter it below:";
+      return;
+    }
+    statusEl.textContent = "That’s a price barcode, not an ISBN — enter the ISBN below:";
     document.getElementById("scannerManualISBN").focus();
     document.getElementById("scannerPhotoInput").value = "";
     document.getElementById("scannerGalleryInput").value = "";
@@ -343,6 +358,7 @@ async function _onBarcodeDetected(isbn) {
 
   await _stopLiveScanner();
   document.getElementById("barcodeScannerView").innerHTML = "";
+  document.getElementById("scannerManualEntry").style.display = "none";
 
   if (_scannerTarget !== "dashboard") {
     await closeBarcodeScanner();
@@ -667,7 +683,7 @@ async function scanFromPhoto(input) {
         });
         const barcodes = await detector.detect(bitmap);
         if (barcodes.length > 0) {
-          await _onBarcodeDetected(barcodes[0].rawValue);
+          await _onBarcodeDetected(_pickBarcode(barcodes));
           return;
         }
       } finally {

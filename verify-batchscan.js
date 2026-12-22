@@ -274,6 +274,41 @@ async function captureViaManualEntry(page, isbn) {
   check("§6.1: no catalog upsert/PATCH/DELETE from the client (append-only)",
     booksWriteViolations.length === 0, booksWriteViolations.join(" | "));
 
+  // ── Price barcode beside the ISBN (native BarcodeDetector, stubbed) ──
+  // Runs after the metrics checks: these captures would change the counts.
+  await page.evaluate(() => {
+    window.__frames = [];
+    window.BarcodeDetector = class {
+      async detect() {
+        const codes = window.__frames.length > 1 ? window.__frames.shift() : window.__frames[0] || [];
+        return codes.map((rawValue) => ({ rawValue }));
+      }
+    };
+    const canvas = document.createElement("canvas");
+    canvas.getContext("2d").fillRect(0, 0, 10, 10);
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true, value: { getUserMedia: async () => canvas.captureStream(10) },
+    });
+    window.openBookScanner();
+    window.__frames = [["071831007995"]];
+    window.startLiveCamera();
+  });
+  await page.waitForFunction(() => document.getElementById("scannerStatus").textContent.includes("price barcode"), null, { timeout: 5000 }).catch(() => {});
+  check("price barcode live: hint shown", (await txt(page, "scannerStatus")).includes("price barcode"));
+  check("price barcode live: ISBN input not focused", await page.evaluate(() => document.activeElement.id !== "scannerManualISBN"));
+  await page.evaluate(() => { window.__frames = [["9780111111111"]]; });
+  await page.waitForFunction(() => document.getElementById("scannerStateFound").style.display === "block", null, { timeout: 5000 }).catch(() => {});
+  check("price barcode live: keeps scanning and finds the ISBN", await vis(page, "scannerStateFound"));
+  await page.click(".scanner-rescan-btn");
+  await page.waitForTimeout(300);
+  check("price barcode live: manual entry hidden for the next book", !(await vis(page, "scannerManualEntry")));
+
+  await page.evaluate(() => { window.__frames = [["071831007995", "9780111111111"]]; });
+  await page.setInputFiles("#scannerGalleryInput", { name: "back.png", mimeType: "image/png", buffer: Buffer.from(
+    await page.evaluate(() => document.createElement("canvas").toDataURL("image/png").split(",")[1]), "base64") });
+  await page.waitForFunction(() => document.getElementById("scannerStateFound").style.display === "block", null, { timeout: 5000 }).catch(() => {});
+  check("two barcodes in one photo: ISBN wins over price code", await vis(page, "scannerStateFound"));
+
   check("no page errors", errors.length === 0, errors.join(" | "));
   await browser.close();
   console.log(failures === 0 ? "\nALL BATCH-CAPTURE CHECKS PASSED" : `\n${failures} FAILURES`);
