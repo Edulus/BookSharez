@@ -16,6 +16,72 @@ sites never talk to each other.
 **Limit:** two people can still buy within the same short gap before the sites
 sync. We make the gap small and tell the seller when it happens.
 
+## Business model option: BookSharez sells for its users
+
+**Added Dec 22 (Edward's idea). Proposed, not final.** Many people want the easy
+scanning and a digital copy of their library, but not the work of selling on
+eBay. So BookSharez would be the only eBay seller:
+
+1. Users scan their books and can download the inventory as a CSV, free.
+2. They tick books and choose "Sell these for me".
+3. BookSharez lists them on **its own** eBay account.
+4. When one sells, BookSharez sends the user a shipping label. They pack and post.
+5. BookSharez keeps a commission and pays the user the rest.
+
+**Commission:** market average. 15 to 20% was suggested on the call; research
+the real average before setting it. The first idea, 5%, is 50 cents on a $10 book.
+
+**Example** (20%, $10 book, buyer pays $5 shipping, label costs $5):
+
+| | |
+|---|---|
+| Buyer pays | $15.00 |
+| eBay fee, about 15.3% of $15 plus $0.40 | -$2.70 |
+| Shipping label | -$5.00 |
+| BookSharez, 20% of $10 | -$2.00 |
+| **User gets** | **$5.30** |
+
+This leaves out sales tax effects, returns, refunds and the cost of paying users.
+Cheap books may not be worth listing, so set a minimum price.
+
+**Protecting the eBay rating**
+
+- Three strikes: late, wrong or badly described books. Third strike ends
+  "Sell for me" for that user; scanning stays free.
+- Pay users only after delivery is confirmed. Decide whether to also wait for
+  the return window.
+- Require real photos of the actual book, and a clear shipping deadline.
+- Start with a few trusted users and a small cap on listings.
+
+**Must be answered before building**
+
+1. **Does eBay allow it?** The seller would list books they do not own or hold.
+   eBay's [drop shipping rules](https://www.ebay.com/help/selling/posting-items/setting-postage-options/drop-shipping?id=4176)
+   allow items you own or have a wholesale supplier agreement for. We found no
+   clear rule covering books posted by their private owners. **Ask eBay and
+   get the answer in writing.** If it is no, users could send the books to us
+   first, or connect their own accounts as in the original plan.
+2. **Money and tax.** BookSharez would hold and pay out other people's money.
+   Ask an accountant about tax, reporting and the rules for holding funds.
+3. **User agreement:** who pays for returns, lost parcels and refunds, and when
+   an agreed sale can be cancelled.
+4. **Country.** Labels, postage and currency differ in Canada, the US and the UK.
+
+**What changes in the technical plan**
+
+- One eBay account to connect, so no eBay sign-in for each user. Simpler.
+- Two-way sync is still required, exactly as described below.
+- New work: consent per book, commission and payout records, strikes, labels.
+- Labels need the buyer's address, so buyer data must be shared with the user
+  who posts the book, protected, and deleted afterwards. The "do not store
+  addresses" rule below would need to change.
+- Payments and shipping are Phase 3 in the current spec. This moves them
+  forward, so it needs Edward's explicit go-ahead.
+
+**Cheapest first test:** build the inventory CSV download, then have Edward sell
+a few books for two or three friends by hand. That tests demand, shipping
+habits and real profit before any automation.
+
 ## What the file tests taught us (Dec 22)
 
 - Category `261186` (Books) works.
