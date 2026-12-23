@@ -13,9 +13,9 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261222w";
+} from "./api-lookup.js?v=20261223a";
 import { escapeHTML } from "./dom-utils.js";
-import { downloadShelfCsv } from "./shelf-export.js?v=20261222w";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261223a";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
@@ -33,7 +33,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261222w";
+} from "./scanner.js?v=20261223a";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -2918,7 +2918,8 @@ function renderBookSearchResults(results, container, onSelect) {
     img.src = book.cover || "";
     img.alt = "";
     img.style.cssText = "width:36px;height:50px;object-fit:cover;border-radius:4px;flex-shrink:0;";
-    img.onerror = () => { img.style.display = "none"; };
+    img.style.background = `url("${FALLBACK_COVER}") center / cover`; // shows while the picture loads
+    img.onerror = () => { img.onerror = null; img.src = FALLBACK_COVER; };
     const meta = document.createElement("div");
     meta.style.minWidth = "0";
     const titleEl = document.createElement("div");
