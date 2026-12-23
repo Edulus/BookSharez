@@ -13,9 +13,9 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261223a";
+} from "./api-lookup.js?v=20261223b";
 import { escapeHTML } from "./dom-utils.js";
-import { downloadShelfCsv } from "./shelf-export.js?v=20261223a";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261223b";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
@@ -33,7 +33,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261223a";
+} from "./scanner.js?v=20261223b";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -172,6 +172,20 @@ function closeCoverLightbox() {
   coverLightboxReturnFocus = null;
 }
 
+// Tap, click, Enter or Space opens the full-size cover (hover enlarges it in CSS).
+function makeCoverEnlargeable(imageId, getTitle) {
+  const img = document.getElementById(imageId);
+  const open = () => openCoverLightbox(img.getAttribute("src"), getTitle());
+  img.classList.add("enlargeable-cover");
+  img.tabIndex = 0;
+  img.setAttribute("role", "button");
+  img.setAttribute("aria-label", "Enlarge book cover");
+  img.addEventListener("click", open);
+  img.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); }
+  });
+}
+
 // js/scanner.js drives the scanner modal itself; everything that crosses the
 // module boundary — catalog writes, shelf refreshes, sell pre-fill, the
 // compact search-result picker — is injected here (never imported back).
@@ -226,6 +240,15 @@ async function loadCommunityStats() {
 function setupEventListeners() {
   const coverLightboxImage = document.getElementById("coverLightboxImage");
   coverLightboxImage?.addEventListener("wheel", handleCoverLightboxWheel, { passive: false });
+  // Phones have no wheel: a tap zooms in on that spot, another zooms out.
+  coverLightboxImage?.addEventListener("click", (event) => {
+    if (coverLightboxScale > 1) { setCoverLightboxZoom(1); return; }
+    const rect = coverLightboxImage.getBoundingClientRect();
+    setCoverLightboxZoom(2.5, ((event.clientX - rect.left) / rect.width) * 100, ((event.clientY - rect.top) / rect.height) * 100);
+  });
+  makeCoverEnlargeable("shelfCoverImg", () => document.getElementById("shelfTitle").value);
+  makeCoverEnlargeable("sellCoverPreview", () => document.getElementById("sellSearchQuery").value);
+  makeCoverEnlargeable("scannerBookCover", () => document.getElementById("scannerBookTitle").textContent);
   coverLightboxImage?.addEventListener("dblclick", () => setCoverLightboxZoom(1));
   document.getElementById("coverLightboxClose")?.addEventListener("click", closeCoverLightbox);
   document.getElementById("coverLightbox")?.addEventListener("click", (event) => {
@@ -3073,7 +3096,7 @@ function showShelfCoverPreview(isbn, coverUrl) {
       if (request !== _shelfCoverRequest) return;
       img.src = url;
       img.style.display = "block";
-      note.textContent = "Is this your edition? If not, check the ISBN on your book.";
+      note.textContent = "Is this your edition? Tap the cover to enlarge it. If it isn't yours, check the ISBN on your book.";
       if (pendingCover && pendingCover.isbn === isbn) pendingCover.url = url;
     };
     probe.onerror = () => { if (request === _shelfCoverRequest) tryNext(); };
