@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <!-- eBay's sign-in code arrives in this page's address: never pass it on. -->
+    <meta name="referrer" content="no-referrer" />
+    <title>eBay Sandbox Test - BookSharez</title>
+    <link rel="stylesheet" href="css/style.css?v=20261223b" />
+    <style>
+      .ebay-test { max-width: 620px; margin: 2.5rem auto 4rem; padding: 2rem; background: #fff; border: 1px solid #e6e9f2; border-radius: 16px; }
+      .ebay-test h1 { margin-bottom: 0.5rem; }
+      .ebay-test p, .ebay-test li { line-height: 1.6; margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+      .ebay-test .btn { display: block; width: 100%; margin-bottom: 0.75rem; min-height: 48px; }
+      .ebay-test .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      #ebayError { color: #a32a1c; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <main class="ebay-test">
+      <h1>eBay Sandbox Test</h1>
+      <p>Admin only. This uses eBay's practice site: nothing is real and no money moves.</p>
+      <p id="ebayStatus" role="status">Checking…</p>
+      <button type="button" class="btn btn-primary" id="ebayConnect" disabled>1. Connect test seller</button>
+      <button type="button" class="btn btn-primary" id="ebayPublish" disabled>2. List one practice book</button>
+      <button type="button" class="btn btn-secondary" id="ebayWithdraw" disabled>3. Take it down</button>
+      <ol id="ebaySteps"></ol>
+      <p id="ebayError" role="alert"></p>
+      <p><a id="ebayLink" target="_blank" rel="noopener noreferrer" hidden>See the practice listing</a></p>
+      <p><a href="index.html">Back to BookSharez</a></p>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js?v=20261223b"></script>
+    <script type="module" src="js/ebay-sandbox-test.js?v=20261223b"></script>
+  </body>
+</html>

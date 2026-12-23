@@ -15,7 +15,14 @@
 
 ---
 
-## PENDING SUPABASE STEPS (none open as of December 23, 2026)
+## PENDING SUPABASE STEPS (eBay Sandbox test, December 23, 2026)
+
+- [x] Secrets `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, `EBAY_ENV` = `sandbox`; Sandbox test seller registered
+- [ ] Run [db/ebay_connections.sql](db/ebay_connections.sql) in the SQL Editor
+- [ ] Create the RuName in the eBay portal (addresses in [the plan](docs/EBAY_INTEGRATION_PLAN.md#sandbox-test-built-dec-23)) and save it as `EBAY_RUNAME`
+- [ ] Save `ADMIN_EMAIL`: the email used to log in to BookSharez
+- [ ] Create the Edge Function `ebay-sandbox` from [supabase/functions/ebay-sandbox/index.ts](supabase/functions/ebay-sandbox/index.ts)
+- [ ] Open `ebay-sandbox-test.html`, connect the test seller, list the practice book
 
 - [x] **23. Redeploy `isbn-lookup`** *(Done December 23, 2026.)* so covers missing from saved books are found and saved. The site works with the old copy until then.
 - [x] **22. Redeploy `vision-extract`** *(Done December 23, 2026.)* so the AI reader tries again by itself after a passing failure (HTTP 502 on the first scan, fine on the second). The site works with the old copy until then.
