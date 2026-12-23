@@ -258,114 +258,88 @@ interface GeminiResponseLike {
   text: () => Promise<string>;
 }
 
-// Executes the Gemini call with one retry on empty cover/barcode responses
-// within a shared totalTimeoutMs budget. Any error on attempt 1 returns 502;
-// any error/timeout/non-ok while fetching OR reading the body on attempt 2
-// after an empty attempt 1 falls back to HTTP 200 ok:true with null fields.
+// Calls Gemini, trying once more in cover/barcode mode when the first attempt
+// fails for a passing reason (server error, timeout, dropped connection,
+// garbled JSON) or reads nothing. Both attempts share the totalTimeoutMs budget.
+// If either attempt was answered but read nothing, returns 200 with null fields;
+// if every attempt failed, returns 502.
 async function executeVisionRequest(
   mode: "cover" | "barcode" | "shelf",
   callGemini: (timeoutMs: number) => Promise<GeminiResponseLike>,
-  opts: { maxShelfBooks?: number; totalTimeoutMs?: number; logger?: Pick<Console, "log" | "error"> } = {}
+  opts: {
+    maxShelfBooks?: number;
+    totalTimeoutMs?: number;
+    retryDelayMs?: number;
+    logger?: Pick<Console, "log" | "error">;
+  } = {}
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const maxShelfBooks = opts.maxShelfBooks ?? 30;
   const totalTimeoutMs = opts.totalTimeoutMs ?? 20000;
+  const retryDelayMs = opts.retryDelayMs ?? 800; // gives a busy server a moment
   const logger = opts.logger ?? console;
   const maxAttempts = mode === "shelf" ? 1 : 2;
   const deadline = Date.now() + totalTimeoutMs;
 
-  try {
-    let lastEmptyData: CoverResult | BarcodeResult | null = null;
+  let emptyData: CoverResult | BarcodeResult | null = null;
+  let failReason = "";
 
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      const remainingMs = deadline - Date.now();
-      if (attempt > 1 && remainingMs < 1500) {
-        logger.log(
-          `vision-extract [${mode} attempt ${attempt}] skipped retry (remainingMs=${remainingMs})`
-        );
-        break;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (failReason) await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+    const remainingMs = deadline - Date.now();
+    if (attempt > 1 && remainingMs < 1500) {
+      logger.log(`vision-extract [${mode} attempt ${attempt}] skipped retry (remainingMs=${remainingMs})`);
+      break;
+    }
+    // Stop a stalled first attempt early enough to leave time for the second.
+    const timeoutMs = attempt < maxAttempts ? remainingMs * 0.6 : remainingMs;
+
+    let geminiJson: unknown;
+    try {
+      const geminiRes = await callGemini(Math.max(1000, Math.round(timeoutMs)));
+      if (!geminiRes.ok) {
+        const errText = await geminiRes.text().catch(() => "");
+        logger.error(`Gemini ${geminiRes.status} [${mode} attempt ${attempt}]:`, errText.slice(0, 300));
+        failReason = `gemini_http_${geminiRes.status}`;
+        if (geminiRes.status < 500) break; // bad key, bad request, or quota: trying again won't help
+        continue;
       }
-
-      let geminiRes: GeminiResponseLike;
-      let geminiJson: unknown;
-      try {
-        geminiRes = await callGemini(Math.max(1000, remainingMs));
-
-        if (!geminiRes.ok) {
-          const errText = await geminiRes.text().catch(() => "");
-          logger.error(`Gemini ${geminiRes.status} [${mode} attempt ${attempt}]:`, errText.slice(0, 300));
-          if (attempt > 1 && lastEmptyData) break;
-          return {
-            status: 502,
-            body: {
-              ok: false,
-              reason: `gemini_http_${geminiRes.status}`,
-              error:
-                "Couldn't read the image. Try a clearer photo or enter details manually.",
-            },
-          };
-        }
-
-        // Keep body reading inside the same try/catch so a timeout while
-        // reading the retry response body degrades to ok:true null fields
-        // instead of throwing 502.
-        geminiJson = await geminiRes.json();
-      } catch (err) {
-        if (attempt > 1 && lastEmptyData) {
-          logger.error(`vision-extract [${mode} attempt ${attempt}] retry failed:`, err);
-          break;
-        }
-        throw err;
-      }
-
-      const outcome = parseGeminiResponse(mode, geminiJson, maxShelfBooks);
-
-      // Diagnostic log (never logs image data or any API key).
-      logger.log(
-        `vision-extract [${mode} attempt ${attempt}] finishReason=${outcome.finishReason} parts=${outcome.partsCount} raw=${JSON.stringify(outcome.rawText.slice(0, 200))}`
-      );
-
-      if (!outcome.ok) {
-        logger.error("Unparseable Gemini output:", outcome.rawText.slice(0, 200));
-        if (attempt > 1 && lastEmptyData) break;
-        return {
-          status: 502,
-          body: {
-            ok: false,
-            reason: "bad_json",
-            error:
-              "Couldn't read the image. Try a clearer photo or enter details manually.",
-          },
-        };
-      }
-
-      if (mode === "shelf" || !outcome.empty) {
-        return { status: 200, body: { ok: true, mode, data: outcome.data } };
-      }
-
-      // Cover/barcode returned empty — remember null-field shape and retry once.
-      lastEmptyData = outcome.data as CoverResult | BarcodeResult;
+      geminiJson = await geminiRes.json();
+    } catch (err) {
+      logger.error(`vision-extract error [${mode} attempt ${attempt}]:`, err);
+      const isTimeout = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+      failReason = isTimeout ? "timeout" : "network_error";
+      continue;
     }
 
-    // Retry was also empty (or skipped/failed after an empty first read):
-    // return ok:true with null fields so the app tells the user it couldn't
-    // read the cover instead of showing a 5xx service error.
-    const fallback =
-      lastEmptyData ?? (mode === "cover" ? emptyCoverResult() : emptyBarcodeResult());
-    return { status: 200, body: { ok: true, mode, data: fallback } };
-  } catch (err) {
-    // AbortError/TimeoutError = 20 s total timeout; any other network/body failure lands here too.
-    const isTimeout = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
-    logger.error("vision-extract error:", err);
-    return {
-      status: 502,
-      body: {
-        ok: false,
-        reason: isTimeout ? "timeout" : "network_error",
-        error:
-          "Couldn't read the image. Try a clearer photo or enter details manually.",
-      },
-    };
+    const outcome = parseGeminiResponse(mode, geminiJson, maxShelfBooks);
+
+    // Diagnostic log (never logs image data or any API key).
+    logger.log(
+      `vision-extract [${mode} attempt ${attempt}] finishReason=${outcome.finishReason} parts=${outcome.partsCount} raw=${JSON.stringify(outcome.rawText.slice(0, 200))}`
+    );
+
+    if (!outcome.ok) {
+      logger.error("Unparseable Gemini output:", outcome.rawText.slice(0, 200));
+      failReason = "bad_json";
+      continue;
+    }
+    if (mode === "shelf" || !outcome.empty) {
+      return { status: 200, body: { ok: true, mode, data: outcome.data } };
+    }
+    emptyData = outcome.data as CoverResult | BarcodeResult;
   }
+
+  // Answered but nothing readable: 200, so the app says it couldn't read the
+  // cover instead of showing a service error.
+  if (emptyData) return { status: 200, body: { ok: true, mode, data: emptyData } };
+  return {
+    status: 502,
+    body: {
+      ok: false,
+      reason: failReason,
+      error: "Couldn't read the image. Try a clearer photo or enter details manually.",
+    },
+  };
 }
 
 // END_PARSE_HELPERS

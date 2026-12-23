@@ -15,8 +15,9 @@
 
 ---
 
-## PENDING SUPABASE STEPS (none open as of December 22, 2026)
+## PENDING SUPABASE STEPS (one open as of December 22, 2026)
 
+- [ ] **22. Redeploy `vision-extract`** so the AI reader tries again by itself after a passing failure (HTTP 502 on the first scan, fine on the second). The site works with the old copy until then.
 - [x] **20. Apply [db/listing_interest.sql](db/listing_interest.sql)** — creates `listing_interests` and the trigger that notifies the seller. *(Applied December 22, 2026.)*
 - [x] **21. Redeploy `vision-extract`** *(Done December 22, 2026.)* — cover scans then return illustrator and translator names, and an ISBN only when it is printed in the photo. The site works with the old copy until then.
 - [x] **19. Apply [db/books_language_drop_default.sql](db/books_language_drop_default.sql) and redeploy `isbn-lookup`** — drops `DEFAULT 'en'` on `books.language` so unknown languages store `NULL` instead of guessing English (does not alter existing rows). Redeploy [supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts) in **Supabase Dashboard → Edge Functions → `isbn-lookup`**. *(Applied and redeployed Dec 22.)*
