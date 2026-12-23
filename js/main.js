@@ -13,9 +13,9 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261223b";
+} from "./api-lookup.js?v=20261223c";
 import { escapeHTML } from "./dom-utils.js";
-import { downloadShelfCsv } from "./shelf-export.js?v=20261223b";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261223c";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
@@ -23,7 +23,9 @@ import {
   formatCondition,
   normalizeBook,
   renderBook,
-} from "./book-render.js";
+  setCoverImage,
+  setDetailCover,
+} from "./book-render.js?v=20261223c";
 import {
   initScanner,
   loopListingCreated,
@@ -33,7 +35,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261223b";
+} from "./scanner.js?v=20261223c";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -260,6 +262,9 @@ function setupEventListeners() {
   // Login form
   document.getElementById("loginForm").addEventListener("submit", handleLogin);
 
+  document.getElementById("nameBanner").addEventListener("submit", saveNameBanner);
+  document.getElementById("nameBannerLater").addEventListener("click", dismissNameBanner);
+
   // Signup form
   document
     .getElementById("signupForm")
@@ -373,9 +378,63 @@ function renderListings(rows) {
   booksGrid.innerHTML = "";
   rows.forEach(row => {
     const book = normalizeBook(row);
-    const context = { myListingId: row.id, price: row.price, condition: row.condition, isListedLocally: true };
+    const context = { myListingId: row.id, sellerId: row.user_id, price: row.price, condition: row.condition, isListedLocally: true };
     booksGrid.appendChild(renderBook(book, context, "tile"));
   });
+  fillListingCards(booksGrid);
+}
+
+// Fill in what listing cards need from other tables: the seller's name, and
+// for books without a cover, the seller's first photo. Cards look fine before
+// this finishes or if it fails. Returns the photo URLs by listing id.
+async function fillListingCards(grid) {
+  const cards = [...grid.querySelectorAll(".book-card[data-listing-id]:not([data-filled])")];
+  cards.forEach((card) => { card.dataset.filled = ""; });
+  const names = async () => {
+    const ids = [...new Set(cards.map((card) => card.dataset.sellerId).filter(Boolean))];
+    if (!ids.length) return;
+    const { data } = await supabaseClient.from("profiles").select("id, username").in("id", ids);
+    const byId = new Map((data || []).map((p) => [p.id, p.username]));
+    cards.forEach((card) => {
+      const name = byId.get(card.dataset.sellerId);
+      if (name) card.querySelector(".book-seller-name").textContent = name;
+    });
+  };
+  const photos = async () => {
+    const bare = cards.filter((card) => "noCover" in card.dataset);
+    if (!bare.length) return {};
+    const urls = await firstListingPhotos(bare.map((card) => card.dataset.listingId));
+    bare.forEach((card) => {
+      const url = urls[card.dataset.listingId];
+      const title = card.querySelector(".book-title").textContent;
+      const author = card.querySelector(".author-link").textContent;
+      if (url) setCoverImage(card.querySelector(".book-image img"), url, title, author);
+    });
+    return urls;
+  };
+  const [, urls] = await Promise.all([
+    names().catch((e) => console.warn("Seller names failed:", e)),
+    photos().catch((e) => console.warn("Seller photos failed:", e)),
+  ]);
+  return urls || {};
+}
+
+// listing id → short-lived link to that listing's first photo.
+async function firstListingPhotos(listingIds) {
+  const { data: rows } = await supabaseClient
+    .from("listing_photos")
+    .select("listing_id, photo_url, display_order")
+    .in("listing_id", listingIds)
+    .order("display_order", { ascending: true });
+  const first = new Map();
+  (rows || []).forEach((row) => { if (!first.has(row.listing_id)) first.set(row.listing_id, row.photo_url); });
+  if (!first.size) return {};
+  const { data: signed } = await supabaseClient.storage
+    .from("listing-photos")
+    .createSignedUrls([...first.values()], 3600);
+  const urls = {};
+  [...first.keys()].forEach((id, i) => { if (signed?.[i]?.signedUrl) urls[id] = signed[i].signedUrl; });
+  return urls;
 }
 
 // Read the current browse controls (condition filter + sort).
@@ -394,7 +453,7 @@ function baseListingsQuery() {
   let query = supabaseClient
     .from("listings")
     .select(
-      "id, price, condition, created_at, books!inner(id, title, author, cover_url, isbn, hc_rating, hc_rating_count, hc_slug)"
+      "id, user_id, price, condition, created_at, books!inner(id, title, author, cover_url, isbn, hc_rating, hc_rating_count, hc_slug)"
     )
     .eq("status", "active");
   const condition = currentCondition();
@@ -620,6 +679,7 @@ function showNextSearchResults() {
   page.forEach(({ book, context }) =>
     grid.appendChild(renderBook(book, { ...context, showSearchActions: true }, "tile"))
   );
+  fillListingCards(grid);
   searchResultsLoaded += page.length;
   const remaining = allSearchResults.length - searchResultsLoaded;
   setViewMoreBtn(remaining > 0, remaining);
@@ -754,21 +814,7 @@ function _renderBookPage(book, offers) {
   const token = "book:" + (book.bookId || book.isbn || Date.now());
   currentDetailId = token;
 
-  const cover = document.getElementById("detailCover");
-  cover.src = book.coverUrl || FALLBACK_COVER;
-  cover.onerror = () => { cover.src = FALLBACK_COVER; };
-  cover.classList.toggle("cover-zoomable", Boolean(book.coverUrl));
-  cover.tabIndex = book.coverUrl ? 0 : -1;
-  cover.setAttribute("role", book.coverUrl ? "button" : "img");
-  cover.setAttribute("aria-label", book.coverUrl ? `Enlarge cover for ${book.title || "this book"}` : "Book cover unavailable");
-  cover.title = book.coverUrl ? "Click to enlarge cover" : "";
-  cover.onclick = book.coverUrl ? () => openCoverLightbox(book.coverUrl, book.title) : null;
-  cover.onkeydown = book.coverUrl ? (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      openCoverLightbox(book.coverUrl, book.title);
-    }
-  } : null;
+  setDetailCover(book);
   document.getElementById("detailTitle").textContent = book.title || "Untitled";
 
   const authorEl = document.getElementById("detailAuthor");
@@ -798,7 +844,10 @@ function _renderBookPage(book, offers) {
   document.getElementById("detailDiscussion").style.display = "none";
 
   // Community offers (primary). Each tile routes to its listing via renderBook.
-  renderBookOffers(offers);
+  renderBookOffers(offers).then((photos) => {
+    const photo = Object.values(photos)[0];
+    if (photo && !book.coverUrl && currentDetailId === token) setDetailCover(book, photo);
+  });
 
   // One-tap Want/Have (§3.3) + affiliate buy links (secondary).
   document.getElementById("detailExternalActions").style.display = "block";
@@ -816,17 +865,19 @@ function _renderBookPage(book, offers) {
 
 // Render community seller offers into the book page as renderBook tiles
 // (§6A contract — never hand-build cards). Each tile links to its listing.
-function renderBookOffers(offers) {
+// Resolves to the photos used for offers without a cover.
+async function renderBookOffers(offers) {
   const section = document.getElementById("detailOffers");
   const grid = document.getElementById("detailOffersGrid");
   grid.innerHTML = "";
-  if (!offers || offers.length === 0) { section.style.display = "none"; return; }
+  if (!offers || offers.length === 0) { section.style.display = "none"; return {}; }
   offers.forEach((row) => {
     const offerBook = normalizeBook(row);
-    const context = { myListingId: row.id, price: row.price, condition: row.condition, isListedLocally: true, isOfferTile: true };
+    const context = { myListingId: row.id, sellerId: row.user_id, price: row.price, condition: row.condition, isListedLocally: true, isOfferTile: true };
     grid.appendChild(renderBook(offerBook, context, "tile"));
   });
   section.style.display = "block";
+  return fillListingCards(grid);
 }
 
 // ─── Book detail enrichment (Hardcover) ─────────────────────────────────────────
@@ -1362,7 +1413,9 @@ function applyAuthState(session) {
       }
     }
     refreshNotifBadge();
+    askForUsername(session.user.id);
   } else {
+    hideNameBanner();
     isLoggedIn = false;
     currentUser = null;
     currentUserId = null;
@@ -2394,13 +2447,13 @@ async function viewListing(listingId) {
     });
   }
 
-  renderDetailGallery(data.id);
+  renderDetailGallery(data.id, normalizeBook(data));
   loadDiscussion(data.book_id, data.id);
 }
 
 // Fetch this listing's photos and render them as a gallery. The bucket is
 // private, so each stored path is turned into a short-lived signed URL.
-async function renderDetailGallery(listingId) {
+async function renderDetailGallery(listingId, book) {
   const gallery = document.getElementById("detailGallery");
   gallery.innerHTML = "";
 
@@ -2422,6 +2475,8 @@ async function renderDetailGallery(listingId) {
 
   // Bail if the user navigated away while we were fetching.
   if (currentDetailId !== listingId) return;
+
+  if (!book.coverUrl && signed[0]?.signedUrl) setDetailCover(book, signed[0].signedUrl);
 
   signed.forEach((item) => {
     if (!item.signedUrl) return;
@@ -3219,9 +3274,8 @@ function _renderShelfTile(book, entryId, shelfType, salePrices = []) {
   const img = document.createElement("img");
   img.className = "shelf-cover";
   img.loading = "lazy";
-  img.src = book.cover_url || "";
   img.alt = book.title || "";
-  img.onerror = () => { img.src = FALLBACK_COVER; };
+  setCoverImage(img, book.cover_url, book.title, book.author);
   coverWrap.appendChild(img);
 
   if (isListed) {
@@ -3504,9 +3558,10 @@ async function viewProfile(userId) {
       grid.className = "books-grid";
       activeListings.forEach((row) => {
         const book = normalizeBook(row);
-        const context = { myListingId: row.id, price: row.price, condition: row.condition, isListedLocally: true };
+        const context = { myListingId: row.id, sellerId: userId, price: row.price, condition: row.condition, isListedLocally: true };
         grid.appendChild(renderBook(book, context, "tile"));
       });
+      fillListingCards(grid);
       profileSellEl.appendChild(grid);
     }
   }
@@ -3668,7 +3723,7 @@ async function showSellingPage() {
   grid.innerHTML = '<p style="text-align:center;grid-column:1/-1;color:#888;">Loading…</p>';
   const { data, error } = await supabaseClient
     .from("listings")
-    .select("id, price, condition, created_at, books!inner(id, title, author, cover_url, isbn, hc_rating, hc_rating_count, hc_slug)")
+    .select("id, user_id, price, condition, created_at, books!inner(id, title, author, cover_url, isbn, hc_rating, hc_rating_count, hc_slug)")
     .eq("status", "active")
     .order("created_at", { ascending: false })
     .limit(200);
@@ -3679,9 +3734,10 @@ async function showSellingPage() {
     grid.innerHTML = "";
     data.forEach((row) => {
       const book = normalizeBook(row);
-      const context = { myListingId: row.id, price: row.price, condition: row.condition, isListedLocally: true };
+      const context = { myListingId: row.id, sellerId: row.user_id, price: row.price, condition: row.condition, isListedLocally: true };
       grid.appendChild(renderBook(book, context, "tile"));
     });
+    fillListingCards(grid);
   }
 
   const crossLinks = document.getElementById("communityShelfCrossLinks");
@@ -3743,6 +3799,61 @@ async function toggleFollow() {
 // Phase 2: Profile settings (own account)
 // ─────────────────────────────────────────────────────────────────────────────
 
+const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,30}$/;
+const USERNAME_RULE = "Username must be 3–30 characters: letters, numbers, underscores only.";
+const USERNAME_TAKEN = "That username is taken. Please choose another.";
+const NAME_REMINDER_DAYS = 7;
+let nameAskedFor = null; // the user already checked since the page loaded
+
+const nameLaterKey = (userId) => `booksharez_name_later_${userId}`;
+
+function hideNameBanner() {
+  document.getElementById("nameBanner").hidden = true;
+}
+
+// Members without a username show up as "a BookSharez seller". Ask for one,
+// however they signed up. "Not now" keeps it away for a week.
+async function askForUsername(userId) {
+  if (nameAskedFor === userId) return;
+  nameAskedFor = userId;
+  try {
+    if (Date.now() < Number(localStorage.getItem(nameLaterKey(userId)))) return;
+  } catch { /* storage blocked: ask anyway */ }
+  const { data, error } = await supabaseClient
+    .from("profiles").select("username").eq("id", userId).maybeSingle();
+  if (error || data?.username || currentUserId !== userId) return;
+  document.getElementById("nameBannerInput").value = "";
+  document.getElementById("nameBannerStatus").textContent = "";
+  document.getElementById("nameBanner").hidden = false;
+}
+
+function dismissNameBanner() {
+  try {
+    localStorage.setItem(nameLaterKey(currentUserId), String(Date.now() + NAME_REMINDER_DAYS * 86_400_000));
+  } catch { /* storage blocked: it will ask again next visit */ }
+  hideNameBanner();
+}
+
+async function saveNameBanner(e) {
+  e.preventDefault();
+  const status = document.getElementById("nameBannerStatus");
+  const username = document.getElementById("nameBannerInput").value.trim();
+  if (!USERNAME_PATTERN.test(username)) {
+    status.textContent = USERNAME_RULE;
+    return;
+  }
+  const { error } = await supabaseClient
+    .from("profiles").upsert({ id: currentUserId, username }, { onConflict: "id" });
+  if (error) {
+    if (error.code !== "23505") console.error("Username save failed:", error);
+    status.textContent = error.code === "23505" ? USERNAME_TAKEN : "Couldn't save your name. Please try again.";
+    return;
+  }
+  hideNameBanner();
+  document.getElementById("profileUsername").value = username;
+  showToast(`Nice to meet you, ${username}!`, "success");
+}
+
 async function loadProfileSettings() {
   const { data: { user } } = await supabaseClient.auth.getUser();
   if (!user) return;
@@ -3764,8 +3875,8 @@ async function handleSaveProfile(e) {
   const bio = document.getElementById("profileBioInput").value.trim();
   const status = document.getElementById("profileSaveStatus");
 
-  if (username && !/^[a-zA-Z0-9_]{3,30}$/.test(username)) {
-    status.textContent = "Username must be 3–30 characters: letters, numbers, underscores only.";
+  if (username && !USERNAME_PATTERN.test(username)) {
+    status.textContent = USERNAME_RULE;
     return;
   }
   if (bio.length > 300) {
@@ -3783,13 +3894,14 @@ async function handleSaveProfile(e) {
 
   if (error) {
     if (error.code === "23505") {
-      status.textContent = "That username is taken. Please choose another.";
+      status.textContent = USERNAME_TAKEN;
     } else {
       console.error("Profile save failed:", error);
       status.textContent = "Couldn't save profile. Please try again.";
     }
     return;
   }
+  if (username) hideNameBanner();
   status.textContent = "Profile saved ✓";
   setTimeout(() => { status.textContent = ""; }, 3000);
 }

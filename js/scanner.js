@@ -12,9 +12,9 @@ import {
   lookupGoogleBooks,
   searchBooksAPI,
   fetchOpenLibraryEditions,
-} from "./api-lookup.js?v=20261223b";
+} from "./api-lookup.js?v=20261223c";
 import { escapeHTML } from "./dom-utils.js";
-import { FALLBACK_COVER } from "./book-render.js";
+import { FALLBACK_COVER } from "./book-render.js?v=20261223c";
 import { showToast } from "./ui-feedback.js";
 
 // Callbacks into main.js, injected once at startup.

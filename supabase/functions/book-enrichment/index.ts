@@ -194,6 +194,67 @@ function normalizeBook(b: any): Enrichment {
   };
 }
 
+// ── Is it the same book? ────────────────────────────────────────────────────────
+// A title search always returns something, so its result is only used when the
+// title and author really match. Showing nothing beats another book's details.
+// BEGIN_MATCH_HELPERS
+
+function matchWords(text: unknown): string[] {
+  return String(text ?? "")
+    .normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/['’]/g, "")
+    .split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+function titleWords(title: unknown): string[] {
+  const words = matchWords(title);
+  return words.length > 1 && /^(the|an?)$/.test(words[0]) ? words.slice(1) : words;
+}
+
+// The title without a subtitle or a bracketed note.
+const mainTitle = (title: unknown) => String(title ?? "").split(/[:(\[]/)[0];
+
+// 0 = a different book, 1 = same main title, 2 = same full title.
+function titleMatch(a: unknown, b: unknown): number {
+  const fullA = titleWords(a).join(" "), fullB = titleWords(b).join(" ");
+  if (!fullA || !fullB) return 0;
+  if (fullA === fullB) return 2;
+  const mainA = titleWords(mainTitle(a)).join(" "), mainB = titleWords(mainTitle(b)).join(" ");
+  if (mainA && mainA === mainB) return 1;
+  // "Lancashire Street Atlas" and "Lancashire Street Atlas. Pocket Ed"
+  const [short, long] = fullA.length < fullB.length ? [fullA, fullB] : [fullB, fullA];
+  return short.split(" ").length >= 3 && long.startsWith(short + " ") ? 1 : 0;
+}
+
+// Do any of the authors share a surname? null when either side has no author.
+function authorMatch(a: unknown, b: unknown): boolean | null {
+  const surnames = (value: unknown) => (Array.isArray(value) ? value : String(value ?? "").split(/[,;&]| and /))
+    .map((name) => matchWords(name).pop()).filter(Boolean);
+  const listA = surnames(a), listB = surnames(b);
+  if (!listA.length || !listB.length) return null;
+  // "Tolkien, J. R. R." puts the surname first, so look for it anywhere too.
+  const wordsA = matchWords(a), wordsB = matchWords(b);
+  return listA.some((n) => n!.length > 1 && wordsB.includes(n!)) || listB.some((n) => n!.length > 1 && wordsA.includes(n!));
+}
+
+function isSameBook(title: unknown, author: unknown, otherTitle: unknown, otherAuthor: unknown): boolean {
+  const titles = titleMatch(title, otherTitle);
+  const authors = authorMatch(author, otherAuthor);
+  // Without an author to compare, only an identical title of 3+ words will do.
+  return authors === null ? titles === 2 && titleWords(title).length >= 3 : titles > 0 && authors;
+}
+
+// The search results that may be this book: exact titles first, then most read.
+// deno-lint-ignore no-explicit-any
+function matchingHits(hits: any[], title: string): number[] {
+  return hits
+    .map((hit) => hit?.document ?? hit)
+    .map((doc) => ({ id: Number(doc?.id), match: titleMatch(title, doc?.title), users: Number(doc?.users_count) || 0 }))
+    .filter((doc) => doc.id && doc.match > 0)
+    .sort((a, b) => b.match - a.match || b.users - a.users)
+    .map((doc) => doc.id);
+}
+// END_MATCH_HELPERS
+
 // ── Hardcover GraphQL ───────────────────────────────────────────────────────────
 
 // Shared field set for the cached book entity. Kept to depth ≤ 3 from the query
@@ -294,28 +355,19 @@ async function lookupByTitle(
   const hits = results?.hits;
   if (!Array.isArray(hits) || hits.length === 0) return null;
 
-  // Pick the most-read match, then re-fetch the full cached fields by id.
-  let bestId: number | null = null;
-  let bestUsers = -1;
-  for (const hit of hits) {
-    const doc = hit?.document ?? hit;
-    const users = Number(doc?.users_count ?? 0) || 0;
-    const id = Number(doc?.id);
-    if (id && users > bestUsers) {
-      bestUsers = users;
-      bestId = id;
-    }
-  }
-  if (!bestId) return null;
-
+  // Re-fetch the full cached fields by id, and accept only the same book.
   const byIdQuery = `
     query BookById($id: Int!) {
       books(where: { id: { _eq: $id } }, limit: 1) {
         ${BOOK_FIELDS}
       }
     }`;
-  const byId = await hardcoverFetch(token, byIdQuery, { id: bestId });
-  return byId?.books?.[0] ?? null;
+  for (const id of matchingHits(hits, title).slice(0, 2)) {
+    const byId = await hardcoverFetch(token, byIdQuery, { id });
+    const book = byId?.books?.[0];
+    if (book && isSameBook(title, author, book.title, extractAuthor(book.cached_contributors))) return book;
+  }
+  return null;
 }
 
 // ── Cached payload assembly (shared by cache hit + fresh fetch) ─────────────────
@@ -413,7 +465,7 @@ Deno.serve(async (req) => {
     // non-exact path. Prefer the catalog title/author; fall back to whatever the
     // client sent for books not yet in the catalog. Textbooks frequently miss on
     // ISBN but resolve via title search.
-    const title = existing?.title ?? body.title ?? null;
+    const title = (isPlaceholderTitle(existing?.title) ? null : existing?.title) ?? body.title ?? null;
     const author = existing?.author ?? body.author ?? null;
     if (title) {
       raw = await lookupByTitle(token, title, author);

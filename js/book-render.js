@@ -28,6 +28,52 @@ export const FALLBACK_COVER = `data:image/svg+xml,${encodeURIComponent(
   "</svg>"
 )}`;
 
+const DRAWN_COVER_COLORS = ["#4a5bc4", "#7a4b9d", "#2f6f73", "#9a4b3c", "#4d6a3a", "#5b5470"];
+
+// Split text into at most `max` lines of about `width` characters.
+function _wrapLines(text, width, max) {
+  const lines = [];
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    for (let rest = Array.from(word); rest.length; rest = rest.slice(width)) {
+      const part = rest.slice(0, width).join("");
+      const last = lines[lines.length - 1];
+      if (last !== undefined && Array.from(last).length + part.length < width) lines[lines.length - 1] += " " + part;
+      else lines.push(part);
+    }
+  }
+  if (lines.length > max) lines.splice(max - 1, lines.length, lines[max - 1] + "…");
+  return lines;
+}
+
+// A plain cover showing the book's title and author, for books whose real
+// cover nobody has. Clearly drawn, so it can't be mistaken for the real one.
+export function drawnCover(title, author) {
+  const name = String(title || "").trim();
+  if (!name) return FALLBACK_COVER;
+  const text = (lines, size, y, weight) => lines.map((line, i) =>
+    `<text x="150" y="${y + i * size * 1.25}" font-size="${size}" font-weight="${weight}">${escapeHTML(line)}</text>`).join("");
+  const color = DRAWN_COVER_COLORS[Array.from(name).reduce((sum, c) => sum + c.codePointAt(0), 0) % DRAWN_COVER_COLORS.length];
+  const by = _wrapLines(String(author || ""), 24, 2);
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400">' +
+    `<rect width="300" height="400" fill="${color}"/>` +
+    '<rect x="16" y="16" width="268" height="368" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="2"/>' +
+    '<g fill="#fff" text-anchor="middle" font-family="Georgia, serif">' +
+    text(_wrapLines(name, 15, 6), 30, 85, 700) + text(by, 18, 350 - (by.length - 1) * 22, 400) +
+    "</g></svg>";
+  try {
+    return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  } catch {
+    return FALLBACK_COVER; // broken characters in the title
+  }
+}
+
+// Show a cover, falling back to a drawn one if there is none or it won't load.
+export function setCoverImage(img, url, title, author) {
+  img.onerror = () => { img.onerror = null; img.src = drawnCover(title, author); };
+  img.src = url || drawnCover(title, author);
+}
+
 let _actions = {
   viewListing: () => {},
   browseBookById: () => {},
@@ -124,6 +170,10 @@ function _makeBookInteractive(element, book, context) {
 function _renderTile(book, context) {
   const card = document.createElement("div");
   card.className = "book-card";
+  // main.js fills in the seller's name, and their photo when there's no cover.
+  if (context.myListingId) card.dataset.listingId = context.myListingId;
+  if (context.sellerId) card.dataset.sellerId = context.sellerId;
+  if (!book.coverUrl) card.dataset.noCover = "";
 
   _makeBookInteractive(card, book, context);
 
@@ -167,7 +217,7 @@ function _renderTile(book, context) {
 
   let sellerHtml = "";
   if (context.myListingId) {
-    sellerHtml = `<p class="book-seller"><i class="fas fa-check-circle" style="color:#28a745;"></i> Available from a BookSharez seller</p>`;
+    sellerHtml = `<p class="book-seller"><i class="fas fa-check-circle" style="color:#28a745;"></i> Sold by <span class="book-seller-name">a BookSharez seller</span></p>`;
   }
 
   const yearSpan = (context.isListedLocally === false && book.year)
@@ -176,8 +226,7 @@ function _renderTile(book, context) {
 
   card.innerHTML = `
     <div class="book-image">
-      <img src="${escapeHTML(book.coverUrl || "")}" alt="${escapeHTML(book.title)}"
-        loading="lazy" onerror="this.src='${FALLBACK_COVER}'">
+      <img alt="${escapeHTML(book.title)}" loading="lazy">
       ${badgeHtml}
     </div>
     <div class="book-info">
@@ -189,6 +238,8 @@ function _renderTile(book, context) {
       ${sellerHtml}
     </div>
   `;
+
+  setCoverImage(card.querySelector(".book-image img"), book.coverUrl, book.title, book.author);
 
   if (book.author) {
     const span = card.querySelector(".author-link");
@@ -221,12 +272,11 @@ function _renderThumb(book, context) {
 
   const img = document.createElement("img");
   img.loading = "lazy";
-  img.src = book.coverUrl || "";
   img.alt = book.title || "";
   img.style.cssText =
     "width:80px;height:110px;object-fit:contain;background:#f5f5f5;" +
     "border-radius:8px;box-shadow:0 3px 8px rgba(0,0,0,0.12);display:block;";
-  img.onerror = () => { img.src = FALLBACK_COVER; };
+  setCoverImage(img, book.coverUrl, book.title, book.author);
   imgWrapper.appendChild(img);
 
   if (context.isForSale) {
@@ -251,23 +301,28 @@ function _renderThumb(book, context) {
   return item;
 }
 
-function _renderFull(book, context) {
+// The large cover on both detail pages. `url` is the catalog cover, or the
+// seller's own photo when the catalog has none.
+export function setDetailCover(book, url = book.coverUrl) {
   const cover = document.getElementById("detailCover");
-  cover.src = book.coverUrl || FALLBACK_COVER;
-  cover.onerror = () => { cover.src = FALLBACK_COVER; };
-  cover.classList.toggle("cover-zoomable", Boolean(book.coverUrl));
-  cover.tabIndex = book.coverUrl ? 0 : -1;
-  cover.setAttribute("role", book.coverUrl ? "button" : "img");
-  cover.setAttribute("aria-label", book.coverUrl ? `Enlarge cover for ${book.title || "this book"}` : "Book cover unavailable");
-  cover.title = book.coverUrl ? "Click to enlarge cover" : "";
-  cover.onclick = book.coverUrl ? () => _actions.openCoverLightbox(book.coverUrl, book.title) : null;
-  cover.onkeydown = book.coverUrl ? (event) => {
+  const open = () => _actions.openCoverLightbox(url, book.title);
+  setCoverImage(cover, url, book.title, book.author);
+  cover.classList.toggle("cover-zoomable", Boolean(url));
+  cover.tabIndex = url ? 0 : -1;
+  cover.setAttribute("role", url ? "button" : "img");
+  cover.setAttribute("aria-label", url ? `Enlarge cover for ${book.title || "this book"}` : "Book cover unavailable");
+  cover.title = url ? "Click to enlarge cover" : "";
+  cover.onclick = url ? open : null;
+  cover.onkeydown = url ? (event) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      _actions.openCoverLightbox(book.coverUrl, book.title);
+      open();
     }
   } : null;
+}
 
+function _renderFull(book, context) {
+  setDetailCover(book);
   document.getElementById("detailTitle").textContent = book.title || "Untitled";
 
   const authorEl = document.getElementById("detailAuthor");
