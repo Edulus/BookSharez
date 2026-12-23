@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261223b" />
+    <link rel="stylesheet" href="css/style.css?v=20261223c" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -150,6 +150,15 @@
         </div>
       </div>
     </header>
+
+    <!-- Shown to logged-in members who have no username yet -->
+    <form id="nameBanner" class="name-banner" hidden>
+      <label for="nameBannerInput">Choose a name so other readers know who you are:</label>
+      <input type="text" id="nameBannerInput" maxlength="30" autocomplete="nickname" autocapitalize="none" placeholder="e.g. book_lover" />
+      <button type="submit" class="btn btn-primary">Save</button>
+      <button type="button" class="btn btn-secondary" id="nameBannerLater">Not now</button>
+      <span id="nameBannerStatus" role="status"></span>
+    </form>
 
     <!-- Main Content -->
     <div id="homepage">
@@ -1081,6 +1090,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261223b"></script>
+    <script type="module" src="js/main.js?v=20261223c"></script>
   </body>
 </html>

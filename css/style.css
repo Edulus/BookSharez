@@ -2126,6 +2126,30 @@ footer {
   padding: 0.5rem 1rem;
   font-size: 0.9rem;
 }
+/* Asks members without a username to choose one */
+.name-banner:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  background: #eef1fd;
+  border-bottom: 1px solid #d5dcf7;
+}
+.name-banner input {
+  flex: 0 1 220px;
+  min-width: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #b9c3ee;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+.name-banner #nameBannerStatus:not(:empty) {
+  flex-basis: 100%;
+  text-align: center;
+  color: #a32a1c;
+}
 .book-seller {
   color: #888;
   font-size: 0.9rem;
