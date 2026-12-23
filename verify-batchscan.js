@@ -463,6 +463,19 @@ async function captureViaManualEntry(page, isbn) {
   const saved = await choices();
   check("cover credits: a copy saved without a cover doesn't hide the right edition",
     saved[0].includes("Illustrated by Tove Jansson") && saved[0].includes("2026") && (await page.locator("#scannerCoverResults > div").first().locator("img").count()) === 1, JSON.stringify(saved));
+  // Picking it keeps its cover, though the saved copy has none.
+  const savedRow = (route) => json(route, { id: "b1", isbn: "9780008843076", title: "The Hobbit", author: hobbit.author, cover_url: null });
+  await page.route("**/rest/v1/books?select=id%2Cisbn%2Ctitle%2Cauthor%2Ccover_url&isbn=eq.*", savedRow);
+  const anyPicture = (route) => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="6" height="9"/>' });
+  await page.route("https://covers.openlibrary.org/**", anyPicture);
+  const fillsCover = page.waitForRequest("**/functions/v1/isbn-lookup*", { timeout: 5000 }).then(() => true, () => false);
+  await page.locator("#scannerCoverResults > div").first().click();
+  await page.waitForSelector("#scannerStateFound", { state: "visible", timeout: 5000 });
+  const keptCover = await page.evaluate(() => document.getElementById("scannerBookCover").src);
+  check("picked book: a saved copy without a cover keeps the picked cover", keptCover.includes("15266208"), keptCover.slice(0, 80));
+  check("picked book: asks the server to save the missing cover", await fillsCover);
+  await page.unroute("https://covers.openlibrary.org/**", anyPicture);
+  await page.unroute("**/rest/v1/books?select=id%2Cisbn%2Ctitle%2Cauthor%2Ccover_url&isbn=eq.*", savedRow);
   await page.unroute("**/rest/v1/books*", savedCopy);
   await page.unroute("https://openlibrary.org/works/OL1W/editions.json*");
   await page.evaluate(() => window.scannerReset());

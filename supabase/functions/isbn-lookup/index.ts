@@ -217,6 +217,23 @@ async function lookupOpenLibrary(isbn13: string): Promise<BookFields | null> {
   };
 }
 
+// Cover link only, for books whose main source had no picture. Short timeout:
+// the app gives up on the whole lookup after 6 seconds.
+async function lookupOpenLibraryCover(isbn13: string): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://openlibrary.org/api/books?bibkeys=ISBN:${isbn13}&jscmd=data&format=json`,
+      { signal: AbortSignal.timeout(2500) }
+    );
+    if (!res.ok) return null;
+    const cover = (await res.json())?.[`ISBN:${isbn13}`]?.cover;
+    return cover?.medium || cover?.large || null;
+  } catch (e) {
+    console.error("Open Library cover error:", e);
+    return null;
+  }
+}
+
 // ── Main handler ──────────────────────────────────────────────────────────────
 
 Deno.serve(async (req) => {
@@ -264,6 +281,17 @@ Deno.serve(async (req) => {
 
   const cachedIsPlaceholder = !!cached && isPlaceholderTitle(cached.title);
   if (cached?.title && !cachedIsPlaceholder) {
+    if (!cached.cover_url) {
+      cached.cover_url = await lookupOpenLibraryCover(isbn13);
+      if (cached.cover_url) {
+        const { error } = await serviceClient
+          .from("books")
+          .update({ cover_url: cached.cover_url })
+          .eq("isbn", isbn13)
+          .is("cover_url", null);
+        if (error) console.error("cover update failed:", error);
+      }
+    }
     return jsonResponse({
       found: true,
       source: "cache",
@@ -295,6 +323,10 @@ Deno.serve(async (req) => {
   if (!fields?.title) {
     source = "open_library";
     fields = await lookupOpenLibrary(isbn13);
+  }
+
+  if (fields?.title && !fields.cover_url && source !== "open_library") {
+    fields.cover_url = await lookupOpenLibraryCover(isbn13);
   }
 
   // 3. Safe placeholder-only repair fallback: if the DB already has a trapped

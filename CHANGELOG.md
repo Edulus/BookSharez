@@ -1,5 +1,9 @@
 # Changelog
 
+## December 23, 2026
+
+- **Missing covers** ([js/scanner.js](js/scanner.js), [js/main.js](js/main.js), [supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts)): after picking a book from a cover scan, a copy saved earlier without a cover no longer drops the cover of the one picked. `isbn-lookup` now finds a missing cover at Open Library and saves it, so the shelf shows it too. **Needs a redeploy of `isbn-lookup`** (ToDo item 23). A drawn book shows while a cover loads or if it can't. Bumped cache-busters to `?v=20261223a`.
+
 ## December 22, 2026
 
 - **AI reader retries passing failures** ([supabase/functions/vision-extract/index.ts](supabase/functions/vision-extract/index.ts)): a cover scan failed with HTTP 502, then worked on the second try. Server errors, timeouts, dropped connections and garbled replies are now retried once within the same 20 seconds; quota and bad-request errors are not. Checked by [verify-vision-parse.js](verify-vision-parse.js). **Needs a redeploy of `vision-extract`** (ToDo item 22).
