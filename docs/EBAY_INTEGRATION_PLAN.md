@@ -1,7 +1,7 @@
 # eBay Integration Plan
 
 **Date:** December 22, 2026
-**Status:** Plan. Nothing is built.
+**Status:** One-book Sandbox test built (Dec 23), not yet tried against eBay. The rest is a plan.
 **Decision (Edward, Dec 22):** connect BookSharez to eBay directly instead of
 exporting files. A file export cannot prevent double selling, because the two
 sites never talk to each other.
@@ -202,6 +202,35 @@ secret or token.
 | Fair | `USED_ACCEPTABLE` | 6000 |
 | Poor | Not sent; seller lists it on eBay by hand | |
 
+## Sandbox test (built Dec 23)
+
+A first, admin-only version of stages 2 and 3 for the single-seller model: one
+eBay account (BookSharez's own), one practice book, sandbox only.
+
+- [ebay-sandbox-test.html](../ebay-sandbox-test.html): unlinked page with three
+  buttons: connect, list the practice book, take it down.
+- [ebay-sandbox](../supabase/functions/ebay-sandbox/index.ts): one Edge Function
+  for all of it. It only accepts the admin (`ADMIN_EMAIL`), refuses to run unless
+  `EBAY_ENV` is `sandbox`, and has no real-eBay address in it.
+- [db/ebay_connections.sql](../db/ebay_connections.sql): the encrypted sign-in,
+  one row per environment.
+- [verify-ebay-sandbox.js](../verify-ebay-sandbox.js): checks it against a
+  pretend eBay.
+
+Simpler than the design above, on purpose: eBay returns to the page, not to a
+public callback function; the sign-in `state` is signed instead of stored; and
+the encryption key is derived from `EBAY_CLIENT_SECRET`, so `EBAY_TOKEN_KEY` is
+not needed (replacing that secret means connecting again).
+
+**Setup:** in the eBay developer portal, create the Sandbox redirect setting
+(RuName) with these addresses, then save its name as `EBAY_RUNAME`:
+
+| Field | Value |
+|---|---|
+| Privacy policy | `https://edulus.github.io/BookSharez/privacy.html` |
+| Auth accepted | `https://edulus.github.io/BookSharez/ebay-sandbox-test.html` |
+| Auth declined | `https://edulus.github.io/BookSharez/ebay-sandbox-test.html?declined=1` |
+
 ## Stages
 
 1. **Setup:** eBay developer account, sandbox keys, secrets, tables, deletion
@@ -220,7 +249,8 @@ sync is what causes double selling.
 
 `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, `EBAY_RUNAME`, `EBAY_ENV`
 (`sandbox` or `production`), `EBAY_TOKEN_KEY` (encrypts stored tokens),
-`EBAY_DELETION_TOKEN`, `EBAY_SYNC_SECRET` (protects the scheduled call).
+`EBAY_DELETION_TOKEN`, `EBAY_SYNC_SECRET` (protects the scheduled call),
+`ADMIN_EMAIL` (the BookSharez login allowed to use the sandbox test).
 
 ## Seller requirements
 

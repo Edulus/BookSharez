@@ -52,3 +52,4 @@ jobs:
           node verify-notifications.js
           node verify-enrichment.js
           node verify-vision.js
+          node verify-ebay-sandbox.js
