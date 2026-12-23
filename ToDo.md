@@ -18,10 +18,10 @@
 ## PENDING SUPABASE STEPS (eBay Sandbox test, December 23, 2026)
 
 - [x] Secrets `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, `EBAY_ENV` = `sandbox`; Sandbox test seller registered
-- [ ] Run [db/ebay_connections.sql](db/ebay_connections.sql) in the SQL Editor
+- [x] Run [db/ebay_connections.sql](db/ebay_connections.sql) in the SQL Editor
 - [ ] Create the RuName in the eBay portal (addresses in [the plan](docs/EBAY_INTEGRATION_PLAN.md#sandbox-test-built-dec-23)) and save it as `EBAY_RUNAME`
-- [ ] Save `ADMIN_EMAIL`: the email used to log in to BookSharez
-- [ ] Create the Edge Function `ebay-sandbox` from [supabase/functions/ebay-sandbox/index.ts](supabase/functions/ebay-sandbox/index.ts)
+- [x] Save `ADMIN_EMAIL`: the email used to log in to BookSharez
+- [x] Create the Edge Function `ebay-sandbox` from [supabase/functions/ebay-sandbox/index.ts](supabase/functions/ebay-sandbox/index.ts)
 - [ ] Open `ebay-sandbox-test.html`, connect the test seller, list the practice book
 
 - [x] **23. Redeploy `isbn-lookup`** *(Done December 23, 2026.)* so covers missing from saved books are found and saved. The site works with the old copy until then.
@@ -90,6 +90,8 @@ live too (quick filter/sort behavior not yet explicitly retested).
 - [ ] **My Bookshelf CSV import** (export of **I Have** shipped Dec 22) — user-initiated CSV import for Goodreads/StoryGraph/LibraryThing/BookWyrm portability (plan §12).
 - [ ] **eBay connection** — sellers send listings to eBay, with sales synced both ways to prevent double selling. Replaces the CSV export idea (Dec 22). Plan: [docs/EBAY_INTEGRATION_PLAN.md](docs/EBAY_INTEGRATION_PLAN.md).
 - [ ] **Open Library fallback ratings (cards)** — detail-page Open Library fallback enrichment (`fetchOpenLibraryEnrichment` + `"View on Open Library"` link) shipped Dec 20; card-level fallback ratings when cached `hc_rating` is null remain optional (plan §12).
+- [ ] **Homepage as the front door** — big Buy Books and Sell Books buttons, scanning still first (see the direction in [docs/BOOKSHAREZ_PRODUCT_VISION.md](docs/BOOKSHAREZ_PRODUCT_VISION.md)).
+- [ ] **AbeBooks affiliate program** — join, then add the tracking to the AbeBooks links and a commission notice (plan §13).
 - [ ] **Amazon Associates tag & future Creators API** — once enrolled in Amazon Associates, set `AMAZON_AFFILIATE_TAG` in `js/main.js`. Once driving 10+ qualifying sales/30 days, add an Edge Function for the Amazon Creators API (OAuth 2.0; PA-API 5.0 retired May 15, 2026). Revisit AbeBooks SWS partner access later (plan §13).
 
 ## 🔵 OPEN DECISIONS

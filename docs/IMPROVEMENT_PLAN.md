@@ -482,3 +482,22 @@ Status of official APIs for embedding live book availability or pricing cards fr
 3. **Later — Live storefront cards (once eligible):**
    - Once BookSharez drives **10+ qualifying Amazon Associates sales per 30 days**, add a Supabase Edge Function calling the **Amazon Creators API** (OAuth 2.0 credentials stored strictly in Edge Function secrets) to show live Amazon pricing/availability on book pages.
    - Revisit **AbeBooks SWS** partner access once traffic warrants.
+
+### Store roles and affiliate programs (Edward, December 23, 2026)
+
+**AbeBooks first for buying, Amazon as the backup, eBay for selling.** Members'
+copies always come first. Found by web search on Dec 23; check each program's own
+terms before joining.
+
+| Store | Role | Reported commission | Counts if bought within | Watch out |
+|---|---|---|---|---|
+| [AbeBooks](https://www.abebooks.com/books/AffiliateProgram/) | Buying, first choice | 5% on books up to $500 | 30 days of the click | Free to join. Other sites report different terms |
+| [Amazon Associates](https://affiliate-program.amazon.com/help/operating/policies) | Buying, backup | 4.5% on physical books (US) | Not checked | Reported: account closed without 3 qualifying sales in 180 days; own and friends' orders don't count |
+| [eBay Partner Network](https://partnernetwork.ebay.com/solutions/step-1-understanding-cookies-commissions-and-getting-paid) | Selling; affiliate links optional | About 1% to 6%, books rate not found | 24 hours | Not known whether we may earn on links to BookSharez's own listings |
+
+- Links only for now. Showing live AbeBooks copies needs its search API, which is
+  for approved partners (table above).
+- **Join AbeBooks first.** Join Amazon only once there is enough traffic to make
+  three sales in 180 days.
+- Affiliate links need a clear notice to visitors that BookSharez may earn a
+  commission.

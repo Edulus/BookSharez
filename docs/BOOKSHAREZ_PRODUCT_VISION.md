@@ -21,6 +21,28 @@ It combines a used book marketplace with a reader community — think of it as a
 
 ---
 
+## Direction: the front door (Edward, December 23, 2026)
+
+BookSharez keeps its simple logic: build your bookshelf, buy, sell, and meet
+other readers. Nothing is ripped out. Only the emphasis changes, because a young
+marketplace looks empty and must be useful to one person on day one.
+
+- **Lead with what works alone:** scan a shelf into a digital list, download it
+  as a spreadsheet, and list books on eBay with little effort.
+- **Keep big Buy Books and Sell Books buttons** on the homepage.
+- **Most buying and selling happens elsewhere.** BookSharez is the front door;
+  the stores are the rooms behind it.
+  - **Buying:** members' copies first, then AbeBooks, with Amazon for what
+    AbeBooks does not have.
+  - **Selling:** eBay.
+- **The member marketplace and community stay** and grow in the background.
+
+Store links and affiliate programs:
+[IMPROVEMENT_PLAN.md §13](IMPROVEMENT_PLAN.md#13-external-storefront--affiliate-api-strategy-december-20-2026).
+eBay selling: [EBAY_INTEGRATION_PLAN.md](EBAY_INTEGRATION_PLAN.md).
+
+---
+
 ## The Problem
 
 Selling a used book today is frustrating. You can list it on Amazon and lose 15% to fees plus deal with shipping. You can post it on Facebook Marketplace, where nobody can search by ISBN and scams are common. You can take it to your campus bookstore and get 25 cents on the dollar. Or you can just let it collect dust.

@@ -128,6 +128,10 @@ prices before launch.
 
 **Sell only on eBay (Edward's idea, Dec 22, proposed)**
 
+**Dec 23 update:** the member marketplace stays, and eBay is where most selling
+happens ([direction](BOOKSHAREZ_PRODUCT_VISION.md#direction-the-front-door-edward-december-23-2026)).
+The rule below still fits any single book that is listed on eBay.
+
 BookSharez would stop taking buyers itself. A book for sale shows a
 **Buy on eBay** button that opens its eBay listing.
 
