@@ -2,6 +2,7 @@
 
 ## December 23, 2026
 
+- **Enlarge covers while adding a book** ([js/main.js](js/main.js), [css/style.css](css/style.css)): the cover in Add Book, List Your Book and the scanner's "Did we find the right book?" screen opens full size when tapped, and grows on mouse hover. In the full-size view, a tap now zooms in on that spot, since phones have no scroll wheel. Bumped cache-busters to `?v=20261223b`.
 - **Missing covers** ([js/scanner.js](js/scanner.js), [js/main.js](js/main.js), [supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts)): after picking a book from a cover scan, a copy saved earlier without a cover no longer drops the cover of the one picked. `isbn-lookup` now finds a missing cover at Open Library and saves it, so the shelf shows it too. **Needs a redeploy of `isbn-lookup`** (ToDo item 23). A drawn book shows while a cover loads or if it can't. Bumped cache-busters to `?v=20261223a`.
 
 ## December 22, 2026

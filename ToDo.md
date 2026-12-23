@@ -15,9 +15,9 @@
 
 ---
 
-## PENDING SUPABASE STEPS (one open as of December 23, 2026)
+## PENDING SUPABASE STEPS (none open as of December 23, 2026)
 
-- [ ] **23. Redeploy `isbn-lookup`** so covers missing from saved books are found and saved. The site works with the old copy until then.
+- [x] **23. Redeploy `isbn-lookup`** *(Done December 23, 2026.)* so covers missing from saved books are found and saved. The site works with the old copy until then.
 - [x] **22. Redeploy `vision-extract`** *(Done December 23, 2026.)* so the AI reader tries again by itself after a passing failure (HTTP 502 on the first scan, fine on the second). The site works with the old copy until then.
 - [x] **20. Apply [db/listing_interest.sql](db/listing_interest.sql)** — creates `listing_interests` and the trigger that notifies the seller. *(Applied December 22, 2026.)*
 - [x] **21. Redeploy `vision-extract`** *(Done December 22, 2026.)* — cover scans then return illustrator and translator names, and an ISBN only when it is printed in the photo. The site works with the old copy until then.

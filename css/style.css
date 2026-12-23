@@ -677,6 +677,26 @@ header {
   outline-offset: 4px;
 }
 
+.enlargeable-cover:not([src^="data:"]) {
+  cursor: zoom-in;
+  transition: transform 0.15s ease-out;
+  transform-origin: left center;
+}
+
+.enlargeable-cover:focus-visible {
+  outline: 3px solid #667eea;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .enlargeable-cover:not([src^="data:"]):hover {
+    position: relative;
+    z-index: 6;
+    transform: scale(2.2);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  }
+}
+
 .cover-lightbox {
   position: fixed;
   inset: 0;

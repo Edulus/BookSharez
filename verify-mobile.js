@@ -180,6 +180,19 @@ function check(name, cond, extra = "") {
       return { button: [b.left, b.right], field: [field.left, field.right] };
     });
     check(`${tag} add book: submit is as wide as the fields, not the screen`, Math.abs(bar.button[0] - bar.field[0]) <= 1 && Math.abs(bar.button[1] - bar.field[1]) <= 1, JSON.stringify(bar));
+    await page.click("#shelfCoverImg");
+    const big = page.locator("#coverLightboxImage");
+    const opened = await page.evaluate(() => {
+      const box = document.getElementById("coverLightbox").getBoundingClientRect();
+      return document.getElementById("coverLightbox").contains(document.elementFromPoint(box.width / 2, box.height / 2));
+    });
+    check(`${tag} add book: tapping the cover opens it full size, on top`, opened && (await big.getAttribute("src")) === lookupCover);
+    await big.click();
+    const zoomed = await page.locator("#coverLightboxZoom").textContent();
+    await big.click({ force: true });
+    check(`${tag} full-size cover: a tap zooms in, another zooms out`, zoomed === "250%" && (await page.locator("#coverLightboxZoom").textContent()) === "100%", zoomed);
+    await page.click("#coverLightboxClose");
+    check(`${tag} full-size cover: closing returns to the form`, !(await big.isVisible()) && (await page.locator("#shelfTitle").isVisible()));
     await page.fill("#shelfISBN", "97800088430");
     check(`${tag} add book: changing the ISBN removes the old cover`, !(await page.locator("#shelfCoverPreview").isVisible()));
     lookupCover = null;
