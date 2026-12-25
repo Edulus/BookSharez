@@ -1,7 +1,7 @@
 # BookSharez ToDo
 **Created:** June 12, 2026
 **Source:** PROJECT_REVIEW_2026-06-12.md
-**Last updated:** December 20, 2026
+**Last updated:** December 24, 2026
 
 > **This is the master backlog and status record.** `FOR_YOU_TO_DO.md` is a
 > derived view containing only active tasks that require user-only access,
@@ -12,6 +12,14 @@
 > only. The original 1–10 backlog (git, docs pivot, schema, RLS, auth, 5-grade
 > condition system, ISBN-lookup design) plus the persistence trio (browse, sell,
 > My Shelf) are all done — see the changelog. What's left is below.
+
+---
+
+## PLANNED PRODUCTION HOSTING MIGRATION (December 24, 2026)
+
+- [ ] Move the static frontend from GitHub Pages to **Cloudflare Pages** using the staged [migration plan](docs/CLOUDFLARE_PAGES_MIGRATION.md). Keep GitHub source, the existing Supabase project, and current production untouched until the new deployment passes acceptance checks and Edward approves cutover.
+- [ ] Inventory/allowlist the public build output, resolve absolute paths, canonical URLs, auth redirects and origin checks; exercise the real mobile capture and listing flows on the preview. Do not redeploy to the lapsed June Netlify site.
+- [ ] After validation, confirm the custom domain and migration date, switch the canonical frontend, update Supabase/Google OAuth/eBay Sandbox redirect configuration as applicable, and verify rollback plus retirement of obsolete URLs. No new paid plan or database migration is part of this decision.
 
 ---
 
