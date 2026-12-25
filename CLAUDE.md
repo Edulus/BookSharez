@@ -44,6 +44,8 @@ Note: condition uses **5 grades** (`like_new`, `very_good`, `good`, `fair`, `poo
 
 ## Other Docs
 
+- [docs/CLOUDFLARE_PAGES_MIGRATION.md](docs/CLOUDFLARE_PAGES_MIGRATION.md) — December 24 hosting decision: plan a staged static frontend migration from GitHub Pages to Cloudflare Pages, preserving the existing Supabase backend. No production/DNS/Auth changes until the preview is verified and Edward approves the cutover. Do not reuse the lapsed manual Netlify deployment.
+
 - [docs/ERROR_HANDLING_PATTERNS.md](docs/ERROR_HANDLING_PATTERNS.md) — required patterns for API failures. Core rule: ISBNdb errors (404/429/timeout) always fall back silently to Google Books; users see seamless messaging, never raw errors; final fallback is manual entry.
 - [docs/ISBNdb_API.md](docs/ISBNdb_API.md) — ISBNdb reference. Base URL is plan-specific (`api2.isbndb.com` for basic, 1 req/sec). API key goes in the `Authorization` header only, never in GET parameters.
 - [docs/SECURITY_CHECKLIST.md](docs/SECURITY_CHECKLIST.md) — Phase 1 security requirements: RLS on all tables (the *primary* security layer here), JWT validation inside Edge Functions, client-side checks are UI-only. (Revised June 14 from Next.js middleware to Edge Functions.)
