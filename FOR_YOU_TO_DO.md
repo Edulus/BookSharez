@@ -1,6 +1,6 @@
 # For You To Do
 
-**Updated:** December 22, 2026
+**Updated:** December 24, 2026
 **Derived from:** [ToDo.md](ToDo.md), the master backlog and status record
 
 This file contains only active tasks that require the user's service-dashboard
@@ -96,6 +96,20 @@ partial or completed application.
       value into Supabase → Authentication → Providers → Google.
 
 ## Pre-launch
+
+### Frontend hosting (planned, no cutover yet)
+
+See the [Cloudflare Pages migration plan](docs/CLOUDFLARE_PAGES_MIGRATION.md). Once the repository's static packaging and preview are ready:
+
+- [ ] Confirm the desired production hostname and authorize Cloudflare Pages
+      Git integration for BookSharez. Do not purchase a domain or switch DNS yet.
+- [ ] Approve the preview URL in Supabase Auth redirect configuration, review
+      Google OAuth and eBay Sandbox settings, and test phone scanning, auth,
+      shelf export and a controlled listing. Preserve the existing production URL.
+- [ ] After the acceptance gate passes, approve the cutover and DNS changes;
+      verify the new hostname and the rollback route. Supabase data and Edge
+      Functions stay on the existing project.
+
 
 - [ ] Upgrade Supabase to Pro. Afterward, ask Codex to remove
       `.github/workflows/keep-alive.yml`.
