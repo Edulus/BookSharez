@@ -1,5 +1,9 @@
 # Changelog
 
+## December 26, 2026
+
+- **Roadmap: suggested prices from eBay and AbeBooks** ([ToDo.md](ToDo.md)): Buy It Now prices from eBay, and AbeBooks prices too, once each site approves us. Docs only.
+
 ## December 23, 2026
 
 - **Fixes from our first outside user** (a *Lancashire Street Atlas* listing and a comment on it):
