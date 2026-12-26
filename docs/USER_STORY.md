@@ -90,6 +90,10 @@ eBay fee.
    listing down first, then sell directly. eBay lets sellers
    [end a fixed-price listing at any time](https://www.ebay.com/help/selling/listings/creating-managing-listings/cancelling-listing?id=4146),
    and our Sandbox code can already do it.
+   - **The seller gets a notification** when a member asks (Edward, Dec 26).
+     Today "I'm interested" puts the note under My Bookshelf, Notifications, so
+     they only see it when they visit. To add: an email or phone alert, and
+     Accept and Decline buttons.
    - Take it down when the **owner accepts**, not when someone taps "I'm
      interested". Otherwise anyone could pull books off eBay without buying.
    - Check with eBay first that it hasn't just sold there. If it has, eBay wins.
