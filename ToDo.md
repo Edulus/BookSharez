@@ -96,6 +96,10 @@ live too (quick filter/sort behavior not yet explicitly retested).
 - [ ] **eBay connection** — sellers send listings to eBay, with sales synced both ways to prevent double selling. Replaces the CSV export idea (Dec 22). Plan: [docs/EBAY_INTEGRATION_PLAN.md](docs/EBAY_INTEGRATION_PLAN.md).
 - [ ] **Open Library fallback ratings (cards)** — detail-page Open Library fallback enrichment (`fetchOpenLibraryEnrichment` + `"View on Open Library"` link) shipped Dec 20; card-level fallback ratings when cached `hc_rating` is null remain optional (plan §12).
 - [ ] **Homepage as the front door** — big Buy Books and Sell Books buttons, scanning still first (see the direction in [docs/BOOKSHAREZ_PRODUCT_VISION.md](docs/BOOKSHAREZ_PRODUCT_VISION.md)).
+- [ ] **Suggested price from real prices** (Edward, Dec 26) — replace the AI's guess with what similar copies cost now:
+  - **eBay:** Buy It Now prices only, never auctions, using the Browse API. A developer account is enough for the sandbox, but live use needs [eBay's approval](https://developer.ebay.com/api-docs/buy/static/buy-requirements.html), applied for through the eBay Partner Network, with no guarantee.
+  - **AbeBooks:** also compare its prices, once we are accepted for its search API (approved partners only, plan §13).
+  - Both show asking prices, not what books really sold for. Until then, the sell form's eBay sold, AbeBooks and Amazon buttons let sellers look for themselves.
 - [ ] **AbeBooks affiliate program** — join, then add the tracking to the AbeBooks links and a commission notice (plan §13).
 - [ ] **Amazon Associates tag & future Creators API** — once enrolled in Amazon Associates, set `AMAZON_AFFILIATE_TAG` in `js/main.js`. Once driving 10+ qualifying sales/30 days, add an Edge Function for the Amazon Creators API (OAuth 2.0; PA-API 5.0 retired May 15, 2026). Revisit AbeBooks SWS partner access later (plan §13).
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## December 26, 2026
+
+- **The user story** ([docs/USER_STORY.md](docs/USER_STORY.md)): Edward's account of the whole experience, from boxes of books to spending a balance with other members, with what exists today and what to settle first. Docs only.
+- **Roadmap: suggested prices from eBay and AbeBooks** ([ToDo.md](ToDo.md)): Buy It Now prices from eBay, and AbeBooks prices too, once each site approves us. Docs only.
+
 ## December 23, 2026
 
 - **Fixes from our first outside user** (a *Lancashire Street Atlas* listing and a comment on it):
