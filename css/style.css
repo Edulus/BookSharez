@@ -929,6 +929,7 @@ header {
 }
 
 .scanner-photo-label.scanner-photo-primary {
+  font-family: inherit;
   padding: 1rem 1.5rem;
   background: linear-gradient(135deg, #667eea, #764ba2);
   border: none;
@@ -951,6 +952,7 @@ header {
 }
 
 .btn-live-camera {
+  font-family: inherit;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1070,6 +1072,9 @@ header {
   margin: 0.35rem 0 0;
   text-align: center;
 }
+
+.scanner-manual-hint.isbn-ok { color: #1b7f3b; font-weight: 600; }
+.scanner-manual-hint.isbn-wrong { color: #b3261e; font-weight: 600; }
 
 .scanner-vision-fallback {
   margin-top: 0.5rem;

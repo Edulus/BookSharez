@@ -6,15 +6,15 @@ const { chromium } = require("playwright");
 
 const APP = "http://localhost:7654/index.html";
 
-const BOOK_A = { id: "book-A", isbn: "9780111111111", title: "The Way of Zen", author: "Alan Watts", cover_url: null };
-const BOOK_B = { id: "book-B", isbn: "9780222222222", title: "Siddhartha", author: "Hermann Hesse", cover_url: null };
-const BOOK_C = { id: "book-C", isbn: "9780333333333", title: "The Compleat Angler", author: "Izaak Walton", cover_url: null };
+const BOOK_A = { id: "book-A", isbn: "9780111111116", title: "The Way of Zen", author: "Alan Watts", cover_url: null };
+const BOOK_B = { id: "book-B", isbn: "9780222222220", title: "Siddhartha", author: "Hermann Hesse", cover_url: null };
+const BOOK_C = { id: "book-C", isbn: "9780333333334", title: "The Compleat Angler", author: "Izaak Walton", cover_url: null };
 
 // Cover-path candidates for the "Compleat Angler" query: a modern edition
 // with an ISBN, and a pre-ISBN first edition WITHOUT one — the real parity test.
 const GBOOKS_COVER = {
   items: [
-    { volumeInfo: { title: "The Compleat Angler", authors: ["Izaak Walton"], publishedDate: "1955", industryIdentifiers: [{ type: "ISBN_13", identifier: "9780333333333" }], imageLinks: {} } },
+    { volumeInfo: { title: "The Compleat Angler", authors: ["Izaak Walton"], publishedDate: "1955", industryIdentifiers: [{ type: "ISBN_13", identifier: "9780333333334" }], imageLinks: {} } },
     { volumeInfo: { title: "The Compleat Angler", authors: ["Izaak Walton"], publishedDate: "1653", industryIdentifiers: [], imageLinks: {} } },
   ],
 };
@@ -162,7 +162,7 @@ async function captureViaManualEntry(page, isbn) {
   check("session chip hidden at 0", !(await vis(page, "scannerSessionCount")));
 
   // ── capture 1 ──
-  await captureViaManualEntry(page, "9780111111111");
+  await captureViaManualEntry(page, "9780111111116");
   check("book A found state", (await txt(page, "scannerBookTitle")).includes("Way of Zen"));
   await page.click('button[onclick="addScannedBook(\'have\')"]');
   await page.waitForTimeout(500);
@@ -175,7 +175,7 @@ async function captureViaManualEntry(page, isbn) {
   check("shelf insert hit the API", shelfInsertCount === 1, String(shelfInsertCount));
 
   // ── capture 2 (different book, straight away — the rhythm) ──
-  await captureViaManualEntry(page, "9780222222222");
+  await captureViaManualEntry(page, "9780222222220");
   check("book B found state", (await txt(page, "scannerBookTitle")).includes("Siddhartha"));
   await page.click('button[onclick="addScannedBook(\'have\')"]');
   await page.waitForTimeout(500);
@@ -184,7 +184,7 @@ async function captureViaManualEntry(page, isbn) {
 
   // ── duplicate: same book again → no count bump, honest message ──
   duplicateMode = true;
-  await captureViaManualEntry(page, "9780111111111");
+  await captureViaManualEntry(page, "9780111111116");
   await page.click('button[onclick="addScannedBook(\'have\')"]');
   await page.waitForTimeout(500);
   check("duplicate: chip stays at 2", (await txt(page, "scannerSessionCount")).trim() === "2 books added today", await txt(page, "scannerSessionCount"));
@@ -209,14 +209,14 @@ async function captureViaManualEntry(page, isbn) {
   check("no dialogs during batch adds", dialogs.length === 0, dialogs.join(" | "));
 
   // ── "No, Enter Manually": closes scanner and opens manual Books I Have form ──
-  await captureViaManualEntry(page, "9780111111111");
+  await captureViaManualEntry(page, "9780111111116");
   await page.click(".scanner-manual-btn");
   await page.waitForTimeout(400);
 
   check("Enter Manually: scanner closed", !(await modalVis(page, "barcodeScannerModal")));
   check("Enter Manually: Add to Shelf modal open", await modalVis(page, "addToShelfModal"));
   check("Enter Manually: shelfType defaulted to have", (await page.evaluate(() => document.getElementById("shelfType").value)) === "have");
-  check("Enter Manually: ISBN prefilled", (await page.evaluate(() => document.getElementById("shelfISBN").value)) === "9780111111111");
+  check("Enter Manually: ISBN prefilled", (await page.evaluate(() => document.getElementById("shelfISBN").value)) === "9780111111116");
   check("Enter Manually: title prefilled", (await page.evaluate(() => document.getElementById("shelfTitle").value)).includes("Way of Zen"));
   await page.evaluate(() => window.closeModal("addToShelfModal"));
 
@@ -314,7 +314,7 @@ async function captureViaManualEntry(page, isbn) {
   await page.route("**/functions/v1/vision-extract*", (route) => json(route, { ok: true, data: coverVisionData }));
   await page.route("**/functions/v1/isbn-lookup*", (route) =>
     json(route, { ok: true, found: true, book: { isbn: hobbit.isbn, title: "The Hobbit", author: hobbit.author, coverUrl: null } }));
-  const TOVE_ISBN = "9789129000001";
+  const TOVE_ISBN = "9789129000009";
   const lookedUp = [];
   const noCatalogRows = (route) => {
     lookedUp.push(route.request().url());
@@ -500,6 +500,55 @@ async function captureViaManualEntry(page, isbn) {
   check("scanner has separate Cover and Barcode sections", await page.evaluate(() =>
     !!document.querySelector("#scannerCoverSection #scannerCoverInput") &&
     ["scannerPhotoInput", "btnLiveCamera"].every((id) => document.querySelector(`#scannerBarcodeSection #${id}`))));
+  check("barcode choices: live scan first, then photo, then typing", await page.evaluate(() => {
+    const items = [...document.querySelectorAll("#scannerBarcodeSection .scanner-photo-options > *")];
+    return items.map((el) => el.textContent.trim()).join("|") === "Scan Barcode|Take Photo of Barcode|Type In ISBN" &&
+      items[0].id === "btnLiveCamera" && items[0].classList.contains("scanner-photo-primary") && !!items[1].querySelector("#scannerPhotoInput");
+  }));
+  check("ISBN box hidden until asked for", !(await vis(page, "scannerManualEntry")));
+  await page.click("#btnTypeIsbn");
+  check("Type In ISBN: box opens, ready to type", (await vis(page, "scannerManualEntry")) && await page.evaluate(() => document.activeElement.id === "scannerManualISBN"));
+  const typed = async (value) => {
+    await page.fill("#scannerManualISBN", value);
+    return page.evaluate(() => { const el = document.getElementById("scannerIsbnHint"); return el.className.split("isbn-")[1] + ": " + el.textContent; });
+  };
+  for (const [value, expected, why] of [
+    ["978044", /^typing: 6 digits so far/, "half typed"],
+    ["978-0-441-17271-9", /^ok/, "right, with dashes"],
+    ["080442957X", /^ok/, "10 digits ending in X"],
+    ["080442957", /^ok: If it ends in X/, "X left off on a number pad"],
+    ["9780441172718", /^wrong: One of the digits/, "one wrong digit"],
+    ["9780414172719", /^wrong: One of the digits/, "two digits swapped"],
+    ["0441172710", /^wrong: One of the digits/, "10 digits, one wrong"],
+    ["9780441172", /^typing: 10 of 13/, "10 digits into a 13-digit one"],
+    ["0718310079953", /^wrong: .*978 or 979/, "price barcode number"],
+    ["97804411727199", /^wrong: That's 14 digits/, "too long"],
+    ["97804A", /^wrong: .*only numbers/, "a letter"],
+    ["441172717", /^ok: Older 9-digit/, "9-digit number from an older book"],
+  ]) check(`ISBN help: ${why}`, expected.test(await typed(value)), await typed(value));
+  const helper = await page.evaluate(async () => {
+    const { checkIsbn } = await import("/js/isbn-check.js");
+    return [checkIsbn("080442957").isbn, checkIsbn("441172717").isbn, checkIsbn("978-0-441-17271-9").isbn].join(" ");
+  });
+  check("ISBN help: fills in a left-off X or first 0", helper === "080442957X 0441172717 9780441172719", helper);
+  await typed("9780441172718");
+  await page.click("#scannerManualEntry .btn-primary");
+  check("wrong ISBN: warns before looking it up", /tap Look Up again/.test(await txt(page, "scannerIsbnHint")) && await vis(page, "scannerManualEntry"));
+  await page.evaluate(() => window.closeBarcodeScanner());
+  await page.evaluate(() => window.openBookScanner());
+  check("ISBN box hidden again next time", !(await vis(page, "scannerManualEntry")));
+  await page.evaluate(() => {
+    window.__media = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: async () => { throw new Error("denied"); } } });
+  });
+  await page.click("#btnLiveCamera");
+  await page.waitForSelector(".scanner-status-error", { timeout: 5000 }).catch(() => {});
+  check("camera refused: says so and offers the button again", /take a photo/.test(await txt(page, "scannerStatus")) && await vis(page, "btnLiveCamera"), await txt(page, "scannerStatus"));
+  await page.evaluate(() => {
+    if (window.__media) Object.defineProperty(navigator, "mediaDevices", window.__media); else delete navigator.mediaDevices;
+    return window.closeBarcodeScanner();
+  });
+  await page.evaluate(() => window.openBookScanner());
   check("status banner hidden until there is something to say", !(await vis(page, "scannerStatus")));
   await page.setInputFiles("#scannerCoverInput", { name: "cover3.jpg", mimeType: "image/jpeg", buffer: TINY_JPEG });
   await page.waitForSelector(".scanner-status-error", { timeout: 8000 }).catch(() => {});
@@ -539,21 +588,21 @@ async function captureViaManualEntry(page, isbn) {
   await page.waitForFunction(() => document.getElementById("scannerStatus").textContent.includes("price barcode"), null, { timeout: 5000 }).catch(() => {});
   check("price barcode live: hint shown", (await txt(page, "scannerStatus")).includes("price barcode"));
   check("price barcode live: ISBN input not focused", await page.evaluate(() => document.activeElement.id !== "scannerManualISBN"));
-  await page.evaluate(() => { window.__frames = [["9780111111111"]]; });
+  await page.evaluate(() => { window.__frames = [["9780111111116"]]; });
   await page.waitForFunction(() => document.getElementById("scannerStateFound").style.display === "block", null, { timeout: 5000 }).catch(() => {});
   check("price barcode live: keeps scanning and finds the ISBN", await vis(page, "scannerStateFound"));
   await page.click(".scanner-rescan-btn");
   await page.waitForTimeout(300);
   check("price barcode live: manual entry hidden for the next book", !(await vis(page, "scannerManualEntry")));
 
-  await page.evaluate(() => { window.__frames = [["071831007995", "9780111111111"]]; });
+  await page.evaluate(() => { window.__frames = [["071831007995", "9780111111116"]]; });
   await page.setInputFiles("#scannerPhotoInput", { name: "back.png", mimeType: "image/png", buffer: Buffer.from(
     await page.evaluate(() => document.createElement("canvas").toDataURL("image/png").split(",")[1]), "base64") });
   await page.waitForFunction(() => document.getElementById("scannerStateFound").style.display === "block", null, { timeout: 5000 }).catch(() => {});
   check("two barcodes in one photo: ISBN wins over price code", await vis(page, "scannerStateFound"));
 
   // ── Failed ISBN lookup: must NOT show or save a fake "ISBN: ..." title ──
-  const PLACEHOLDER_ISBN = "9780999999999";
+  const PLACEHOLDER_ISBN = "9780999999998";
   const MISSING_ISBN = "9780000000002";
   const isbnRepairCalls = [];
   const placeholderBookPosts = [];

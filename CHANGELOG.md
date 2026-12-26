@@ -2,6 +2,9 @@
 
 ## December 26, 2026
 
+- **Clearer barcode choices** ([index.html](index.html), [js/scanner.js](js/scanner.js), [js/main.js](js/main.js), [css/style.css](css/style.css)): **Scan Barcode** is now the live camera, the fastest way through a box of books. **Take Photo of Barcode** is the backup, and **Type In ISBN** is a new third choice. If the camera doesn't open, the button comes back and the message points to the photo. Checked by [verify-batchscan.js](verify-batchscan.js).
+- **Help while typing an ISBN** ([js/isbn-check.js](js/isbn-check.js), [js/scanner.js](js/scanner.js)): counts the digits, and spots a wrong or swapped digit, a price barcode's number, or a letter before looking the book up. A misprinted ISBN can still be looked up with a second tap. The 9-digit numbers in older books work too.
+- **Phone layout check** ([verify-mobile.js](verify-mobile.js)): waits for a form to finish sliding up before measuring it, so it no longer fails by chance.
 - **Launch work plan** ([docs/LAUNCH_PLAN.md](docs/LAUNCH_PLAN.md)): a beta where members are the sellers, with a file to help them list on their own eBay account, then BookSharez as the eBay seller. Has the order of work and new logins (Microsoft, Facebook, X). The user story also gains seller emails and when a book leaves eBay. Docs only.
 - **The user story** ([docs/USER_STORY.md](docs/USER_STORY.md)): Edward's account of the whole experience, from boxes of books to spending a balance with other members, with what exists today and what to settle first. Docs only.
 - **Roadmap: suggested prices from eBay and AbeBooks** ([ToDo.md](ToDo.md)): Buy It Now prices from eBay, and AbeBooks prices too, once each site approves us. Docs only.

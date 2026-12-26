@@ -12,9 +12,10 @@ import {
   lookupGoogleBooks,
   searchBooksAPI,
   fetchOpenLibraryEditions,
-} from "./api-lookup.js?v=20261223c";
+} from "./api-lookup.js?v=20261226a";
 import { escapeHTML } from "./dom-utils.js";
-import { FALLBACK_COVER } from "./book-render.js?v=20261223c";
+import { checkIsbn } from "./isbn-check.js?v=20261226a";
+import { FALLBACK_COVER } from "./book-render.js?v=20261226a";
 import { showToast } from "./ui-feedback.js";
 
 // Callbacks into main.js, injected once at startup.
@@ -189,6 +190,7 @@ function _openScannerModal() {
   _resetCameraView();
   _updateSessionChip();
   document.getElementById("scannerPhotoInput").value = "";
+  document.getElementById("scannerManualEntry").style.display = "none";
   document.getElementById("barcodeScannerModal").style.display = "block";
   // Warm barcode libraries in the background so browse-only visitors never pay their download cost.
   if (!("BarcodeDetector" in window)) {
@@ -291,9 +293,40 @@ async function _startLiveScanner() {
       );
     }
   } catch (err) {
-    _setStatus("Camera access denied — please allow camera access, then reopen.", "error");
+    await _stopLiveScanner();
+    _resetCameraView(); // brings the Scan Barcode button back to try again
+    _setStatus("The camera didn't open. Allow camera access and try again, or take a photo of the barcode.", "error");
     console.warn("Camera error:", err);
   }
+}
+
+let _isbnTriedAnyway = null; // a doubtful ISBN the user has been warned about once
+const ISBN_HINT = "It's on the back cover, by the barcode, or on the copyright page. Dashes are fine.";
+
+function _showIsbnHint(state, message) {
+  const el = document.getElementById("scannerIsbnHint");
+  el.textContent = message || ISBN_HINT;
+  el.className = `scanner-manual-hint isbn-${state}`;
+}
+
+// Runs on every key press, so a wrong digit shows before Look Up is tapped.
+function scannerIsbnTyped() {
+  _isbnTriedAnyway = null;
+  const { state, message } = checkIsbn(document.getElementById("scannerManualISBN").value);
+  _showIsbnHint(state, message);
+}
+
+// "Type In ISBN": focus first, while the tap still counts, so phones open the keyboard.
+function showIsbnEntry() {
+  const input = document.getElementById("scannerManualISBN");
+  _lastCaptureLive = false;
+  document.getElementById("scannerManualEntry").style.display = "";
+  input.value = "";
+  scannerIsbnTyped();
+  input.focus();
+  input.scrollIntoView({ behavior: "smooth", block: "center" });
+  _stopLiveScanner();
+  _resetCameraView();
 }
 
 async function _stopLiveScanner() {
@@ -422,12 +455,17 @@ async function _onBarcodeDetected(isbn) {
 async function scannerManualLookup() {
   _lastCaptureLive = false;
   const input = document.getElementById("scannerManualISBN");
-  const isbn = (input.value || "").replace(/[\s-]/g, "");
-  if (!/^(\d{13}|\d{9}[\dXx])$/.test(isbn)) {
-    _setStatus("Enter a valid ISBN (10 or 13 digits).", "error");
+  const { isbn, state, message, canTry } = checkIsbn(input.value);
+  // Some books have a misprinted ISBN, so tapping Look Up again goes ahead.
+  if (state !== "ok" && !(canTry && _isbnTriedAnyway === isbn)) {
+    _isbnTriedAnyway = canTry ? isbn : null;
+    _showIsbnHint(state === "typing" || state === "empty" ? "wrong" : state,
+      canTry ? `${message} If it matches the book, tap Look Up again.` : message || "Type the ISBN first. It has 10 or 13 digits.");
     input.focus();
     return;
   }
+  _isbnTriedAnyway = null;
+  _showIsbnHint("empty", "");
   document.getElementById("scannerManualEntry").style.display = "none";
   await _onBarcodeDetected(isbn);
 }
@@ -1396,10 +1434,10 @@ export function loopListingCancelled() {
 }
 
 export {
-  openBookScanner, openBarcodeScanner, startLiveCamera, scanFromPhoto,
+  openBookScanner, openBarcodeScanner, startLiveCamera, showIsbnEntry, scanFromPhoto,
   scanCoverPhoto, retryWithVision, addScannedBook, addScannedBookAndList,
   scanShelfPhoto, addSelectedShelfBooks,
-  scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
+  scannerReset, closeBarcodeScanner, scannerManualLookup, scannerIsbnTyped, scannerManualFromFound, loopMetricsSummary,
   // internal, but probed by verify-vision.js (through main.js's window block)
   _compressAndEncode, _callVisionExtract,
 };
