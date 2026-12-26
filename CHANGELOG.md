@@ -2,7 +2,7 @@
 
 ## December 26, 2026
 
-- **Launch work plan** ([docs/LAUNCH_PLAN.md](docs/LAUNCH_PLAN.md)): launch first without eBay selling, with the order of work and new logins (Microsoft, Facebook, X). The user story also gains seller emails and when a book leaves eBay. Docs only.
+- **Launch work plan** ([docs/LAUNCH_PLAN.md](docs/LAUNCH_PLAN.md)): a beta where members are the sellers, with a file to help them list on their own eBay account, then BookSharez as the eBay seller. Has the order of work and new logins (Microsoft, Facebook, X). The user story also gains seller emails and when a book leaves eBay. Docs only.
 - **The user story** ([docs/USER_STORY.md](docs/USER_STORY.md)): Edward's account of the whole experience, from boxes of books to spending a balance with other members, with what exists today and what to settle first. Docs only.
 - **Roadmap: suggested prices from eBay and AbeBooks** ([ToDo.md](ToDo.md)): Buy It Now prices from eBay, and AbeBooks prices too, once each site approves us. Docs only.
 
