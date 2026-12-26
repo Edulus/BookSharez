@@ -1,7 +1,7 @@
 # BookSharez ToDo
 **Created:** June 12, 2026
 **Source:** PROJECT_REVIEW_2026-06-12.md
-**Last updated:** December 20, 2026
+**Last updated:** December 26, 2026
 
 > **This is the master backlog and status record.** `FOR_YOU_TO_DO.md` is a
 > derived view containing only active tasks that require user-only access,
@@ -17,6 +17,12 @@
 
 > **Current work plan:** [docs/LAUNCH_PLAN.md](docs/LAUNCH_PLAN.md) (agreed December 26, 2026). It sets the order; this file keeps the details.
 
+## ▶️ NEXT SESSION (December 26, 2026)
+
+- [ ] **Usernames and bookshelves:** every book for sale says whose bookshelf it is on, and opens it. 8 of 9 members have no username, including 2 sellers. Proposed: choose one before listing, and give the unnamed sellers a temporary name they can change (needs Edward's yes, because it changes member records). Private shelves stay private.
+- [ ] **Profile picture squeezed to a thin line on phones:** `.user-avatar-btn` in [css/style.css](css/style.css) gets the general button padding, which leaves no room for the picture.
+- [ ] **Free manual database backup** before big changes, until daily backups are on. The file holds members' private data, so it never goes in this public repo.
+
 ---
 
 ## PENDING SUPABASE STEPS (eBay Sandbox test, December 23, 2026)
@@ -30,8 +36,8 @@
 
 **Wrong book details (December 23, 2026), in this order:**
 
-- [x] **24. Redeploy `book-enrichment`** so a title search result is only used when it is the same book
-- [x] (only the four wrong books, Dec 26) **25. Run [db/enrichment_mismatch_cleanup.sql](db/enrichment_mismatch_cleanup.sql)** to clear details already saved from other books
+- [x] **24. Redeploy `book-enrichment`** so a title search result is only used when it is the same book. *(Done December 26, 2026.)*
+- [x] **25. Clear details already saved from other books.** *(Done December 26, 2026, for the four wrong books only. [db/enrichment_mismatch_cleanup.sql](db/enrichment_mismatch_cleanup.sql) was not run: it would also have cleared three books that look right.)*
 
 - [x] **23. Redeploy `isbn-lookup`** *(Done December 23, 2026.)* so covers missing from saved books are found and saved. The site works with the old copy until then.
 - [x] **22. Redeploy `vision-extract`** *(Done December 23, 2026.)* so the AI reader tries again by itself after a passing failure (HTTP 502 on the first scan, fine on the second). The site works with the old copy until then.
@@ -72,7 +78,7 @@ live too (quick filter/sort behavior not yet explicitly retested).
 
 ## 🟢 PHASE 2 — in progress (June 17)
 
-- [x] **Schema** — `profiles` + `shelf_entries` + `follows` tables, RLS, trigger, `listings.shelf_entry_id` FK. SQL in [db/phase2_schema.sql](db/phase2_schema.sql). **Pending Supabase apply** (paste in SQL Editor — see below).
+- [x] **Schema** — `profiles` + `shelf_entries` + `follows` tables, RLS, trigger, `listings.shelf_entry_id` FK. SQL in [db/phase2_schema.sql](db/phase2_schema.sql). *(Applied June 17.)*
 - [x] **Shelf UI** — "Books I Have" and "Books I Want" tabs in the dashboard; "Add Book" button; shelf-item cards with "List for Sale" / "Remove". Sell flow now routes through the shelf (architecture §5.3).
 - [x] **Profile page** — public shelf view for any user; follow/unfollow button; follower/following counts; clickable seller name on the book detail page.
 - [x] **Profile settings** — username + bio form in dashboard Profile tab; upsert to `profiles`.
@@ -85,20 +91,22 @@ live too (quick filter/sort behavior not yet explicitly retested).
 ## 🎯 NEXT UP (independent — pick any; none blocks another)
 
 - [x] **Book detail page** — clicking a listing card opens a full view: cover, condition + description, seller, visual-only "Buy Now" (no payment — Stripe is Phase 3). *(Done June 16; client-side, no schema change. See CHANGELOG.)*
-- [x] **Photo upload (3–5 photos)** — to the `listing-photos` Storage bucket, shown as a gallery on the detail page via signed URLs. Sell form requires 3–5 photos. Storage cleanup now removes objects on mark-sold/delete and rolls back incomplete uploads. *(Upload done June 16; cleanup coded July 10, pending ToDo 18 SQL apply.)*
+- [x] **Photo upload (3–5 photos)** — to the `listing-photos` Storage bucket, shown as a gallery on the detail page via signed URLs. Sell form requires 3–5 photos. Storage cleanup now removes objects on mark-sold/delete and rolls back incomplete uploads. *(Upload done June 16; cleanup coded July 10, its SQL applied December 21.)*
 - [x] **AI price suggestion (DeepSeek)** — "Suggest price" button on the sell form calls the `pricing` Edge Function (DeepSeek), with automatic fallback to the condition-multiplier algorithm from [docs/ERROR_HANDLING_PATTERNS.md](docs/ERROR_HANDLING_PATTERNS.md) on any failure. **Live and verified June 16** — function deployed, secret set, tested against a real book lookup.
 - [x] **Server-side ISBN lookup** — `supabase/functions/isbn-lookup/index.ts`: cache-first (books table) → optional ISBNdb when configured → Google Books, ISBN-10/13 normalization, in-memory rate gate, JWT auth, service-role upsert. Browser fallback is Open Library → Google Books if the function is unreachable. *(Done June 16; ISBNdb formally made optional July 10. See CHANGELOG.)*
 - [x] **Quick filter/sort check** — code-audited June 16 (no browser tool available to click-test live): `loadFeaturedBooks`/`searchBooks` both compose `baseListingsQuery()` (condition filter) + `applySort()` (sort) identically, and `applyControls()` correctly re-dispatches to whichever view is active. No bug found. Live click-through still welcome if you want to eyeball it yourself.
 - [x] **Tidy leftovers** — removed the unused `sampleBooks` / `userBooks` arrays from `js/main.js`. *(Done June 16.)*
 - [x] **"View on Hardcover" link** — outbound link to `https://hardcover.app/books/<slug>` on the book detail page, hidden when the slug is null. *Already shipped* as part of the June 21 enrichment work: rendered in `renderEnrichment` ([js/main.js:858-867](js/main.js#L858-L867)) as "More on Hardcover →", gated on `data.slug` (sourced from the `hc_slug` column via the `book-enrichment` Edge Function — cache path and fresh fetch both return it). Reaches both detail paths through `runBookEnrichment`. *(Verified June 22.)*
 - [x] **December 20 quick wins & UI/OAuth batch** — lazy-loaded scanner libs, migrated JS-injected CSS into `css/style.css`, added `.github/workflows/verify.yml` CI (all green, incl. 360px mobile header wrap + profile heading check), replaced all 36 native `alert`/`confirm`/`prompt` dialogs with `js/ui-feedback.js`, compacted hero with flanking 2+2 stats, ~15% smaller standardized cards, dedicated rounded `#/selling` (light blue `#dcebff`), `#/want` (pink `#fff5f5`), and `#/have` (light green `#dff5e5`) pages with pill cross-links, universal **HAVE IT** / **WANT IT** pills on every book card (replacing `Buy Now` and search `Buy`/`Sell`, with inline Amazon/AbeBooks cards on the book page), clickable cached Hardcover ratings (`Hardcover Rating` tooltip), condition moved off covers, unified **My Bookshelf** (**I Have** / **I Want** / **I'm Selling** + right-aligned **Browse Other Bookshelves**), header user dropdown menu + orange-red `#notifDot`, and **Google OAuth** live **In production** (with `privacy.html` + `terms.html` and Supabase URL Configuration saved). *(See [CHANGELOG.md](CHANGELOG.md) and [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md) §11–§12.)*
-- [ ] **Finish splitting `js/main.js`** (~3,610 lines) — extract focused ES modules one at a time (`sell.js`, `shelf.js`, `profile.js`, `notifications.js`).
+- [ ] **Finish splitting `js/main.js`** (~3,950 lines) — extract focused ES modules one at a time (`sell.js`, `shelf.js`, `profile.js`, `notifications.js`).
 - [ ] **Edge Function CORS/rate limits** — restrict `Access-Control-Allow-Origin` to `edulus.github.io` + localhost and consider per-user rate limiting on `vision-extract`, `pricing`, and `book-enrichment`. *(Left self-contained — no `_shared/` import — so functions stay paste-deployable in the Supabase Dashboard.)*
 - [ ] **Shelf-photo capture follow-ups** — per-row *swap match* and *manual search* inside the batch review checklist in `js/scanner.js`.
 - [ ] **Pin CDN versions & add SRI hashes** — compute live SHA-384 hashes for Font Awesome, `@supabase/supabase-js@2`, `html5-qrcode`, `barcode-detector`, and `quagga2` (in `index.html` and `js/scanner.js`).
 - [ ] **My Bookshelf CSV import** (export of **I Have** shipped Dec 22) — user-initiated CSV import for Goodreads/StoryGraph/LibraryThing/BookWyrm portability (plan §12).
-- [ ] **eBay connection** — sellers send listings to eBay, with sales synced both ways to prevent double selling. Replaces the CSV export idea (Dec 22). Plan: [docs/EBAY_INTEGRATION_PLAN.md](docs/EBAY_INTEGRATION_PLAN.md).
+- [ ] **A file for eBay (beta)** — a CSV that members upload as drafts to their own eBay account. First check whether test file 3's extra columns work. Details in the [launch plan](docs/LAUNCH_PLAN.md).
+- [ ] **eBay connection (release 2)** — BookSharez lists members' books on eBay as the seller, with sales synced both ways to prevent double selling. Plan: [docs/EBAY_INTEGRATION_PLAN.md](docs/EBAY_INTEGRATION_PLAN.md).
 - [ ] **Open Library fallback ratings (cards)** — detail-page Open Library fallback enrichment (`fetchOpenLibraryEnrichment` + `"View on Open Library"` link) shipped Dec 20; card-level fallback ratings when cached `hc_rating` is null remain optional (plan §12).
+- [ ] **Messages between members** — private conversations, notifications for replies, Block and Report. Details in the [launch plan](docs/LAUNCH_PLAN.md).
 - [ ] **Homepage as the front door** — big Buy Books and Sell Books buttons, scanning still first (see the direction in [docs/BOOKSHAREZ_PRODUCT_VISION.md](docs/BOOKSHAREZ_PRODUCT_VISION.md)).
 - [ ] **Suggested price from real prices** (Edward, Dec 26) — replace the AI's guess with what similar copies cost now:
   - **eBay:** Buy It Now prices only, never auctions, using the Browse API. A developer account is enough for the sandbox, but live use needs [eBay's approval](https://developer.ebay.com/api-docs/buy/static/buy-requirements.html), applied for through the eBay Partner Network, with no guarantee.
@@ -109,6 +117,8 @@ live too (quick filter/sort behavior not yet explicitly retested).
 
 ## 🔵 OPEN DECISIONS
 
+- [ ] **Where the site is hosted** — [PR #44](https://github.com/Edulus/BookSharez/pull/44) proposes moving from GitHub Pages to Cloudflare Pages. Decide before pointing booksharez.com anywhere, so it is only set up once.
+- [ ] **Old pull requests** — decide whether to close [#4](https://github.com/Edulus/BookSharez/pull/4), [#6](https://github.com/Edulus/BookSharez/pull/6) and [#9](https://github.com/Edulus/BookSharez/pull/9). #9 was rebuilt and merged as #31.
 - [x] **AI pricing provider** — **DeepSeek** (decided June 15; cheaper, OpenAI-compatible API). Wire up when building price suggestion.
 - [x] **ISBNdb plan** — demote ISBNdb to an optional paid enhancement. Google Books is the default external ISBN provider after the local cache; Open Library remains the browser fallback. Keep ISBNdb support in the Edge Function so it can be enabled later by setting `ISBNDB_API_KEY`. *(Decided July 10.)*
 

@@ -1,6 +1,6 @@
 # For You To Do
 
-**Updated:** December 22, 2026
+**Updated:** December 26, 2026
 **Derived from:** [ToDo.md](ToDo.md), the master backlog and status record
 
 This file contains only active tasks that require the user's service-dashboard
@@ -11,8 +11,14 @@ and removed from this checklist.
 
 ## Do now
 
-Apply the database scripts in this order. Each script is safe to rerun after a
-partial or completed application.
+The database scripts below are all applied. What is left is checking each one
+on the live site, plus the eBay setup.
+
+### 0. Finish the eBay Sandbox setup
+
+- [ ] Create the RuName in the eBay developer portal and save it in Supabase as
+      `EBAY_RUNAME` (addresses in [the plan](docs/EBAY_INTEGRATION_PLAN.md#sandbox-test-built-dec-23)).
+- [ ] Open `ebay-sandbox-test.html`, connect the test seller, list the practice book.
 
 ### 1. Allow books without ISBNs *(SQL applied Dec 20)*
 
@@ -73,8 +79,9 @@ partial or completed application.
       barcode lookup confirmed on a phone, including `9780008275990`.)*
 
 > Pushing to GitHub updates the website only. Whenever a file in
-> `supabase/functions/` changes, paste it into Supabase → Edge Functions →
-> (function) → Code → Deploy.
+> `supabase/functions/` changes, deploy it too: Claude can do it through the
+> Supabase connector, or paste it into Supabase → Edge Functions → (function) →
+> Code → Deploy.
 
 ## Optional
 
