@@ -1,0 +1,104 @@
+# The BookSharez User Story
+
+**Date:** December 26, 2026 (told by Edward)
+**Status:** The experience we are designing toward. Not a build order: anything
+new here still needs Edward's go-ahead. Site design should flow from this story.
+
+## 1. The problem
+
+"I have so many books. Some are still in boxes from past moves. I can't just
+give them away, they're precious to me." Used bookstores are mostly gone, and
+listing books one by one on eBay, then packing and posting them, is too much work.
+
+The ceiling opens and an angel comes down: "Have you heard of BookSharez? It
+solves your problem." In awe: "No, tell me more."
+
+*Possible first line for the homepage, not decided:* "Scan your books with your
+phone, and BookSharez lists them for you, on eBay or to fellow readers. No
+typing, no hassle."
+
+## 2. The first book, before any sign-up
+
+1. Take out your phone and open BookSharez (the website; later an app).
+2. Pick any book and tap **Scan a book**: cover or barcode.
+3. Tap **Add to bookshelf**.
+4. "You've just added your first book! Create an account to keep building."
+
+The reward comes before the friction. The first book must still be there after
+signing up.
+
+## 3. Scan, scan, scan
+
+Keep scanning, one book after another. Then: "You've added 21 books. Have a look
+at your bookshelf." The shelf shows a card for each book, with a **Sell** button.
+
+## 4. Choosing what to sell
+
+1. Tap **Sell**. We ask only for what eBay needs and we don't know yet, mainly
+   the condition.
+2. We suggest a price from real prices ([ToDo.md](../ToDo.md)).
+3. We don't list books under $10 for them, and say why: we only take 20%, so it
+   isn't worth the trouble. Show what the seller will take home. The book can
+   stay on the shelf.
+4. "What else do you want to sell?" Books are gathered and sent as one batch.
+
+## 5. "Wow, this is really happening"
+
+A big **List them** button, then progress, one book at a time. They look on eBay,
+and there they are, sold by the BookSharez account.
+
+## 6. It sells
+
+- The buyer pays the postage. We make the label, and the member prints it, packs
+  the book and posts it.
+- We suggest a padded bubble mailer. Free USPS boxes are for Priority Mail, not
+  Media Mail. A link to a cheaper bulk pack could be an affiliate link.
+- Members who don't act like good sellers can no longer sell through us, but
+  they keep their bookshelf.
+
+## 7. Milestones
+
+- After $100 of sales, we send 10 bubble mailers free. *(Heard on a voice call:
+  confirm $100 or 100 sales, and how many mailers.)*
+- **Top seller this week**, using chosen names, only for members who opt in.
+
+## 8. The ending: cash out, or keep it going
+
+- **Cash out**, or
+- **Watch your balance grow** and spend it on other members' books.
+
+A member browsing someone's bookshelf sees a book they want and sends a message
+through BookSharez: "Can I have that book?" It costs less, because there is no
+eBay fee.
+
+## What exists today
+
+| Part of the story | Today |
+|---|---|
+| Scan by cover or barcode, or a whole shelf from a photo | Yes |
+| First scan without an account | No, sign-up comes first |
+| Add to bookshelf, sell from the shelf | Yes |
+| Suggested price | An AI estimate, not real prices |
+| $10 minimum, take-home amount, selling in a batch | No |
+| Listing on eBay from our account | Practice test only, not yet run |
+| Labels, payouts, balance, milestones | No |
+| Message a member about a book | Only for books marked for sale ("I'm interested") |
+
+## To settle before building
+
+1. **A book on eBay can't also be sold directly.** eBay
+   [bans offers to sell outside eBay](https://www.ebay.com/help/policies/payment-policies/offers-buy-sell-outside-ebay-policy?id=4272),
+   including promoting the same item elsewhere, and the same copy could sell
+   twice. Simplest rule: direct requests only for books **not** listed on eBay,
+   and never steer eBay buyers to us.
+2. **Holding a balance.** Members' money that can be spent or cashed out may fall
+   under money-handling rules as well as tax. Ask an accountant or lawyer first.
+   Credit for spending only, or paying out each sale, may be simpler.
+3. **What BookSharez earns on a direct sale.** The 20% covers eBay sales only.
+4. **Everyone shares one eBay rating.** One late parcel hurts all sellers, so
+   set posting deadlines and tracking from the first day.
+5. **Scanning without an account** costs us money for each AI cover read, so it
+   needs a limit. Barcodes are cheaper.
+
+Costs, commission and eBay's rules: [EBAY_INTEGRATION_PLAN.md](EBAY_INTEGRATION_PLAN.md).
+On its estimate, a $10 book sold in the US leaves the member about $5.34.

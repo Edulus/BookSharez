@@ -40,6 +40,7 @@ marketplace looks empty and must be useful to one person on day one.
 Store links and affiliate programs:
 [IMPROVEMENT_PLAN.md §13](IMPROVEMENT_PLAN.md#13-external-storefront--affiliate-api-strategy-december-20-2026).
 eBay selling: [EBAY_INTEGRATION_PLAN.md](EBAY_INTEGRATION_PLAN.md).
+The experience, step by step: [USER_STORY.md](USER_STORY.md).
 
 ---
 
