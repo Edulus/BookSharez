@@ -24,6 +24,7 @@ jobs:
           node verify-storage-cleanup.js
           node verify-vision-parse.js
           node verify-book-match.js
+          node verify-edition-cover.js
 
       - name: Install Playwright (no lockfile in repo)
         run: |

@@ -12,10 +12,10 @@ import {
   lookupGoogleBooks,
   searchBooksAPI,
   fetchOpenLibraryEditions,
-} from "./api-lookup.js?v=20261226a";
+} from "./api-lookup.js?v=20261226b";
 import { escapeHTML } from "./dom-utils.js";
-import { checkIsbn } from "./isbn-check.js?v=20261226a";
-import { FALLBACK_COVER } from "./book-render.js?v=20261226a";
+import { checkIsbn } from "./isbn-check.js?v=20261226b";
+import { FALLBACK_COVER, isBorrowedCover } from "./book-render.js?v=20261226b";
 import { showToast } from "./ui-feedback.js";
 
 // Callbacks into main.js, injected once at startup.
@@ -351,6 +351,7 @@ function _showBookFound(book) {
   cover.style.background = `url("${FALLBACK_COVER}") center / cover`; // shows while the picture loads
   cover.onerror = () => { cover.onerror = null; cover.src = FALLBACK_COVER; };
   cover.src = book.cover_url || FALLBACK_COVER;
+  document.getElementById("scannerCoverNote").hidden = !isBorrowedCover(book.cover_url);
   document.getElementById("scannerBookTitle").textContent = book.title || "Unknown Title";
   document.getElementById("scannerBookAuthor").textContent = book.author ? "by " + book.author : "";
   _showScannerState("found");

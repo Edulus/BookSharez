@@ -13,19 +13,20 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261226a";
+} from "./api-lookup.js?v=20261226b";
 import { escapeHTML } from "./dom-utils.js";
-import { downloadShelfCsv } from "./shelf-export.js?v=20261226a";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261226b";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
+  isBorrowedCover,
   initBookRender,
   formatCondition,
   normalizeBook,
   renderBook,
   setCoverImage,
   setDetailCover,
-} from "./book-render.js?v=20261226a";
+} from "./book-render.js?v=20261226b";
 import {
   initScanner,
   loopListingCreated,
@@ -35,7 +36,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerIsbnTyped, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261226a";
+} from "./scanner.js?v=20261226b";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -132,7 +133,7 @@ function highResolutionCoverUrl(src) {
     }
   }
   if (/covers\.openlibrary\.org/i.test(src)) {
-    return src.replace(/-[SM]\.(jpg|png)$/i, "-L.$1").replace(/^http:/, "https:");
+    return src.replace(/-[SM]\.(jpg|png)(#.*)?$/i, "-L.$1").replace(/^http:/, "https:");
   }
   return src.replace(/^http:/, "https:");
 }
@@ -846,7 +847,9 @@ function _renderBookPage(book, offers) {
   // Community offers (primary). Each tile routes to its listing via renderBook.
   renderBookOffers(offers).then((photos) => {
     const photo = Object.values(photos)[0];
-    if (photo && !book.coverUrl && currentDetailId === token) setDetailCover(book, photo);
+    if (currentDetailId !== token) return;
+    if (photo && (!book.coverUrl || isBorrowedCover(book.coverUrl))) setDetailCover(book, photo);
+    else fillMissingCover(book, token);
   });
 
   // One-tap Want/Have (§3.3) + affiliate buy links (secondary).
@@ -861,6 +864,19 @@ function _renderBookPage(book, offers) {
 
   // Hardcover enrichment (non-blocking; fills in below the ISBN line).
   runBookEnrichment(book.isbn, token, book.title, book.author);
+}
+
+// Ask isbn-lookup for a cover the catalog doesn't have. It also saves what it
+// finds, so the next visitor gets it straight away. Members only: the function
+// needs a login.
+async function fillMissingCover(book, token) {
+  if (book.coverUrl || !book.isbn || !isLoggedIn) return;
+  const found = await lookupViaEdgeFunction(book.isbn).catch(() => null);
+  if (!found?.cover || currentDetailId !== token) return;
+  book.coverUrl = found.cover;
+  setDetailCover(book);
+  document.querySelectorAll('#detailOffersGrid .book-card[data-no-cover] .book-image img[src^="data:"]')
+    .forEach((img) => setCoverImage(img, found.cover, book.title, book.author));
 }
 
 // Render community seller offers into the book page as renderBook tiles
@@ -956,6 +972,16 @@ async function fetchOpenLibraryEnrichment(isbn, title, author) {
     const doc = searchData?.docs?.[0];
     if (!doc || !doc.key) return null;
 
+    // A search result describes the whole work, so its page count and first year
+    // can belong to another edition. With an ISBN, use that edition's own.
+    let edition = null;
+    if (cleanIsbn) {
+      try {
+        const resp = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${cleanIsbn}&jscmd=data&format=json`);
+        if (resp.ok) edition = (await resp.json())?.[`ISBN:${cleanIsbn}`] || null;
+      } catch { /* leave those facts out */ }
+    }
+
     let description = null;
     try {
       const workResp = await fetch(`https://openlibrary.org${doc.key}.json`);
@@ -971,12 +997,15 @@ async function fetchOpenLibraryEnrichment(isbn, title, author) {
     const ratingCount = Number.isFinite(Number(doc.ratings_count)) && Number(doc.ratings_count) > 0
       ? Number(doc.ratings_count) : null;
     const genres = Array.isArray(doc.subject) ? doc.subject.slice(0, 5) : [];
-    const publisher = Array.isArray(doc.publisher) && doc.publisher.length ? doc.publisher[0] : null;
+    const editionYear = String(edition?.publish_date || "").match(/\b\d{4}\b/)?.[0] || null;
+    const publisher = cleanIsbn
+      ? edition?.publishers?.[0]?.name || null
+      : (Array.isArray(doc.publisher) && doc.publisher[0]) || null;
     const result = {
       description,
-      pageCount: doc.number_of_pages_median || null,
+      pageCount: (cleanIsbn ? Number(edition?.number_of_pages) : doc.number_of_pages_median) || null,
       publisher,
-      publishDate: doc.first_publish_year ? String(doc.first_publish_year) : null,
+      publishDate: cleanIsbn ? editionYear : doc.first_publish_year ? String(doc.first_publish_year) : null,
       category: null,
       rating,
       ratingCount,
@@ -1964,7 +1993,9 @@ function showSellCoverPreview(coverUrl, title) {
     img.src = coverUrl;
     img.style.display = "block";
     note.textContent =
-      `Cover found for "${title}". Upload photos of your actual copy below so buyers can see its real condition.`;
+      (isBorrowedCover(coverUrl)
+        ? `We only found a cover from another edition of "${title}", so yours may look different. `
+        : `Cover found for "${title}". `) + `Upload photos of your actual copy below so buyers can see its real condition.`;
   } else {
     img.style.display = "none";
     note.textContent =
@@ -2462,7 +2493,7 @@ async function renderDetailGallery(listingId, book) {
     .select("photo_url, display_order")
     .eq("listing_id", listingId)
     .order("display_order", { ascending: true });
-  if (error || !rows || rows.length === 0) return; // cover alone is fine
+  if (error || !rows || rows.length === 0) return fillMissingCover(book, listingId); // cover alone is fine
 
   const paths = rows.map((r) => r.photo_url);
   const { data: signed, error: signErr } = await supabaseClient.storage
@@ -2476,7 +2507,7 @@ async function renderDetailGallery(listingId, book) {
   // Bail if the user navigated away while we were fetching.
   if (currentDetailId !== listingId) return;
 
-  if (!book.coverUrl && signed[0]?.signedUrl) setDetailCover(book, signed[0].signedUrl);
+  if ((!book.coverUrl || isBorrowedCover(book.coverUrl)) && signed[0]?.signedUrl) setDetailCover(book, signed[0].signedUrl);
 
   signed.forEach((item) => {
     if (!item.signedUrl) return;
@@ -3151,7 +3182,9 @@ function showShelfCoverPreview(isbn, coverUrl) {
       if (request !== _shelfCoverRequest) return;
       img.src = url;
       img.style.display = "block";
-      note.textContent = "Is this your edition? Tap the cover to enlarge it. If it isn't yours, check the ISBN on your book.";
+      note.textContent = isBorrowedCover(url)
+        ? "This cover is from another edition, so yours may look different. Tap it to enlarge."
+        : "Is this your edition? Tap the cover to enlarge it. If it isn't yours, check the ISBN on your book.";
       if (pendingCover && pendingCover.isbn === isbn) pendingCover.url = url;
     };
     probe.onerror = () => { if (request === _shelfCoverRequest) tryNext(); };

@@ -36,6 +36,7 @@
 
 **Wrong book details (December 23, 2026), in this order:**
 
+- [ ] **26. Redeploy `isbn-lookup`** so a missing cover is borrowed from another edition. The site works with the old copy until then.
 - [x] **24. Redeploy `book-enrichment`** so a title search result is only used when it is the same book. *(Done December 26, 2026.)*
 - [x] **25. Clear details already saved from other books.** *(Done December 26, 2026, for the four wrong books only. [db/enrichment_mismatch_cleanup.sql](db/enrichment_mismatch_cleanup.sql) was not run: it would also have cleared three books that look right.)*
 

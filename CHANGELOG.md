@@ -2,6 +2,13 @@
 
 ## December 26, 2026
 
+- **Missing covers are borrowed from another edition** ([supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts), [js/book-render.js](js/book-render.js), [js/main.js](js/main.js), [js/scanner.js](js/scanner.js), [css/style.css](css/style.css)): Open Library often has a picture for only one edition of a book, and we looked up the exact ISBN alone.
+  - `isbn-lookup` now tries the book's own edition first, then its other editions: same title, never a known translation, preferring the same publisher and then the closest year.
+  - A borrowed cover's link ends in `#other-edition`, and the site labels it "Cover from another edition". A seller's own photo is shown instead when there is one.
+  - Opening a book without a cover while logged in looks for one and saves it, so books already in the catalog fill in too.
+  - **Page count, publisher and year** from Open Library now describe the exact edition. The page count was a middle value across all editions. A fact Open Library doesn't have is left out.
+  - Checked by the new [verify-edition-cover.js](verify-edition-cover.js), and [verify-listing-cards.js](verify-listing-cards.js). Cache-busters are now `?v=20261226b`.
+  - **Manual step after merge:** redeploy `isbn-lookup`.
 - **Wrong book details cleared**: `book-enrichment` was redeployed, and details from other books were removed from four books. Three books that the cleanup SQL would also have cleared were left alone, because their details looked right.
 - **To-do lists brought up to date** ([ToDo.md](ToDo.md), [FOR_YOU_TO_DO.md](FOR_YOU_TO_DO.md)): next session's work, open decisions, and old notes that said finished steps were still waiting. Docs only.
 - **Planned: messages between members** ([docs/LAUNCH_PLAN.md](docs/LAUNCH_PLAN.md)). Docs only.

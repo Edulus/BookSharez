@@ -14,10 +14,12 @@ const LISTINGS = [
   { id: "l-photo", user_id: "paul", price: 8, condition: "fair", created_at: "2026-12-22", book_id: "b1", description: "", books: book("b1", "Lancashire Street Atlas. Pocket Ed", "Ordnance Survey") },
   { id: "l-bare", user_id: "noname", price: 5, condition: "good", created_at: "2026-12-21", book_id: "b2", description: "", books: book("b2", `Fish & "Chips" <b>'n Peas</b>`, "A. Cook") },
   { id: "l-cover", user_id: "paul", price: 9, condition: "good", created_at: "2026-12-20", book_id: "b3", description: "", books: book("b3", "Dune", "Frank Herbert", "https://covers.test/dune.png") },
+  { id: "l-borrowed", user_id: "paul", price: 7, condition: "good", created_at: "2026-12-19", book_id: "b4", description: "", books: book("b4", "Emma", "Jane Austen", "https://covers.test/emma.png#other-edition") },
+  { id: "l-photo2", user_id: "paul", price: 7, condition: "good", created_at: "2026-12-18", book_id: "b5", description: "", books: book("b5", "Persuasion", "Jane Austen", "https://covers.test/p.png#other-edition") },
 ];
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
-async function open(browser, { username, loggedIn = true, saveStatus = 201, width = 1280 } = {}) {
+async function open(browser, { username, loggedIn = true, saveStatus = 201, width = 1280, foundCover, edition } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 } });
   const page = await context.newPage();
   const errors = [], saved = [];
@@ -28,7 +30,12 @@ async function open(browser, { username, loggedIn = true, saveStatus = 201, widt
 
   await page.route("**/rest/v1/**", (route) => json(route, []));
   await page.route("**/functions/v1/**", (route) => json(route, { enriched: false }));
+  await page.route("**/functions/v1/isbn-lookup", (route) => json(route, foundCover ? { found: true, book: { title: "Fish", author: "A. Cook", coverUrl: foundCover } } : { found: false }));
   await page.route("**/openlibrary.org/**", (route) => json(route, { docs: [] }));
+  if (edition) {
+    await page.route("https://openlibrary.org/search.json*", (route) => json(route, { docs: [{ key: "/works/OL1W", title: "Fish", number_of_pages_median: 289, first_publish_year: 1950, publisher: ["Someone Else"] }] }));
+    await page.route("https://openlibrary.org/api/books*", (route) => json(route, { "ISBN:9780540064432": edition }));
+  }
   await page.route("https://covers.test/**", (route) => route.fulfill({ contentType: "image/png", body: PNG }));
   await page.route("**/auth/v1/user*", (route) => json(route, { id: "me", email: "me@e.com", aud: "authenticated" }));
   await page.route("**/rest/v1/listings*", (route) => {
@@ -52,7 +59,7 @@ async function open(browser, { username, loggedIn = true, saveStatus = 201, widt
     return json(route, single(route) ? rows[0] : rows);
   });
   await page.route("**/rest/v1/listing_photos*", (route) =>
-    json(route, route.request().url().includes("l-photo") ? [
+    json(route, route.request().url().includes("l-photo2") ? [{ listing_id: "l-photo2", photo_url: "l-photo2/1.jpg", display_order: 0 }, { listing_id: "l-photo", photo_url: "l-photo/1.jpg", display_order: 0 }] : route.request().url().includes("l-photo") ? [
       { listing_id: "l-photo", photo_url: "l-photo/1.jpg", display_order: 0 }, { listing_id: "l-photo", photo_url: "l-photo/2.jpg", display_order: 1 }] : []));
   await page.route("**/storage/v1/object/sign/listing-photos", (route) =>
     json(route, route.request().postDataJSON().paths.map((path) => ({ path, error: null, signedURL: `/object/sign/listing-photos/${path}?token=t` }))));
@@ -103,6 +110,41 @@ const drawnText = (src) => (src.startsWith("data:image/svg+xml,") ? decodeURICom
   check("a book page without any picture draws a cover", drawnText(await t.page.getAttribute("#detailCover", "src")).includes("A. Cook"));
   check("no name is asked of a member who has one", await t.page.locator("#nameBanner").isHidden());
   check("no page errors", t.errors.length === 0, t.errors.join("; "));
+  await t.context.close();
+
+  // Covers from other editions
+  const LABEL = "Cover from another edition";
+  const label = (page, sel) => page.locator(sel).evaluate((el) => getComputedStyle(el, "::after").content);
+  t = await open(browser, { username: "edward", foundCover: "https://covers.test/fish.png#other-edition", edition: { number_of_pages: 306, publishers: [{ name: "George Philip" }], publish_date: "June 1997" } });
+  const at = (id) => `#booksGrid .book-card[data-listing-id="${id}"] .book-image`;
+  check("a borrowed cover says so on its card", (await label(t.page, at("l-borrowed"))).includes(LABEL));
+  check("a book's own cover has no such label", (await label(t.page, at("l-cover"))) === "none");
+  await t.page.waitForFunction(() => document.querySelector('[data-listing-id="l-photo2"] img').src.includes("/l-photo2/1.jpg"));
+  check("the seller's photo beats a borrowed cover, without the label", (await label(t.page, at("l-photo2"))) === "none");
+  if (process.env.SHOT) await t.page.locator("#booksGrid").screenshot({ path: process.env.SHOT + "-borrowed-cards.png" });
+  await t.page.goto(APP + "#/book/b4");
+  await t.page.reload();
+  await t.page.waitForFunction(() => document.getElementById("detailTitle").textContent === "Emma");
+  check("the book page says so too", (await label(t.page, ".detail-cover")).includes(LABEL));
+  await t.page.goto(APP + "#/book/b2");
+  await t.page.reload();
+  await t.page.waitForFunction(() => document.getElementById("detailCover").src.includes("fish.png"));
+  check("opening a book without a cover looks for one", (await label(t.page, ".detail-cover")).includes(LABEL));
+  check("and fills in its sale cards", (await t.page.getAttribute("#detailOffersGrid img", "src")).includes("fish.png"));
+  await t.page.waitForFunction(() => document.getElementById("detailEnrichment").textContent.includes("pages"));
+  const facts = await t.page.innerText("#detailEnrichment");
+  check("pages, publisher and year are this edition's", facts.includes("306 pages") && facts.includes("George Philip") && facts.includes("1997") && !facts.includes("289"), facts);
+  if (process.env.SHOT) await t.page.screenshot({ path: process.env.SHOT + "-borrowed-page.png" });
+  await t.page.goto(APP + "#/listing/l-bare");
+  await t.page.reload();
+  await t.page.waitForFunction(() => document.getElementById("detailCover").src.includes("fish.png"));
+  check("a sale page without photos looks for one too", true);
+  await t.page.goto(APP + "#/book/b4");
+  await t.page.waitForFunction(() => document.getElementById("detailTitle").textContent === "Emma");
+  await t.page.goto(APP + "#/book/b3");
+  await t.page.waitForFunction(() => document.getElementById("detailTitle").textContent === "Dune");
+  check("the label goes away on the next book", (await label(t.page, ".detail-cover")) === "none");
+  check("no page errors with borrowed covers", t.errors.length === 0, t.errors.join("; "));
   await t.context.close();
 
   // Choosing a name

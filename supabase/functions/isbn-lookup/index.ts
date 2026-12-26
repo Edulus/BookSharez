@@ -217,22 +217,73 @@ async function lookupOpenLibrary(isbn13: string): Promise<BookFields | null> {
   };
 }
 
-// Cover link only, for books whose main source had no picture. Short timeout:
-// the app gives up on the whole lookup after 6 seconds.
+// ── Missing covers ────────────────────────────────────────────────────────────
+// BEGIN_COVER_HELPERS
+
+// A cover borrowed from another edition carries this mark at the end of its
+// link. Browsers ignore it when loading the picture; the site reads it to say
+// "Cover from another edition" (js/book-render.js, isBorrowedCover).
+const OTHER_EDITION_MARK = "#other-edition";
+
+// deno-lint-ignore no-explicit-any
+type Edition = any; // an Open Library edition record
+
+const coverId = (e: Edition): number => (Array.isArray(e?.covers) ? e.covers : []).find((id: number) => id > 0) || 0;
+const editionYear = (e: Edition): number => Number(String(e?.publish_date || "").match(/\b(1[5-9]|20)\d{2}\b/)?.[0]) || 0;
+const editionLanguage = (e: Edition): string => e?.languages?.[0]?.key || "";
+const plain = (text: unknown): string => String(text ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
+  .replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^(the|an?) /, "");
+const mainTitle = (e: Edition): string => plain(String(e?.title ?? "").split(/[:(\[]/)[0]) || plain(e?.title);
+
+// The cover of the edition most like `own`, or 0. Editions in another language
+// or under another title are skipped, because their covers differ the most.
+function pickEditionCover(own: Edition, editions: Edition[]): number {
+  const publishers = (own.publishers || []).map(plain);
+  const language = editionLanguage(own), year = editionYear(own), title = mainTitle(own);
+  const score = (e: Edition): number[] => [
+    (e.publishers || []).map(plain).some((p: string) => p && publishers.includes(p)) ? 0 : 1,
+    language && editionLanguage(e) === language ? 0 : 1,
+    year && editionYear(e) ? Math.abs(editionYear(e) - year) : 1000,
+  ];
+  const best = editions
+    .filter((e) => e?.key !== own.key && coverId(e) && title && mainTitle(e) === title)
+    .filter((e) => !language || !editionLanguage(e) || editionLanguage(e) === language)
+    .map((e) => ({ id: coverId(e), score: score(e) }))
+    .sort((a, b) => a.score[0] - b.score[0] || a.score[1] - b.score[1] || a.score[2] - b.score[2])[0];
+  return best?.id || 0;
+}
+
+// Cover link for books whose main source had no picture: this edition's own, or
+// else the closest other edition's. Short time limit for all of it, because the
+// app gives up on the whole lookup after 6 seconds.
 async function lookupOpenLibraryCover(isbn13: string): Promise<string | null> {
+  const limit = AbortSignal.timeout(4000);
+  // Open Library sometimes stalls on one request and answers the next at once.
+  const getJson = async (path: string, retry = true): Promise<Edition | null> => {
+    try {
+      const signal = AbortSignal.any([limit, AbortSignal.timeout(1800)]);
+      const res = await fetch(`https://openlibrary.org${path}`, { signal });
+      return res.ok ? await res.json() : null;
+    } catch (e) {
+      if (!retry || limit.aborted) throw e;
+      return getJson(path, false);
+    }
+  };
+  const link = (id: number) => `https://covers.openlibrary.org/b/id/${id}-M.jpg`;
   try {
-    const res = await fetch(
-      `https://openlibrary.org/api/books?bibkeys=ISBN:${isbn13}&jscmd=data&format=json`,
-      { signal: AbortSignal.timeout(2500) }
-    );
-    if (!res.ok) return null;
-    const cover = (await res.json())?.[`ISBN:${isbn13}`]?.cover;
-    return cover?.medium || cover?.large || null;
+    const own = await getJson(`/isbn/${isbn13}.json`);
+    if (!own) return null;
+    if (coverId(own)) return link(coverId(own));
+    const work = own.works?.[0]?.key;
+    if (!/^\/works\/OL\d+W$/.test(work || "")) return null;
+    const id = pickEditionCover(own, (await getJson(`${work}/editions.json?limit=200`))?.entries || []);
+    return id ? link(id) + OTHER_EDITION_MARK : null;
   } catch (e) {
     console.error("Open Library cover error:", e);
     return null;
   }
 }
+// END_COVER_HELPERS
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
@@ -325,7 +376,7 @@ Deno.serve(async (req) => {
     fields = await lookupOpenLibrary(isbn13);
   }
 
-  if (fields?.title && !fields.cover_url && source !== "open_library") {
+  if (fields?.title && !fields.cover_url) {
     fields.cover_url = await lookupOpenLibraryCover(isbn13);
   }
 
