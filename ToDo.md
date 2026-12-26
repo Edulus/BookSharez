@@ -15,6 +15,10 @@
 
 ---
 
+> **Current work plan:** [docs/LAUNCH_PLAN.md](docs/LAUNCH_PLAN.md) (agreed December 26, 2026). It sets the order; this file keeps the details.
+
+---
+
 ## PENDING SUPABASE STEPS (eBay Sandbox test, December 23, 2026)
 
 - [x] Secrets `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, `EBAY_ENV` = `sandbox`; Sandbox test seller registered
