@@ -2,6 +2,8 @@
 
 ## December 26, 2026
 
+- **Wrong book details cleared**: `book-enrichment` was redeployed, and details from other books were removed from four books. Three books that the cleanup SQL would also have cleared were left alone, because their details looked right.
+- **Planned: messages between members** ([docs/LAUNCH_PLAN.md](docs/LAUNCH_PLAN.md)). Docs only.
 - **Clearer barcode choices** ([index.html](index.html), [js/scanner.js](js/scanner.js), [js/main.js](js/main.js), [css/style.css](css/style.css)): **Scan Barcode** is now the live camera, the fastest way through a box of books. **Take Photo of Barcode** is the backup, and **Type In ISBN** is a new third choice. If the camera doesn't open, the button comes back and the message points to the photo. Checked by [verify-batchscan.js](verify-batchscan.js).
 - **Help while typing an ISBN** ([js/isbn-check.js](js/isbn-check.js), [js/scanner.js](js/scanner.js)): counts the digits, and spots a wrong or swapped digit, a price barcode's number, or a letter before looking the book up. A misprinted ISBN can still be looked up with a second tap. The 9-digit numbers in older books work too.
 - **Phone layout check** ([verify-mobile.js](verify-mobile.js)): waits for a form to finish sliding up before measuring it, so it no longer fails by chance.

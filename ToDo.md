@@ -30,8 +30,8 @@
 
 **Wrong book details (December 23, 2026), in this order:**
 
-- [ ] **24. Redeploy `book-enrichment`** so a title search result is only used when it is the same book
-- [ ] **25. Run [db/enrichment_mismatch_cleanup.sql](db/enrichment_mismatch_cleanup.sql)** to clear details already saved from other books
+- [x] **24. Redeploy `book-enrichment`** so a title search result is only used when it is the same book
+- [x] (only the four wrong books, Dec 26) **25. Run [db/enrichment_mismatch_cleanup.sql](db/enrichment_mismatch_cleanup.sql)** to clear details already saved from other books
 
 - [x] **23. Redeploy `isbn-lookup`** *(Done December 23, 2026.)* so covers missing from saved books are found and saved. The site works with the old copy until then.
 - [x] **22. Redeploy `vision-extract`** *(Done December 23, 2026.)* so the AI reader tries again by itself after a passing failure (HTTP 502 on the first scan, fine on the second). The site works with the old copy until then.

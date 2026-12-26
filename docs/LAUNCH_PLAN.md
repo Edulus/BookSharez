@@ -15,7 +15,7 @@ questions for release 2. The terms of use and privacy policy still matter.
 
 ### Finish what is open
 
-- [ ] Redeploy `book-enrichment`, then run the cleanup SQL ([ToDo.md](../ToDo.md) items 24 and 25)
+- [x] Redeploy `book-enrichment`, then clear the wrong book details ([ToDo.md](../ToDo.md) items 24 and 25)
 
 ### Build
 
@@ -25,6 +25,12 @@ questions for release 2. The terms of use and privacy policy still matter.
 - [ ] **4. Emails to sellers** when a member asks for their book, with Accept and Decline. Needs booksharez.com and an email-sending service.
 - [ ] **5. More ways to log in** (below).
 - [ ] **6. A file for eBay** (below).
+- [ ] **7. Messages between members** (Edward, Dec 26). Today a comment on a book's page is public and nobody is told about a reply, and "I'm interested" is a single note with no way to answer.
+  - A private conversation between two members, started from a book, a comment or someone's bookshelf.
+  - A notification for each new message, and for replies to a comment. An email too, once item 4 is ready.
+  - Block and Report from the first day, and a limit on messages from new accounts, to stop spam.
+  - Say plainly in the privacy policy who can read messages.
+- [ ] **8. Every book for sale says whose bookshelf it is on.** Most members have no username yet, so there is no name to show. Proposed: choose a username before listing.
 
 ### Set up
 
