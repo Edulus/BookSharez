@@ -92,12 +92,17 @@ eBay fee.
    and our Sandbox code can already do it.
    - **The seller gets a notification** when a member asks (Edward, Dec 26).
      Today "I'm interested" puts the note under My Bookshelf, Notifications, so
-     they only see it when they visit. To add: an email or phone alert, and
-     Accept and Decline buttons.
+     they only see it when they visit. To add: an email alert (Edward said
+     yes, Dec 26), and Accept and Decline buttons.
    - Take it down when the **owner accepts**, not when someone taps "I'm
      interested". Otherwise anyone could pull books off eBay without buying.
    - Check with eBay first that it hasn't just sold there. If it has, eBay wins.
-   - If the member doesn't follow through in a few days, put it back.
+   - **Money (proposed):** don't wait for the payment to finish before taking it
+     down, or the book can sell twice. While members pay each other directly,
+     accepting takes it down and the buyer gets a short deadline, after which it
+     goes back on eBay. Once BookSharez takes payments: hold the money on the
+     buyer's card, take the book off eBay, then charge. If it just sold on eBay,
+     release the hold.
    - eBay
      [bans moving its buyers off eBay](https://www.ebay.com/help/policies/payment-policies/offers-buy-sell-outside-ebay-policy?id=4272),
      so never steer them to us. Ask eBay whether showing the same book on both
