@@ -13,12 +13,13 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261226b";
+} from "./api-lookup.js?v=20261226c";
 import { escapeHTML } from "./dom-utils.js";
-import { downloadShelfCsv } from "./shelf-export.js?v=20261226b";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261226c";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
+  bookshelfLink,
   isBorrowedCover,
   initBookRender,
   formatCondition,
@@ -26,7 +27,7 @@ import {
   renderBook,
   setCoverImage,
   setDetailCover,
-} from "./book-render.js?v=20261226b";
+} from "./book-render.js?v=20261226c";
 import {
   initScanner,
   loopListingCreated,
@@ -36,7 +37,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerIsbnTyped, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261226b";
+} from "./scanner.js?v=20261226c";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -398,7 +399,8 @@ async function fillListingCards(grid) {
     const byId = new Map((data || []).map((p) => [p.id, p.username]));
     cards.forEach((card) => {
       const name = byId.get(card.dataset.sellerId);
-      if (name) card.querySelector(".book-seller-name").textContent = name;
+      const nameEl = card.querySelector(".book-seller-name");
+      if (name && nameEl) nameEl.textContent = name;
     });
   };
   const photos = async () => {
@@ -2112,6 +2114,7 @@ async function handleSellBook(e) {
   if (submitBtn) submitBtn.disabled = true;
 
   try {
+    if (!(await ensureSellerName())) return; // every listing says whose shelf it is on
     const coverUrl = pendingCover.isbn === isbn ? pendingCover.url : null;
     const bookId =
       currentListingBookId || (await ensureBook({ isbn, title, author, coverUrl }));
@@ -2451,8 +2454,8 @@ async function viewListing(listingId) {
   const sellerEl = document.getElementById("detailSeller");
   const trustEl = document.getElementById("detailSellerTrust");
   if (sellerEl && data.user_id) {
-    sellerEl.textContent = "Sold by a BookSharez seller";
     const sellerId = data.user_id;
+    sellerEl.innerHTML = bookshelfLink(sellerId);
     Promise.all([
       supabaseClient.from("profiles").select("username, created_at").eq("id", sellerId).maybeSingle(),
       supabaseClient.from("shelf_entries").select("*", { count: "exact", head: true }).eq("user_id", sellerId),
@@ -2461,10 +2464,7 @@ async function viewListing(listingId) {
     ]).then(([profileRes, shelfRes, followerRes, listingsRes]) => {
       if (currentDetailId !== data.id) return;
       const profile = profileRes.data;
-      const name = profile?.username || "BookSharez seller";
-      sellerEl.innerHTML =
-        `Sold by <a href="#" onclick="viewProfile('${sellerId}'); return false;"
-          style="color:#667eea;">${escapeHTML(name)}</a>`;
+      sellerEl.innerHTML = bookshelfLink(sellerId, profile?.username);
       if (!trustEl) return;
       const parts = [];
       if (profile?.created_at) parts.push("Member since " + _formatMemberSince(profile.created_at));
@@ -2950,8 +2950,8 @@ function closeModal(modalId) {
 // Utility function to handle responsive behavior
 function handleResize() {
   if (window.innerWidth <= 768) {
-    // Mobile adjustments
-    document.querySelectorAll(".btn").forEach((btn) => {
+    // Mobile adjustments. Padding would squeeze the profile picture to nothing.
+    document.querySelectorAll(".btn:not(.user-avatar-btn)").forEach((btn) => {
       btn.style.fontSize = "0.85rem";
       btn.style.padding = "0.6rem 1.2rem";
     });
@@ -3500,6 +3500,7 @@ function _openSellModalPrefilled(book, shelfEntryId, statusMsg, bookId = null) {
   document.getElementById("sellSearchResults").innerHTML = "";
   setLookupStatus("");
   setPriceSuggestStatus("");
+  showSellerNameField();
   document.getElementById("sellModal").style.display = "block";
 }
 
@@ -3591,7 +3592,7 @@ async function viewProfile(userId) {
       grid.className = "books-grid";
       activeListings.forEach((row) => {
         const book = normalizeBook(row);
-        const context = { myListingId: row.id, sellerId: userId, price: row.price, condition: row.condition, isListedLocally: true };
+        const context = { myListingId: row.id, sellerId: userId, price: row.price, condition: row.condition, isListedLocally: true, onOwnerShelf: true };
         grid.appendChild(renderBook(book, context, "tile"));
       });
       fillListingCards(grid);
@@ -3836,6 +3837,7 @@ const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,30}$/;
 const USERNAME_RULE = "Username must be 3–30 characters: letters, numbers, underscores only.";
 const USERNAME_TAKEN = "That username is taken. Please choose another.";
 const NAME_REMINDER_DAYS = 7;
+const TEMPORARY_NAME = /^Reader_\d{4}$/; // given by db/require_username_to_list.sql
 let nameAskedFor = null; // the user already checked since the page loaded
 
 const nameLaterKey = (userId) => `booksharez_name_later_${userId}`;
@@ -3844,17 +3846,64 @@ function hideNameBanner() {
   document.getElementById("nameBanner").hidden = true;
 }
 
-// Members without a username show up as "a BookSharez seller". Ask for one,
-// however they signed up. "Not now" keeps it away for a week.
+// This member's username, "" if they have none, or null if it can't be read.
+async function fetchMyUsername(userId = currentUserId) {
+  const { data, error } = await supabaseClient
+    .from("profiles").select("username").eq("id", userId).maybeSingle();
+  return error ? null : data?.username || "";
+}
+
+// Save a username. Resolves to "" when saved, else what to tell the member.
+async function saveUsername(username) {
+  if (!USERNAME_PATTERN.test(username)) return USERNAME_RULE;
+  const { error } = await supabaseClient
+    .from("profiles").upsert({ id: currentUserId, username }, { onConflict: "id" });
+  if (error) {
+    if (error.code === "23505") return USERNAME_TAKEN;
+    console.error("Username save failed:", error);
+    return "Couldn't save your name. Please try again.";
+  }
+  hideNameBanner();
+  document.getElementById("profileUsername").value = username;
+  return "";
+}
+
+// The sell form asks for a name only when the seller has none.
+async function showSellerNameField() {
+  const field = document.getElementById("sellerNameField");
+  field.hidden = true;
+  document.getElementById("sellerNameStatus").textContent = "";
+  if ((await fetchMyUsername()) === "") field.hidden = false;
+}
+
+// True once the seller has a name, saving the one typed in the sell form. If
+// the name can't be read, go on: the database refuses nameless listings anyway.
+async function ensureSellerName() {
+  if ((await fetchMyUsername()) !== "") return true;
+  const field = document.getElementById("sellerNameField");
+  const input = document.getElementById("sellerNameInput");
+  const problem = await saveUsername(input.value.trim());
+  field.hidden = !problem;
+  document.getElementById("sellerNameStatus").textContent = problem;
+  if (!problem) return true;
+  input.focus();
+  field.scrollIntoView({ block: "center" });
+  return false;
+}
+
+// Ask members without a username, or with a temporary one, to choose a name,
+// however they signed up. "Not now" keeps the question away for a week.
 async function askForUsername(userId) {
   if (nameAskedFor === userId) return;
   nameAskedFor = userId;
   try {
     if (Date.now() < Number(localStorage.getItem(nameLaterKey(userId)))) return;
   } catch { /* storage blocked: ask anyway */ }
-  const { data, error } = await supabaseClient
-    .from("profiles").select("username").eq("id", userId).maybeSingle();
-  if (error || data?.username || currentUserId !== userId) return;
+  const name = await fetchMyUsername(userId);
+  if (name === null || (name && !TEMPORARY_NAME.test(name)) || currentUserId !== userId) return;
+  document.getElementById("nameBannerLabel").textContent = name
+    ? `Your books are on ${name}'s bookshelf. That's a temporary name. Choose your own:`
+    : "Choose a name so other readers know who you are:";
   document.getElementById("nameBannerInput").value = "";
   document.getElementById("nameBannerStatus").textContent = "";
   document.getElementById("nameBanner").hidden = false;
@@ -3871,19 +3920,11 @@ async function saveNameBanner(e) {
   e.preventDefault();
   const status = document.getElementById("nameBannerStatus");
   const username = document.getElementById("nameBannerInput").value.trim();
-  if (!USERNAME_PATTERN.test(username)) {
-    status.textContent = USERNAME_RULE;
+  const problem = await saveUsername(username);
+  if (problem) {
+    status.textContent = problem;
     return;
   }
-  const { error } = await supabaseClient
-    .from("profiles").upsert({ id: currentUserId, username }, { onConflict: "id" });
-  if (error) {
-    if (error.code !== "23505") console.error("Username save failed:", error);
-    status.textContent = error.code === "23505" ? USERNAME_TAKEN : "Couldn't save your name. Please try again.";
-    return;
-  }
-  hideNameBanner();
-  document.getElementById("profileUsername").value = username;
   showToast(`Nice to meet you, ${username}!`, "success");
 }
 
@@ -3914,6 +3955,10 @@ async function handleSaveProfile(e) {
   }
   if (bio.length > 300) {
     status.textContent = "Bio must be 300 characters or fewer.";
+    return;
+  }
+  if (!username && (await fetchMyUsername())) {
+    status.textContent = "You can change your username, but not remove it.";
     return;
   }
 

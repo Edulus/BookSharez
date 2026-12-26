@@ -2181,9 +2181,30 @@ footer {
   color: #a32a1c;
 }
 .book-seller {
-  color: #888;
+  color: #666;
   font-size: 0.9rem;
   margin-top: 0.5rem;
+  overflow-wrap: anywhere; /* a 30-letter name */
+}
+.bookshelf-link {
+  color: #4a5bc4;
+  text-decoration: none;
+}
+.bookshelf-link:hover,
+.bookshelf-link:focus-visible {
+  text-decoration: underline;
+}
+.book-seller .bookshelf-link {
+  padding: 0.35rem 0; /* easier to tap */
+}
+.seller-name-field {
+  padding: 0.9rem;
+  background: #eef1fd;
+  border-radius: 10px;
+}
+.seller-name-status:not(:empty) {
+  margin-top: 0.4rem;
+  color: #a32a1c;
 }
 
 /* ── Book detail & discussion styles (migrated from js/main.js #bookDetailStyles) */

@@ -30,7 +30,7 @@ questions for release 2. The terms of use and privacy policy still matter.
   - A notification for each new message, and for replies to a comment. An email too, once item 4 is ready.
   - Block and Report from the first day, and a limit on messages from new accounts, to stop spam.
   - Say plainly in the privacy policy who can read messages.
-- [ ] **8. Every book for sale says whose bookshelf it is on.** Most members have no username yet, so there is no name to show. Proposed: choose a username before listing.
+- [x] **8. Every book for sale says whose bookshelf it is on**, with a link to it. Sellers choose a username before listing.
 
 ### Set up
 

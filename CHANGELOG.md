@@ -2,6 +2,12 @@
 
 ## December 26, 2026
 
+- **Every book for sale says whose bookshelf it is on** ([js/book-render.js](js/book-render.js), [js/main.js](js/main.js), [index.html](index.html), [css/style.css](css/style.css)): "On PaulG's bookshelf" replaces "Sold by" on sale cards and the sale page, and opens that bookshelf.
+  - **A username is needed to sell.** The sell form asks sellers who have none, and saves the name with the book. A username can be changed but not removed.
+  - [db/require_username_to_list.sql](db/require_username_to_list.sql) gives current sellers without a name a temporary one (`Reader_4821`), and makes the database refuse a listing from anyone without a name. The site invites members with a temporary name to choose their own.
+  - **Profile picture on phones:** it was squeezed to nothing, because `handleResize()` padded every button on small screens. Its button is now left out.
+  - Checked by [verify-listing-cards.js](verify-listing-cards.js). Cache-busters are now `?v=20261226c`.
+  - **Manual step after merge:** run the SQL file (ToDo item 27).
 - **Missing covers are borrowed from another edition** ([supabase/functions/isbn-lookup/index.ts](supabase/functions/isbn-lookup/index.ts), [js/book-render.js](js/book-render.js), [js/main.js](js/main.js), [js/scanner.js](js/scanner.js), [css/style.css](css/style.css)): Open Library often has a picture for only one edition of a book, and we looked up the exact ISBN alone.
   - `isbn-lookup` now tries the book's own edition first, then its other editions: same title, never a known translation, preferring the same publisher and then the closest year.
   - A borrowed cover's link ends in `#other-edition`, and the site labels it "Cover from another edition". A seller's own photo is shown instead when there is one.

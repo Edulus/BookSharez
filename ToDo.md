@@ -19,8 +19,6 @@
 
 ## ▶️ NEXT SESSION (December 26, 2026)
 
-- [ ] **Usernames and bookshelves:** every book for sale says whose bookshelf it is on, and opens it. 8 of 9 members have no username, including 2 sellers. Proposed: choose one before listing, and give the unnamed sellers a temporary name they can change (needs Edward's yes, because it changes member records). Private shelves stay private.
-- [ ] **Profile picture squeezed to a thin line on phones:** `.user-avatar-btn` in [css/style.css](css/style.css) gets the general button padding, which leaves no room for the picture.
 - [ ] **Free manual database backup** before big changes, until daily backups are on. The file holds members' private data, so it never goes in this public repo.
 
 ---
@@ -36,6 +34,7 @@
 
 **Wrong book details (December 23, 2026), in this order:**
 
+- [ ] **27. Run [db/require_username_to_list.sql](db/require_username_to_list.sql)** once the site update is live: temporary names for sellers without one, and no listing without a name.
 - [x] **26. Redeploy `isbn-lookup`** so a missing cover is borrowed from another edition. *(Done December 26, 2026. The Lancashire atlas shows its cover.)*
 - [x] **24. Redeploy `book-enrichment`** so a title search result is only used when it is the same book. *(Done December 26, 2026.)*
 - [x] **25. Clear details already saved from other books.** *(Done December 26, 2026, for the four wrong books only. [db/enrichment_mismatch_cleanup.sql](db/enrichment_mismatch_cleanup.sql) was not run: it would also have cleared three books that look right.)*

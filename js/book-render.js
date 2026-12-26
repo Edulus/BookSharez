@@ -173,6 +173,13 @@ function _makeBookInteractive(element, book, context) {
   });
 }
 
+// "On PaulG's bookshelf", linked to that shelf. Cards start without the name
+// and main.js fills it in.
+export function bookshelfLink(userId, username) {
+  const text = `On <span class="book-seller-name">${escapeHTML(username || "a BookSharez reader")}</span>'s bookshelf`;
+  return userId ? `<a class="bookshelf-link" href="#/profile/${encodeURIComponent(userId)}">${text}</a>` : text;
+}
+
 function _renderTile(book, context) {
   const card = document.createElement("div");
   card.className = "book-card";
@@ -223,8 +230,8 @@ function _renderTile(book, context) {
     </div>`;
 
   let sellerHtml = "";
-  if (context.myListingId) {
-    sellerHtml = `<p class="book-seller"><i class="fas fa-check-circle" style="color:#28a745;"></i> Sold by <span class="book-seller-name">a BookSharez seller</span></p>`;
+  if (context.myListingId && !context.onOwnerShelf) {
+    sellerHtml = `<p class="book-seller"><i class="fas fa-book-open" aria-hidden="true"></i> ${bookshelfLink(context.sellerId)}</p>`;
   }
 
   const yearSpan = (context.isListedLocally === false && book.year)
@@ -252,6 +259,9 @@ function _renderTile(book, context) {
     const span = card.querySelector(".author-link");
     if (span) span.addEventListener("click", (e) => { e.stopPropagation(); _actions.searchByAuthor(book.author); });
   }
+  // The bookshelf link opens the shelf, not the book the card is about.
+  const shelfLink = card.querySelector(".bookshelf-link");
+  if (shelfLink) ["click", "keydown"].forEach((type) => shelfLink.addEventListener(type, (e) => e.stopPropagation()));
   const ratingLink = card.querySelector(".book-rating-link");
   if (ratingLink) ratingLink.addEventListener("click", (e) => { e.stopPropagation(); });
   const haveBtn = card.querySelector("[data-action='have-it']");
