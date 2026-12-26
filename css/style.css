@@ -2078,6 +2078,31 @@ footer {
   object-fit: contain;
   background: #f5f5f5;
 }
+/* Set by setCoverImage() when the cover belongs to another edition. */
+.book-image[data-other-edition]::after,
+.shelf-cover-wrap[data-other-edition]::after,
+.detail-cover[data-other-edition]::after {
+  content: "Cover from another edition";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0.3rem 0.4rem;
+  background: rgba(20, 24, 45, 0.82);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-align: center;
+  pointer-events: none;
+}
+.detail-cover[data-other-edition]::after {
+  position: static;
+  display: block;
+  margin-top: 0.6rem;
+  background: none;
+  color: #555;
+  font-size: 0.9rem;
+}
 .book-condition {
   position: absolute;
   top: 10px;

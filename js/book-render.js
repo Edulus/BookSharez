@@ -68,9 +68,15 @@ export function drawnCover(title, author) {
   }
 }
 
+// isbn-lookup marks a cover it borrowed because the book's own edition has none.
+export const isBorrowedCover = (url) => /#other-edition$/.test(url || "");
+
 // Show a cover, falling back to a drawn one if there is none or it won't load.
+// css/style.css adds "Cover from another edition" to a borrowed one.
 export function setCoverImage(img, url, title, author) {
-  img.onerror = () => { img.onerror = null; img.src = drawnCover(title, author); };
+  const label = (borrowed) => img.parentElement?.toggleAttribute("data-other-edition", borrowed);
+  img.onerror = () => { img.onerror = null; label(false); img.src = drawnCover(title, author); };
+  label(isBorrowedCover(url));
   img.src = url || drawnCover(title, author);
 }
 
@@ -170,10 +176,11 @@ function _makeBookInteractive(element, book, context) {
 function _renderTile(book, context) {
   const card = document.createElement("div");
   card.className = "book-card";
-  // main.js fills in the seller's name, and their photo when there's no cover.
+  // main.js fills in the seller's name, and their photo when this edition has
+  // no cover of its own.
   if (context.myListingId) card.dataset.listingId = context.myListingId;
   if (context.sellerId) card.dataset.sellerId = context.sellerId;
-  if (!book.coverUrl) card.dataset.noCover = "";
+  if (!book.coverUrl || isBorrowedCover(book.coverUrl)) card.dataset.noCover = "";
 
   _makeBookInteractive(card, book, context);
 

@@ -1,6 +1,6 @@
 // "Books I Have" as a spreadsheet file. shelfToCsv() is pure (no DOM, no
 // network); downloadShelfCsv() fetches the owner's rows and saves the file.
-import { formatCondition } from "./book-render.js?v=20261226a";
+import { formatCondition } from "./book-render.js?v=20261226b";
 import { showToast } from "./ui-feedback.js";
 
 // Supabase returns at most 1000 rows per request, so read in pages.
