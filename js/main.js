@@ -13,9 +13,9 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261223c";
+} from "./api-lookup.js?v=20261226a";
 import { escapeHTML } from "./dom-utils.js";
-import { downloadShelfCsv } from "./shelf-export.js?v=20261223c";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261226a";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
@@ -25,17 +25,17 @@ import {
   renderBook,
   setCoverImage,
   setDetailCover,
-} from "./book-render.js?v=20261223c";
+} from "./book-render.js?v=20261226a";
 import {
   initScanner,
   loopListingCreated,
   loopListingCancelled,
-  openBookScanner, openBarcodeScanner, startLiveCamera, scanFromPhoto,
+  openBookScanner, openBarcodeScanner, startLiveCamera, showIsbnEntry, scanFromPhoto,
   scanCoverPhoto, retryWithVision, addScannedBook, addScannedBookAndList,
   scanShelfPhoto, addSelectedShelfBooks,
-  scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound, loopMetricsSummary,
+  scannerReset, closeBarcodeScanner, scannerManualLookup, scannerIsbnTyped, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261223c";
+} from "./scanner.js?v=20261226a";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -3943,10 +3943,10 @@ Object.assign(window, {
   searchSellBooks, lookupShelfISBN, editListing, markAsSold, deleteListing,
   removeFromShelf, listShelfItemForSale,
   // scanner (imported from js/scanner.js)
-  openBookScanner, openBarcodeScanner, startLiveCamera, scanFromPhoto,
+  openBookScanner, openBarcodeScanner, startLiveCamera, showIsbnEntry, scanFromPhoto,
   scanCoverPhoto, retryWithVision, addScannedBook, addScannedBookAndList,
   scanShelfPhoto, addSelectedShelfBooks,
-  scannerReset, closeBarcodeScanner, scannerManualLookup, scannerManualFromFound,
+  scannerReset, closeBarcodeScanner, scannerManualLookup, scannerIsbnTyped, scannerManualFromFound,
   // loop metrics (debug: run loopMetricsSummary() in the console)
   loopMetricsSummary,
   // internal, but probed by verify-vision.js

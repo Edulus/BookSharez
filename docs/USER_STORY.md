@@ -75,7 +75,8 @@ eBay fee.
 
 | Part of the story | Today |
 |---|---|
-| Scan by cover or barcode, or a whole shelf from a photo | Yes |
+| Scan by cover or barcode, or type the ISBN | Yes |
+| Scan a whole shelf from one photo | Built, but its button is hidden until single-book scanning is finished |
 | First scan without an account | No, sign-up comes first |
 | Add to bookshelf, sell from the shelf | Yes |
 | Suggested price | An AI estimate, not real prices |

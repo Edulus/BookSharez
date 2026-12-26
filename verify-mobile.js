@@ -122,6 +122,9 @@ function check(name, cond, extra = "") {
     for (const [name, id, open] of screens) {
       await page.evaluate(open);
       await page.waitForTimeout(250);
+      // The sheet slides up for 0.25s: measure it only once it has stopped.
+      await page.evaluate((i) => Promise.all(document.getElementById(i).getAnimations({ subtree: true })
+        .filter((a) => a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), id);
       const m = await page.evaluate(measure, id);
       check(`${tag} ${name}: no tap targets under 44px`, m.smallTapTargets.length === 0, m.smallTapTargets.join(", "));
       check(`${tag} ${name}: no inputs under 16px font (iOS zoom)`, m.tinyInputs.length === 0, m.tinyInputs.join(", "));

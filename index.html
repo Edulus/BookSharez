@@ -48,7 +48,7 @@
         document.head.appendChild(_cf);
       }
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261223c" />
+    <link rel="stylesheet" href="css/style.css?v=20261226a" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -976,14 +976,28 @@
             <section class="scanner-section" id="scannerBarcodeSection" aria-labelledby="scannerBarcodeHeading">
               <h4 id="scannerBarcodeHeading"><i class="fas fa-barcode"></i> Barcode</h4>
               <div class="scanner-photo-options">
-                <label class="scanner-photo-label scanner-photo-primary">
-                  <i class="fas fa-camera"></i> Scan Barcode
+                <button type="button" class="scanner-photo-label scanner-photo-primary" id="btnLiveCamera" onclick="startLiveCamera()">
+                  <i class="fas fa-barcode"></i> Scan Barcode
+                </button>
+                <label class="btn-live-camera">
+                  <i class="fas fa-camera"></i> Take Photo of Barcode
                   <input type="file" id="scannerPhotoInput" accept="image/*" capture="environment"
                     onchange="scanFromPhoto(this)" class="scanner-file-input">
                 </label>
-                <button type="button" class="btn-live-camera" id="btnLiveCamera" onclick="startLiveCamera()">
-                  <i class="fas fa-video"></i> Scan Barcode with Live Camera
+                <button type="button" class="btn-live-camera" id="btnTypeIsbn" onclick="showIsbnEntry()">
+                  <i class="fas fa-keyboard"></i> Type In ISBN
                 </button>
+              </div>
+              <div id="scannerManualEntry" style="display:none">
+                <div class="scanner-manual-input">
+                  <input type="text" id="scannerManualISBN" placeholder="e.g. 9780553296129"
+                    inputmode="numeric" autocomplete="off" maxlength="20" aria-describedby="scannerIsbnHint" aria-label="ISBN"
+                    oninput="scannerIsbnTyped()" onkeydown="if(event.key==='Enter') scannerManualLookup()">
+                  <button type="button" class="btn btn-primary" onclick="scannerManualLookup()">
+                    Look Up
+                  </button>
+                </div>
+                <p class="scanner-manual-hint" id="scannerIsbnHint" aria-live="polite">It's on the back cover, by the barcode, or on the copyright page. Dashes are fine.</p>
               </div>
               <div id="barcodeScannerView" style="display:none"></div>
               <!-- Shown after a barcode scan fails — lets the user retry with AI -->
@@ -1003,17 +1017,6 @@
                   accept="image/*" capture="environment"
                   onchange="scanShelfPhoto(this)" class="scanner-file-input">
               </label>
-            </div>
-            <div id="scannerManualEntry" style="display:none">
-              <div class="scanner-manual-input">
-                <input type="text" id="scannerManualISBN" placeholder="e.g. 9780553296129"
-                  inputmode="numeric" maxlength="17"
-                  onkeydown="if(event.key==='Enter') scannerManualLookup()">
-                <button type="button" class="btn btn-primary" onclick="scannerManualLookup()">
-                  Look Up
-                </button>
-              </div>
-              <p class="scanner-manual-hint">Dashes OK — e.g. 978-0-553-29612-9</p>
             </div>
           </div>
 
@@ -1090,6 +1093,6 @@
     <script src="js/supabase-config.js"></script>
     <!-- ES module entry: requires serving over http(s), not file:// — run
          `node dev-server.js` and open http://localhost:7654 -->
-    <script type="module" src="js/main.js?v=20261223c"></script>
+    <script type="module" src="js/main.js?v=20261226a"></script>
   </body>
 </html>
