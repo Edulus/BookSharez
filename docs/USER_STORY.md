@@ -86,11 +86,18 @@ eBay fee.
 
 ## To settle before building
 
-1. **A book on eBay can't also be sold directly.** eBay
-   [bans offers to sell outside eBay](https://www.ebay.com/help/policies/payment-policies/offers-buy-sell-outside-ebay-policy?id=4272),
-   including promoting the same item elsewhere, and the same copy could sell
-   twice. Simplest rule: direct requests only for books **not** listed on eBay,
-   and never steer eBay buyers to us.
+1. **A book on eBay that a member also wants (Edward, Dec 26).** Take the eBay
+   listing down first, then sell directly. eBay lets sellers
+   [end a fixed-price listing at any time](https://www.ebay.com/help/selling/listings/creating-managing-listings/cancelling-listing?id=4146),
+   and our Sandbox code can already do it.
+   - Take it down when the **owner accepts**, not when someone taps "I'm
+     interested". Otherwise anyone could pull books off eBay without buying.
+   - Check with eBay first that it hasn't just sold there. If it has, eBay wins.
+   - If the member doesn't follow through in a few days, put it back.
+   - eBay
+     [bans moving its buyers off eBay](https://www.ebay.com/help/policies/payment-policies/offers-buy-sell-outside-ebay-policy?id=4272),
+     so never steer them to us. Ask eBay whether showing the same book on both
+     sites, and ending listings this way, is fine for our account.
 2. **Holding a balance.** Members' money that can be spent or cashed out may fall
    under money-handling rules as well as tax. Ask an accountant or lawyer first.
    Credit for spending only, or paying out each sale, may be simpler.
