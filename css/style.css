@@ -1511,13 +1511,13 @@ footer {
 /* Shelf = a row of book tiles (not a column of full-width cards). The For Sale
    tab keeps .listing-card; the Have/Want shelves use these. */
 .shelf-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, 160px);
+  justify-content: center; /* the block is centered; a short last row starts at the left */
   gap: 1.25rem;
 }
 
 .shelf-card {
-  width: 160px;
   background: white;
   border: 1px solid #e9ecef;
   border-radius: 10px;
@@ -2787,20 +2787,26 @@ footer {
   white-space: nowrap;
 }
 
+/* The heading stays in the middle, with or without the button beside it. */
 .shelf-panel-header {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 0.5rem;
   margin-bottom: 0.9rem;
 }
 
 #shelf-have-tab .shelf-panel-header h3 {
+  grid-column: 2;
   margin-bottom: 0;
 }
 
+#shelf-want-tab h3 {
+  text-align: center;
+}
+
 .shelf-panel-header .btn {
+  justify-self: end;
   min-height: 44px;
 }
 
@@ -2827,14 +2833,25 @@ footer {
     padding: 0.75rem;
   }
 
+  .shelf-panel-header {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  #shelf-have-tab .shelf-panel-header h3 {
+    grid-column: 1;
+  }
+
+  .shelf-panel-header .btn {
+    justify-self: center;
+  }
+
   .shelf-grid {
-    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
   }
 
   .shelf-card {
-    width: auto;
     padding: 0.6rem;
   }
 

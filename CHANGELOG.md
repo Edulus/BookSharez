@@ -2,6 +2,7 @@
 
 ## December 27, 2026
 
+- **My Bookshelf is centered** ([css/style.css](css/style.css)): the books and headings of **Books I Have** and **Books I Want** sit in the middle of the panel on wide screens, instead of leaving an empty strip on the right. A short last row still starts at the left. Checked by [verify-listing-cards.js](verify-listing-cards.js).
 - **Have it / Want it keep you on the search results** ([js/book-render.js](js/book-render.js), [js/main.js](js/main.js), [css/style.css](css/style.css)): **Want it** used to open the book's page. Now both save the book, the button turns solid with a tick, and the card says which shelf the book is on. Only the rest of the card opens the book's page. Pressing Enter on a button did the same, and is fixed too. Applies to every book card. Checked by [verify-listing-cards.js](verify-listing-cards.js). Cache-busters are now `?v=20261226d`.
 
 ## December 26, 2026

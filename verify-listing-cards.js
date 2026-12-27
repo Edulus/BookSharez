@@ -84,6 +84,7 @@ async function open(browser, { username, loggedIn = true, saveStatus = 201, widt
     user: { id: "me", email: "me@e.com", aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {} } })));
   await page.goto(APP);
   await page.waitForSelector("#booksGrid .book-card");
+  if (loggedIn) await page.waitForSelector("#myBookshelfBtn", { state: "visible" }); // pages can only be opened once login is done
   return { page, context, errors, saved, listed, shelved };
 }
 
@@ -234,6 +235,30 @@ const drawnText = (src) => (src.startsWith("data:image/svg+xml,") ? decodeURICom
   await gone;
   check("taking the book off the shelf clears its sign", (await result.locator(".book-shelf-status").innerText()) === "✓ On your bookshelf: Books I Have");
   check("no script errors", t.errors.length === 0, t.errors.join("; "));
+  await t.context.close();
+
+  // My Bookshelf is centered on wide screens
+  t = await open(browser, { username: "edward", width: 1920 });
+  for (const [tab, id] of [["have", "shelfHaveList"], ["want", "shelfWantList"]]) {
+    await t.page.evaluate((h) => { location.hash = h; }, `#/dashboard/shelf-${tab}`);
+    await t.page.waitForSelector(`#${id} .shelf-card`);
+    for (const count of [2, 13]) {
+      const off = await t.page.evaluate(([id, tab, count]) => {
+        const grid = document.querySelector(`#${id} .shelf-grid`);
+        while (grid.children.length < count) grid.append(grid.firstElementChild.cloneNode(true));
+        const mid = (l, r) => (l + r) / 2;
+        const p = document.getElementById(`shelf-${tab}-tab`).getBoundingClientRect();
+        const cards = [...grid.children].map((c) => c.getBoundingClientRect());
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector(`#shelf-${tab}-tab h3`));
+        const h = range.getBoundingClientRect();
+        return { cards: Math.abs(mid(Math.min(...cards.map((c) => c.left)), Math.max(...cards.map((c) => c.right))) - mid(p.left, p.right)),
+          heading: Math.abs(mid(h.left, h.right) - mid(p.left, p.right)) };
+      }, [id, tab, count]);
+      check(`${tab} shelf: ${count} books and the heading are centered`, off.cards < 2 && off.heading < 2, JSON.stringify(off));
+    }
+    if (process.env.SHOT) await t.page.screenshot({ path: `${process.env.SHOT}-shelf-${tab}.png` });
+  }
   await t.context.close();
 
   // Listing a book needs a name
