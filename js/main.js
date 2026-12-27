@@ -13,13 +13,15 @@ import {
   lookupGoogleBooks,
   isbn10to13Client,
   searchBooksAPI,
-} from "./api-lookup.js?v=20261226c";
+} from "./api-lookup.js?v=20261226d";
 import { escapeHTML } from "./dom-utils.js";
-import { downloadShelfCsv } from "./shelf-export.js?v=20261226c";
+import { downloadShelfCsv } from "./shelf-export.js?v=20261226d";
 import { showToast, confirmAction, promptValue } from "./ui-feedback.js";
 import {
   FALLBACK_COVER,
   bookshelfLink,
+  markOnShelf,
+  unmarkOnShelf,
   isBorrowedCover,
   initBookRender,
   formatCondition,
@@ -27,7 +29,7 @@ import {
   renderBook,
   setCoverImage,
   setDetailCover,
-} from "./book-render.js?v=20261226c";
+} from "./book-render.js?v=20261226d";
 import {
   initScanner,
   loopListingCreated,
@@ -37,7 +39,7 @@ import {
   scanShelfPhoto, addSelectedShelfBooks,
   scannerReset, closeBarcodeScanner, scannerManualLookup, scannerIsbnTyped, scannerManualFromFound, loopMetricsSummary,
   _compressAndEncode, _callVisionExtract,
-} from "./scanner.js?v=20261226c";
+} from "./scanner.js?v=20261226d";
 
 let isLoggedIn = false;
 let currentUser = null;
@@ -1447,6 +1449,7 @@ function applyAuthState(session) {
     askForUsername(session.user.id);
   } else {
     hideNameBanner();
+    unmarkOnShelf();
     isLoggedIn = false;
     currentUser = null;
     currentUserId = null;
@@ -2810,6 +2813,7 @@ async function haveBookFromCard(book) {
   try {
     const saved = await _ensureShelfEntry(book, "have");
     if (!saved) return;
+    markOnShelf(book, "have", saved.entryId);
 
     loadShelfHave();
     showToast(`Added "${book.title || "this book"}" to your Books I Have shelf.`, "success");
@@ -2848,6 +2852,7 @@ async function wantBookFromCard(book) {
   try {
     const saved = await _ensureShelfEntry(book, "want");
     if (!saved) return;
+    markOnShelf(book, "want", saved.entryId);
 
     if (saved.alreadyExisted) {
       showToast("Already on your Want List!", "info");
@@ -2855,7 +2860,6 @@ async function wantBookFromCard(book) {
       loadShelfWant();
       showToast("Added to the Want section of your Bookshelf.", "success");
     }
-    await browseBookById(saved.bookId, book.title);
   } catch (err) {
     console.error("Failed to add book to Want shelf:", err);
     showToast("Sorry, couldn't add this book to your want list. Please try again.", "error");
@@ -3456,6 +3460,7 @@ async function removeFromShelf(entryId, shelfType) {
     showToast("Couldn't remove the book. Please try again.", "error");
     return;
   }
+  unmarkOnShelf(entryId);
   if (shelfType === "have") loadShelfHave();
   else loadShelfWant();
 }

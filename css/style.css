@@ -2627,6 +2627,30 @@ footer {
   color: #fff;
 }
 
+/* Added from this card: solid button with a tick, and a line below. */
+.btn-pill-have.on-shelf {
+  background: #2f7a44;
+  border-color: #2f7a44;
+  color: #fff;
+}
+.btn-pill-want.on-shelf {
+  background: #b93c3c;
+  border-color: #b93c3c;
+  color: #fff;
+}
+.on-shelf i {
+  display: none;
+}
+.on-shelf::before {
+  content: "✓";
+}
+.book-shelf-status:not(:empty) {
+  margin-top: 0.5rem;
+  color: #1e6b3a;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 .want-store-note {
   width: 100%;
   margin: 0;

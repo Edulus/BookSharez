@@ -22,15 +22,22 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 async function open(browser, { username, loggedIn = true, saveStatus = 201, width = 1280, foundCover, edition } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 } });
   const page = await context.newPage();
-  const errors = [], saved = [], listed = [];
+  const errors = [], saved = [], listed = [], shelved = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const json = (route, body, status = 200) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-expose-headers": "content-range" }, body: JSON.stringify(body) });
   const eq = (url, key) => (new URL(url).searchParams.get(key) || "").replace(/^eq\./, "");
   const single = (route) => (route.request().headers().accept || "").includes("vnd.pgrst.object");
 
   await page.route("**/rest/v1/**", (route) => json(route, []));
-  await page.route("**/rest/v1/shelf_entries*", (route) =>
-    json(route, eq(route.request().url(), "user_id") === "me" && !single(route) ? [{ id: "s1", added_at: "2026-12-22", books: book("b1", "Persuasion", "Jane Austen") }] : []));
+  await page.route("**/rest/v1/shelf_entries*", (route) => {
+    if (route.request().method() === "POST") {
+      shelved.push(route.request().postDataJSON());
+      return json(route, { id: "entry-" + shelved.length }, 201);
+    }
+    if (route.request().method() === "DELETE") return json(route, []);
+    if (eq(route.request().url(), "book_id")) return json(route, []); // not on a shelf yet
+    return json(route, eq(route.request().url(), "user_id") === "me" && !single(route) ? [{ id: "entry-1", added_at: "2026-12-22", books: book("b1", "Persuasion", "Jane Austen") }] : []);
+  });
   await page.route("**/functions/v1/**", (route) => json(route, { enriched: false }));
   await page.route("**/functions/v1/isbn-lookup", (route) => json(route, foundCover ? { found: true, book: { title: "Fish", author: "A. Cook", coverUrl: foundCover } } : { found: false }));
   await page.route("**/openlibrary.org/**", (route) => json(route, { docs: [] }));
@@ -77,7 +84,7 @@ async function open(browser, { username, loggedIn = true, saveStatus = 201, widt
     user: { id: "me", email: "me@e.com", aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {} } })));
   await page.goto(APP);
   await page.waitForSelector("#booksGrid .book-card");
-  return { page, context, errors, saved, listed };
+  return { page, context, errors, saved, listed, shelved };
 }
 
 const drawnText = (src) => (src.startsWith("data:image/svg+xml,") ? decodeURIComponent(src.slice(19)) : "");
@@ -189,6 +196,42 @@ const drawnText = (src) => (src.startsWith("data:image/svg+xml,") ? decodeURICom
   await t.page.click("#nameBanner button[type=submit]");
   await t.page.waitForSelector("#nameBanner", { state: "hidden" });
   check("a good name is saved, and only the name", JSON.stringify(t.saved) === '[{"id":"me","username":"PaulG2"}]', JSON.stringify(t.saved));
+  await t.context.close();
+
+  // Have it / Want it on search results
+  t = await open(browser, { username: "edward" });
+  await t.page.fill("#searchInput", "Dune");
+  await t.page.press("#searchInput", "Enter");
+  await t.page.waitForFunction(() => /Results for/.test(document.getElementById("featuredTitle").textContent));
+  await t.page.waitForSelector("#booksGrid .book-card");
+  const result = t.page.locator("#booksGrid .book-card").first();
+  const others = t.page.locator("#booksGrid .book-card").nth(1).locator(".on-shelf");
+  const onResults = async () => (await t.page.locator("#homepage").isVisible()) && !(await t.page.locator("#bookDetail").isVisible());
+  await result.locator("[data-action='want-it']").click();
+  await result.locator("[data-action='want-it'].on-shelf").waitFor();
+  await t.page.waitForTimeout(300);
+  check("Want it stays on the search results", await onResults());
+  check("and saves the book", t.shelved.length === 1 && t.shelved[0].shelf_type === "want", JSON.stringify(t.shelved));
+  check("and says so on the card", (await result.locator(".book-shelf-status").innerText()) === "✓ On your bookshelf: Books I Want");
+  check("only on that book", (await others.count()) === 0);
+  await result.locator("[data-action='have-it']").focus();
+  await t.page.keyboard.press("Enter");
+  await result.locator("[data-action='have-it'].on-shelf").waitFor();
+  await t.page.getByRole("button", { name: "Not Now" }).click();
+  check("Have it stays on the results too, also from the keyboard", await onResults());
+  check("both show on the card", (await result.locator(".book-shelf-status").innerText()) === "✓ On your bookshelf: Books I Have, Books I Want");
+  if (process.env.SHOT) await t.page.screenshot({ path: process.env.SHOT + "-shelved.png" });
+  await result.locator(".book-title").click();
+  await t.page.waitForSelector("#bookDetail", { state: "visible" });
+  check("the rest of the card opens the book page", true);
+  await t.page.goBack();
+  await t.page.waitForSelector("#homepage", { state: "visible" });
+  check("the sign is still there after going back", (await result.locator(".on-shelf").count()) === 2);
+  const gone = t.page.evaluate(() => window.removeFromShelf("entry-1", "want"));
+  await t.page.getByRole("button", { name: "Remove", exact: true }).click();
+  await gone;
+  check("taking the book off the shelf clears its sign", (await result.locator(".book-shelf-status").innerText()) === "✓ On your bookshelf: Books I Have");
+  check("no script errors", t.errors.length === 0, t.errors.join("; "));
   await t.context.close();
 
   // Listing a book needs a name

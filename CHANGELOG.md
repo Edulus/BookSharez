@@ -1,5 +1,9 @@
 # Changelog
 
+## December 27, 2026
+
+- **Have it / Want it keep you on the search results** ([js/book-render.js](js/book-render.js), [js/main.js](js/main.js), [css/style.css](css/style.css)): **Want it** used to open the book's page. Now both save the book, the button turns solid with a tick, and the card says which shelf the book is on. Only the rest of the card opens the book's page. Pressing Enter on a button did the same, and is fixed too. Applies to every book card. Checked by [verify-listing-cards.js](verify-listing-cards.js). Cache-busters are now `?v=20261226d`.
+
 ## December 26, 2026
 
 - **Every book for sale says whose bookshelf it is on** ([js/book-render.js](js/book-render.js), [js/main.js](js/main.js), [index.html](index.html), [css/style.css](css/style.css)): "On PaulG's bookshelf" replaces "Sold by" on sale cards and the sale page, and opens that bookshelf.
