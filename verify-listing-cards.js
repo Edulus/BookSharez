@@ -22,13 +22,22 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 async function open(browser, { username, loggedIn = true, saveStatus = 201, width = 1280, foundCover, edition } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 } });
   const page = await context.newPage();
-  const errors = [], saved = [];
+  const errors = [], saved = [], listed = [], shelved = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const json = (route, body, status = 200) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-expose-headers": "content-range" }, body: JSON.stringify(body) });
   const eq = (url, key) => (new URL(url).searchParams.get(key) || "").replace(/^eq\./, "");
   const single = (route) => (route.request().headers().accept || "").includes("vnd.pgrst.object");
 
   await page.route("**/rest/v1/**", (route) => json(route, []));
+  await page.route("**/rest/v1/shelf_entries*", (route) => {
+    if (route.request().method() === "POST") {
+      shelved.push(route.request().postDataJSON());
+      return json(route, { id: "entry-" + shelved.length }, 201);
+    }
+    if (route.request().method() === "DELETE") return json(route, []);
+    if (eq(route.request().url(), "book_id")) return json(route, []); // not on a shelf yet
+    return json(route, eq(route.request().url(), "user_id") === "me" && !single(route) ? [{ id: "entry-1", added_at: "2026-12-22", books: book("b1", "Persuasion", "Jane Austen") }] : []);
+  });
   await page.route("**/functions/v1/**", (route) => json(route, { enriched: false }));
   await page.route("**/functions/v1/isbn-lookup", (route) => json(route, foundCover ? { found: true, book: { title: "Fish", author: "A. Cook", coverUrl: foundCover } } : { found: false }));
   await page.route("**/openlibrary.org/**", (route) => json(route, { docs: [] }));
@@ -40,6 +49,11 @@ async function open(browser, { username, loggedIn = true, saveStatus = 201, widt
   await page.route("**/auth/v1/user*", (route) => json(route, { id: "me", email: "me@e.com", aud: "authenticated" }));
   await page.route("**/rest/v1/listings*", (route) => {
     const url = route.request().url();
+    if (route.request().method() === "POST") {
+      listed.push(route.request().postDataJSON());
+      return json(route, { id: "l-new" }, 201);
+    }
+    if (eq(url, "user_id") === "me") return json(route, []);
     const id = eq(url, "id"), bookId = eq(url, "book_id");
     const rows = LISTINGS.filter((l) => (!id || l.id === id) && (!bookId || l.book_id === bookId));
     return json(route, single(route) ? rows[0] : rows);
@@ -51,6 +65,7 @@ async function open(browser, { username, loggedIn = true, saveStatus = 201, widt
   await page.route("**/rest/v1/profiles*", (route) => {
     if (route.request().method() === "POST") {
       saved.push(route.request().postDataJSON());
+      if (saveStatus === 201) username = route.request().postDataJSON().username;
       return json(route, saveStatus === 409 ? { code: "23505", message: "duplicate" } : [], saveStatus);
     }
     const url = new URL(route.request().url());
@@ -69,7 +84,8 @@ async function open(browser, { username, loggedIn = true, saveStatus = 201, widt
     user: { id: "me", email: "me@e.com", aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {} } })));
   await page.goto(APP);
   await page.waitForSelector("#booksGrid .book-card");
-  return { page, context, errors, saved };
+  if (loggedIn) await page.waitForSelector("#myBookshelfBtn", { state: "visible" }); // pages can only be opened once login is done
+  return { page, context, errors, saved, listed, shelved };
 }
 
 const drawnText = (src) => (src.startsWith("data:image/svg+xml,") ? decodeURIComponent(src.slice(19)) : "");
@@ -84,7 +100,22 @@ const drawnText = (src) => (src.startsWith("data:image/svg+xml,") ? decodeURICom
   await t.page.waitForFunction(() => document.querySelector('[data-listing-id="l-photo"] img')?.src.includes("/l-photo/1.jpg"));
   check("a card shows the seller's name", true);
   check("a card without a cover shows the seller's first photo", true);
-  check("a seller without a name is still described", (await card("l-bare").locator(".book-seller").innerText()).trim() === "Sold by a BookSharez seller");
+  const shelf = card("l-photo").locator(".bookshelf-link");
+  check("a card says whose bookshelf the book is on", (await shelf.innerText()) === "On PaulG's bookshelf");
+  await shelf.click();
+  await t.page.waitForFunction(() => document.getElementById("profileDisplayName").textContent === "PaulG's Bookshelf");
+  check("tapping it opens that bookshelf, not the book", await t.page.locator("#profilePage").isVisible() && !(await t.page.locator("#bookDetail").isVisible()));
+  await t.page.goBack();
+  await t.page.waitForSelector("#booksGrid .book-card");
+  await t.page.evaluate(() => document.querySelector('#booksGrid [data-listing-id="l-photo"] .bookshelf-link').focus());
+  await t.page.keyboard.press("Enter");
+  await t.page.waitForFunction(() => location.hash === "#/profile/paul");
+  check("the keyboard opens it too", true);
+  await t.page.waitForSelector("#profileShelfSell .book-card");
+  check("cards on a bookshelf don't repeat whose it is", (await t.page.locator("#profileShelfSell .book-card").count()) > 0 && (await t.page.locator("#profileShelfSell .bookshelf-link").count()) === 0);
+  await t.page.goBack();
+  await t.page.waitForSelector("#booksGrid .book-card");
+  check("a seller without a name is still described", (await card("l-bare").locator(".book-seller").innerText()).trim() === "On a BookSharez reader's bookshelf");
   const drawn = drawnText(await card("l-bare").locator("img").getAttribute("src"));
   check("with no photo, a cover is drawn with title and author", drawn.includes("Fish &amp;") && drawn.includes("A. Cook") && !drawn.includes("<b>"), drawn);
   check("the drawn cover is a valid picture", await card("l-bare").locator("img").evaluate((img) => img.decode().then(() => img.naturalWidth > 0, () => false)));
@@ -103,6 +134,8 @@ const drawnText = (src) => (src.startsWith("data:image/svg+xml,") ? decodeURICom
   await t.page.goto(APP + "#/listing/l-photo");
   await t.page.reload();
   await t.page.waitForFunction(() => document.getElementById("detailCover").src.includes("/l-photo/1.jpg"));
+  await t.page.waitForFunction(() => document.getElementById("detailSeller").textContent === "On PaulG's bookshelf");
+  check("the sale page links to the bookshelf", (await t.page.getAttribute("#detailSeller a", "href")) === "#/profile/paul");
   check("the sale page uses the photo too", (await t.page.locator("#detailGallery img").count()) === 2);
   await t.page.goto(APP + "#/book/b2");
   await t.page.reload();
@@ -165,6 +198,128 @@ const drawnText = (src) => (src.startsWith("data:image/svg+xml,") ? decodeURICom
   await t.page.click("#nameBanner button[type=submit]");
   await t.page.waitForSelector("#nameBanner", { state: "hidden" });
   check("a good name is saved, and only the name", JSON.stringify(t.saved) === '[{"id":"me","username":"PaulG2"}]', JSON.stringify(t.saved));
+  await t.context.close();
+
+  // Have it / Want it on search results
+  t = await open(browser, { username: "edward" });
+  await t.page.fill("#searchInput", "Dune");
+  await t.page.press("#searchInput", "Enter");
+  await t.page.waitForFunction(() => /Results for/.test(document.getElementById("featuredTitle").textContent));
+  await t.page.waitForSelector("#booksGrid .book-card");
+  const result = t.page.locator("#booksGrid .book-card").first();
+  const others = t.page.locator("#booksGrid .book-card").nth(1).locator(".on-shelf");
+  await t.page.waitForFunction(() => document.querySelector("#booksGrid .bookshelf-link")?.textContent === "On PaulG's bookshelf");
+  check("search results say whose bookshelf too", (await result.locator(".bookshelf-link").getAttribute("href")) === "#/profile/paul");
+  const onResults = async () => (await t.page.locator("#homepage").isVisible()) && !(await t.page.locator("#bookDetail").isVisible());
+  await result.locator("[data-action='want-it']").click();
+  await result.locator("[data-action='want-it'].on-shelf").waitFor();
+  await t.page.waitForTimeout(300);
+  check("Want it stays on the search results", await onResults());
+  check("and saves the book", t.shelved.length === 1 && t.shelved[0].shelf_type === "want", JSON.stringify(t.shelved));
+  check("and says so on the card", (await result.locator(".book-shelf-status").innerText()) === "✓ On your bookshelf: Books I Want");
+  check("only on that book", (await others.count()) === 0);
+  await result.locator("[data-action='have-it']").focus();
+  await t.page.keyboard.press("Enter");
+  await result.locator("[data-action='have-it'].on-shelf").waitFor();
+  await t.page.getByRole("button", { name: "Not Now" }).click();
+  check("Have it stays on the results too, also from the keyboard", await onResults());
+  check("both show on the card", (await result.locator(".book-shelf-status").innerText()) === "✓ On your bookshelf: Books I Have, Books I Want");
+  if (process.env.SHOT) await t.page.screenshot({ path: process.env.SHOT + "-shelved.png" });
+  await result.locator(".book-title").click();
+  await t.page.waitForSelector("#bookDetail", { state: "visible" });
+  check("the rest of the card opens the book page", true);
+  await t.page.goBack();
+  await t.page.waitForSelector("#homepage", { state: "visible" });
+  check("the sign is still there after going back", (await result.locator(".on-shelf").count()) === 2);
+  const gone = t.page.evaluate(() => window.removeFromShelf("entry-1", "want"));
+  await t.page.getByRole("button", { name: "Remove", exact: true }).click();
+  await gone;
+  check("taking the book off the shelf clears its sign", (await result.locator(".book-shelf-status").innerText()) === "✓ On your bookshelf: Books I Have");
+  check("no script errors", t.errors.length === 0, t.errors.join("; "));
+  await t.context.close();
+
+  // My Bookshelf is centered on wide screens
+  t = await open(browser, { username: "edward", width: 1920 });
+  for (const [tab, id] of [["have", "shelfHaveList"], ["want", "shelfWantList"]]) {
+    await t.page.evaluate((h) => { location.hash = h; }, `#/dashboard/shelf-${tab}`);
+    await t.page.waitForSelector(`#${id} .shelf-card`);
+    for (const count of [2, 13]) {
+      const off = await t.page.evaluate(([id, tab, count]) => {
+        const grid = document.querySelector(`#${id} .shelf-grid`);
+        while (grid.children.length < count) grid.append(grid.firstElementChild.cloneNode(true));
+        const mid = (l, r) => (l + r) / 2;
+        const p = document.getElementById(`shelf-${tab}-tab`).getBoundingClientRect();
+        const cards = [...grid.children].map((c) => c.getBoundingClientRect());
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector(`#shelf-${tab}-tab h3`));
+        const h = range.getBoundingClientRect();
+        return { cards: Math.abs(mid(Math.min(...cards.map((c) => c.left)), Math.max(...cards.map((c) => c.right))) - mid(p.left, p.right)),
+          heading: Math.abs(mid(h.left, h.right) - mid(p.left, p.right)) };
+      }, [id, tab, count]);
+      check(`${tab} shelf: ${count} books and the heading are centered`, off.cards < 2 && off.heading < 2, JSON.stringify(off));
+    }
+    if (process.env.SHOT) await t.page.screenshot({ path: `${process.env.SHOT}-shelf-${tab}.png` });
+  }
+  await t.context.close();
+
+  // Listing a book needs a name
+  const openSellForm = async (options) => {
+    t = await open(browser, { width: 390, ...options });
+    await t.page.evaluate(() => { location.hash = "#/dashboard/shelf-have"; });
+    await t.page.locator("#shelfHaveList").getByText("List for Sale").click();
+    await t.page.waitForSelector("#sellModal", { state: "visible" });
+    await t.page.waitForTimeout(400);
+    await t.page.selectOption("#bookCondition", "good");
+    await t.page.fill("#bookPrice", "8");
+  };
+  const submitSale = () => t.page.click("#sellForm button[type=submit]");
+  await openSellForm({});
+  check("a seller without a name is asked in the sell form", await t.page.locator("#sellerNameField").isVisible());
+  if (process.env.SHOT) await t.page.screenshot({ path: process.env.SHOT + "-sellname.png" });
+  await submitSale();
+  await t.page.waitForFunction(() => /3–30/.test(document.getElementById("sellerNameStatus").textContent));
+  check("no name, no listing", t.listed.length === 0 && await t.page.locator("#sellModal").isVisible());
+  await t.page.fill("#sellerNameInput", "PaulG2");
+  await submitSale();
+  await t.page.waitForSelector("#sellModal", { state: "hidden" });
+  check("with a name, both are saved", t.listed.length === 1 && JSON.stringify(t.saved) === '[{"id":"me","username":"PaulG2"}]', JSON.stringify([t.listed, t.saved]));
+  check("and the question at the top goes away", await t.page.locator("#nameBanner").isHidden());
+  await t.context.close();
+
+  await openSellForm({ saveStatus: 409 });
+  await t.page.fill("#sellerNameInput", "PaulG");
+  await submitSale();
+  await t.page.waitForFunction(() => /taken/.test(document.getElementById("sellerNameStatus").textContent));
+  check("a taken name stops the listing", t.listed.length === 0);
+  await t.context.close();
+
+  await openSellForm({ username: "edward" });
+  check("a seller with a name isn't asked", await t.page.locator("#sellerNameField").isHidden());
+  await submitSale();
+  await t.page.waitForSelector("#sellModal", { state: "hidden" });
+  check("and lists as before", t.listed.length === 1 && t.saved.length === 0);
+  await t.page.evaluate(() => { location.hash = "#/dashboard/profile"; });
+  await t.page.waitForFunction(() => document.getElementById("profileUsername").value === "edward");
+  await t.page.fill("#profileUsername", "");
+  await t.page.click("#profileSettingsForm button[type=submit]");
+  await t.page.waitForFunction(() => /not remove/.test(document.getElementById("profileSaveStatus").textContent));
+  check("a name can't be removed again", t.saved.length === 0);
+  // The profile picture fills its round button on phones
+  const avatar = await t.page.evaluate(async (src) => {
+    const img = document.getElementById("userMenuAvatar");
+    img.src = src;
+    img.style.display = "block";
+    document.getElementById("userMenuIcon").style.display = "none";
+    await img.decode();
+    const r = img.getBoundingClientRect();
+    return [r.width, r.height];
+  }, "data:image/png;base64," + PNG.toString("base64"));
+  check("the profile picture isn't squeezed on phones", avatar[0] > 35 && avatar[1] > 35, avatar.join(" x "));
+  await t.context.close();
+
+  t = await open(browser, { username: "Reader_4821" });
+  await t.page.waitForSelector("#nameBanner", { state: "visible" });
+  check("a temporary name can be replaced", /Reader_4821's bookshelf/.test(await t.page.innerText("#nameBannerLabel")));
   await t.context.close();
 
   t = await open(browser, { saveStatus: 409 });

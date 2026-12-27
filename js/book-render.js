@@ -166,11 +166,50 @@ function _makeBookInteractive(element, book, context) {
   element.setAttribute("aria-label", label);
   element.addEventListener("click", action);
   element.addEventListener("keydown", (event) => {
+    if (event.target !== element) return; // a button or link inside the card
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       action();
     }
   });
+}
+
+const _bookKey = (book) => String(book.isbn || book.bookId || "");
+const SHELF_NAMES = { have: "Books I Have", want: "Books I Want" };
+
+function _setCardShelf(card, shelfType, entryId) {
+  const btn = card.querySelector(`[data-action='${shelfType}-it']`);
+  btn.classList.toggle("on-shelf", !!entryId);
+  btn.setAttribute("aria-pressed", String(!!entryId));
+  btn.dataset.entryId = entryId || "";
+  const on = ["have", "want"].filter((type) => card.querySelector(`[data-action='${type}-it'].on-shelf`));
+  card.querySelector(".book-shelf-status").textContent =
+    on.length ? `✓ On your bookshelf: ${on.map((type) => SHELF_NAMES[type]).join(", ")}` : "";
+}
+
+// Show on every card of this book that it is on the member's bookshelf.
+export function markOnShelf(book, shelfType, entryId) {
+  const key = _bookKey(book);
+  if (!key) return;
+  document.querySelectorAll(".book-card").forEach((card) => {
+    if (card.dataset.book === key) _setCardShelf(card, shelfType, entryId);
+  });
+}
+
+// Take the mark off again: for one shelf entry, or for all when logging out.
+export function unmarkOnShelf(entryId) {
+  document.querySelectorAll(".book-card .on-shelf").forEach((btn) => {
+    if (!entryId || btn.dataset.entryId === String(entryId)) {
+      _setCardShelf(btn.closest(".book-card"), btn.dataset.action.replace("-it", ""), null);
+    }
+  });
+}
+
+// "On PaulG's bookshelf", linked to that shelf. Cards start without the name
+// and main.js fills it in.
+export function bookshelfLink(userId, username) {
+  const text = `On <span class="book-seller-name">${escapeHTML(username || "a BookSharez reader")}</span>'s bookshelf`;
+  return userId ? `<a class="bookshelf-link" href="#/profile/${encodeURIComponent(userId)}">${text}</a>` : text;
 }
 
 function _renderTile(book, context) {
@@ -180,6 +219,7 @@ function _renderTile(book, context) {
   // no cover of its own.
   if (context.myListingId) card.dataset.listingId = context.myListingId;
   if (context.sellerId) card.dataset.sellerId = context.sellerId;
+  card.dataset.book = _bookKey(book);
   if (!book.coverUrl || isBorrowedCover(book.coverUrl)) card.dataset.noCover = "";
 
   _makeBookInteractive(card, book, context);
@@ -220,11 +260,12 @@ function _renderTile(book, context) {
       <button type="button" class="btn btn-pill-want" data-action="want-it">
         <i class="fas fa-heart"></i> WANT IT
       </button>
-    </div>`;
+    </div>
+    <p class="book-shelf-status" role="status"></p>`;
 
   let sellerHtml = "";
-  if (context.myListingId) {
-    sellerHtml = `<p class="book-seller"><i class="fas fa-check-circle" style="color:#28a745;"></i> Sold by <span class="book-seller-name">a BookSharez seller</span></p>`;
+  if (context.myListingId && !context.onOwnerShelf) {
+    sellerHtml = `<p class="book-seller"><i class="fas fa-book-open" aria-hidden="true"></i> ${bookshelfLink(context.sellerId)}</p>`;
   }
 
   const yearSpan = (context.isListedLocally === false && book.year)
@@ -252,18 +293,15 @@ function _renderTile(book, context) {
     const span = card.querySelector(".author-link");
     if (span) span.addEventListener("click", (e) => { e.stopPropagation(); _actions.searchByAuthor(book.author); });
   }
+  // The bookshelf link opens the shelf, not the book the card is about.
+  const shelfLink = card.querySelector(".bookshelf-link");
+  if (shelfLink) shelfLink.addEventListener("click", (e) => e.stopPropagation());
   const ratingLink = card.querySelector(".book-rating-link");
   if (ratingLink) ratingLink.addEventListener("click", (e) => { e.stopPropagation(); });
-  const haveBtn = card.querySelector("[data-action='have-it']");
-  if (haveBtn) haveBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    _actions.haveBook(book, context);
-  });
-  const wantBtn = card.querySelector("[data-action='want-it']");
-  if (wantBtn) wantBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    _actions.wantBook(book, context);
-  });
+  // Have it / Want it never open the book page, even on a near miss.
+  card.querySelector(".book-card-actions").addEventListener("click", (e) => e.stopPropagation());
+  card.querySelector("[data-action='have-it']").addEventListener("click", () => _actions.haveBook(book, context));
+  card.querySelector("[data-action='want-it']").addEventListener("click", () => _actions.wantBook(book, context));
 
   return card;
 }
