@@ -111,6 +111,7 @@ const drawnText = (src) => (src.startsWith("data:image/svg+xml,") ? decodeURICom
   await t.page.keyboard.press("Enter");
   await t.page.waitForFunction(() => location.hash === "#/profile/paul");
   check("the keyboard opens it too", true);
+  await t.page.waitForSelector("#profileShelfSell .book-card");
   check("cards on a bookshelf don't repeat whose it is", (await t.page.locator("#profileShelfSell .book-card").count()) > 0 && (await t.page.locator("#profileShelfSell .bookshelf-link").count()) === 0);
   await t.page.goBack();
   await t.page.waitForSelector("#booksGrid .book-card");
