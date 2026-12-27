@@ -612,7 +612,7 @@ async function searchBooks() {
   // Local results first.
   const localPairs = (localData || []).map(row => ({
     book: normalizeBook(row),
-    context: { myListingId: row.id, price: row.price, condition: row.condition, isListedLocally: true },
+    context: { myListingId: row.id, sellerId: row.user_id, price: row.price, condition: row.condition, isListedLocally: true },
   }));
 
   // External: only books not already represented by a local listing.

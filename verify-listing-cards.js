@@ -206,6 +206,8 @@ const drawnText = (src) => (src.startsWith("data:image/svg+xml,") ? decodeURICom
   await t.page.waitForSelector("#booksGrid .book-card");
   const result = t.page.locator("#booksGrid .book-card").first();
   const others = t.page.locator("#booksGrid .book-card").nth(1).locator(".on-shelf");
+  await t.page.waitForFunction(() => document.querySelector("#booksGrid .bookshelf-link")?.textContent === "On PaulG's bookshelf");
+  check("search results say whose bookshelf too", (await result.locator(".bookshelf-link").getAttribute("href")) === "#/profile/paul");
   const onResults = async () => (await t.page.locator("#homepage").isVisible()) && !(await t.page.locator("#bookDetail").isVisible());
   await result.locator("[data-action='want-it']").click();
   await result.locator("[data-action='want-it'].on-shelf").waitFor();
