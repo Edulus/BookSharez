@@ -19,6 +19,7 @@
 
 ## ▶️ NEXT SESSION (December 26, 2026)
 
+- [ ] **Private bookshelves:** there is no setting to make a shelf private, so every shelf is public, and book cards now link to them. Suggested before the beta.
 - [ ] **Free manual database backup** before big changes, until daily backups are on. The file holds members' private data, so it never goes in this public repo.
 
 ---
@@ -34,7 +35,7 @@
 
 **Wrong book details (December 23, 2026), in this order:**
 
-- [ ] **27. Run [db/require_username_to_list.sql](db/require_username_to_list.sql)** once the site update is live: temporary names for sellers without one, and no listing without a name.
+- [x] **27. Run [db/require_username_to_list.sql](db/require_username_to_list.sql)**: temporary names for the two sellers without one, and no listing without a name. *(Done December 27, 2026.)*
 - [x] **26. Redeploy `isbn-lookup`** so a missing cover is borrowed from another edition. *(Done December 26, 2026. The Lancashire atlas shows its cover.)*
 - [x] **24. Redeploy `book-enrichment`** so a title search result is only used when it is the same book. *(Done December 26, 2026.)*
 - [x] **25. Clear details already saved from other books.** *(Done December 26, 2026, for the four wrong books only. [db/enrichment_mismatch_cleanup.sql](db/enrichment_mismatch_cleanup.sql) was not run: it would also have cleared three books that look right.)*
