@@ -1,5 +1,9 @@
 # Changelog
 
+## January 1, 2027
+
+- **Database functions locked down** ([db/lock_down_definer_functions.sql](db/lock_down_definer_functions.sql), applied in Supabase production): the Security Advisor flagged `handle_new_user`, `notify_listing_interest`, `notify_want_match` and `prune_keepalive_ping` as callable by anyone through `/rest/v1/rpc`. All four are trigger functions only, so EXECUTE is now revoked from `PUBLIC`, `anon` and `authenticated` (triggers still fire), and `handle_new_user` got a fixed empty `search_path`. Checked in rolled-back test transactions: a new auth user still gets a profile row, a listing still sends want-match alerts, an "I'm interested" note still reaches the seller, and the anon keep-alive insert still works. The advisor no longer lists these four.
+
 ## December 27, 2026
 
 - **My Bookshelf is centered** ([css/style.css](css/style.css)): the books and headings of **Books I Have** and **Books I Want** sit in the middle of the panel on wide screens, instead of leaving an empty strip on the right. A short last row still starts at the left. Checked by [verify-listing-cards.js](verify-listing-cards.js).
